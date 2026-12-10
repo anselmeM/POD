@@ -10,9 +10,9 @@ export async function POST(req: NextRequest) {
 
   const stripe = getStripe();
   const origin =
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
     req.headers.get("origin") ||
     req.nextUrl.origin ||
-    process.env.NEXT_PUBLIC_APP_URL ||
     "http://localhost:3000";
 
   if (!stripe) {
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error("Stripe portal error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to create portal session" },
+      { error: "Failed to open the billing portal. Please try again or contact support." },
       { status: 500 }
     );
   }

@@ -12,12 +12,19 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { createSampleAdPayload } from "@/lib/webhooks";
+import { hasRole, type WorkspaceRole } from "@/lib/rbac";
+import { createSampleAdPayload, isSafeWebhookUrl } from "@/lib/webhooks";
 
 export async function POST(req: NextRequest) {
   const ctx = await getAuthenticatedWorkspace(req);
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  // This endpoint makes the server fetch a caller-supplied URL. Restrict it
+  // to workspace admins and public https targets only (SSRF guard) — a plain
+  // member must not be able to probe internal/metadata endpoints.
+  if (!hasRole(ctx.role as WorkspaceRole, "admin")) {
+    return NextResponse.json({ error: "Forbidden: only owners or admins can test webhooks" }, { status: 403 });
   }
 
   try {
@@ -35,12 +42,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Validate URL
-    try {
-      new URL(String(url));
-    } catch {
+    // Validate URL (SSRF guard: public https only, no private/localhost IPs)
+    if (!isSafeWebhookUrl(url)) {
       return NextResponse.json(
-        { error: "Invalid webhook URL format" },
+        { error: "Invalid webhook URL format: must be a public https URL" },
         { status: 400 }
       );
     }

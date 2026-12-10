@@ -54,7 +54,8 @@ export default function ExperimentDetailPage() {
 
   const copyUrl = (variantId: string) => {
     if (typeof window !== "undefined") {
-      const primarySlug = (experiment as any)?.landingPages?.[0]?.slug || (experiment as any)?.slug || id;
+      const primarySlug = (experiment as any)?.landingPages?.[0]?.slug as string | undefined;
+      if (!primarySlug) return;
       const url = `${window.location.origin}/p/${primarySlug}`;
       navigator.clipboard.writeText(url);
       setCopiedId(variantId);
@@ -176,7 +177,8 @@ export default function ExperimentDetailPage() {
   const totalBackers = safeLeads.length;
   const wtpRatio = totalBackers > 0 ? Math.round((payingLeads.length / totalBackers) * 100) : 0;
 
-  const primarySlug = (experiment as any)?.landingPages?.[0]?.slug || (experiment as any)?.slug || id;
+  const primaryLandingPage = (experiment as any)?.landingPages?.[0] ?? null;
+  const primarySlug: string | null = primaryLandingPage?.slug ?? null;
 
   return (
     <div className="space-y-8">
@@ -189,13 +191,22 @@ export default function ExperimentDetailPage() {
           <StatusBadge status={experiment.status} />
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/p/${primarySlug}`} target="_blank">
-            <Button className="bg-blue hover:bg-blue/90 text-white font-semibold gap-2 shadow-sm text-xs cursor-pointer">
-              <Globe className="w-3.5 h-3.5" />
-              <span>View Live Landing Page</span>
-              <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-            </Button>
-          </Link>
+          {primarySlug ? (
+            <Link href={`/p/${primarySlug}`} target="_blank">
+              <Button className="bg-blue hover:bg-blue/90 text-white font-semibold gap-2 shadow-sm text-xs cursor-pointer">
+                <Globe className="w-3.5 h-3.5" />
+                <span>{primaryLandingPage?.status === "live" ? "View Live Landing Page" : "Preview Landing Page"}</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+              </Button>
+            </Link>
+          ) : (
+            <Link href="/dashboard/landing-pages/new">
+              <Button className="bg-blue hover:bg-blue/90 text-white font-semibold gap-2 shadow-sm text-xs cursor-pointer">
+                <Layout className="w-3.5 h-3.5" />
+                <span>Create Smoke Page</span>
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -443,18 +454,47 @@ export default function ExperimentDetailPage() {
                 Review copy, value positioning, and test links for each variant in this experiment.
               </p>
             </div>
-            <Link href={`/p/${primarySlug}`} target="_blank">
-              <Button size="sm" variant="secondary" className="gap-1.5 text-xs w-full sm:w-auto cursor-pointer">
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Open Live Test Page</span>
-              </Button>
-            </Link>
+            {primarySlug ? (
+              <Link href={`/p/${primarySlug}`} target="_blank">
+                <Button size="sm" variant="secondary" className="gap-1.5 text-xs w-full sm:w-auto cursor-pointer">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Live Test Page</span>
+                </Button>
+              </Link>
+            ) : (
+              <Link href="/dashboard/landing-pages/new">
+                <Button size="sm" className="gap-1.5 text-xs w-full sm:w-auto cursor-pointer bg-blue hover:bg-blue/90 text-white">
+                  <Layout className="w-3.5 h-3.5" />
+                  <span>Create Smoke Page</span>
+                </Button>
+              </Link>
+            )}
           </div>
 
           {safeVariants.length === 0 ? (
             <Card>
-              <CardContent className="p-8 text-center text-xs text-text-tertiary">
-                No variants configured for this experiment.
+              <CardContent className="p-8 text-center space-y-3">
+                <p className="text-xs text-text-tertiary">
+                  {primaryLandingPage
+                    ? `This experiment has a smoke page at /p/${primaryLandingPage.slug}${primaryLandingPage.status !== "live" ? " (draft — publish it from Landing Pages to start collecting signals)" : ""}, but no copy variants yet.`
+                    : "No smoke page or variants configured for this experiment yet."}
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  {primarySlug && (
+                    <Link href={`/p/${primarySlug}`} target="_blank">
+                      <Button size="sm" variant="secondary" className="gap-1.5 text-xs cursor-pointer">
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open Page</span>
+                      </Button>
+                    </Link>
+                  )}
+                  <Link href="/dashboard/landing-pages/new">
+                    <Button size="sm" className="gap-1.5 text-xs cursor-pointer bg-blue hover:bg-blue/90 text-white">
+                      <Layout className="w-3.5 h-3.5" />
+                      <span>Create Landing Page</span>
+                    </Button>
+                  </Link>
+                </div>
               </CardContent>
             </Card>
           ) : (
@@ -569,6 +609,15 @@ export default function ExperimentDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              {!primarySlug && (
+                <p className="text-xs text-text-tertiary">
+                  No landing page yet for this experiment —{" "}
+                  <Link href="/dashboard/landing-pages/new" className="text-blue hover:underline">
+                    create a smoke page
+                  </Link>{" "}
+                  first, then tracked links will appear here.
+                </p>
+              )}
               {[
                 { platform: "LinkedIn Ads", source: "linkedin", medium: "sponsored_content", color: "blue" },
                 { platform: "Meta Ads (FB/IG)", source: "facebook", medium: "paid_social", color: "purple" },
@@ -576,7 +625,8 @@ export default function ExperimentDetailPage() {
                 { platform: "X / Twitter Ads", source: "twitter", medium: "promoted_tweet", color: "default" },
                 { platform: "Email Newsletter", source: "newsletter", medium: "email", color: "amber" },
               ].map((item) => {
-                const targetSlug = (experiment as any).landingPages?.[0]?.slug || id;
+                const targetSlug = primarySlug || "";
+                if (!targetSlug) return null;
                 const linkUrl = typeof window !== "undefined"
                   ? `${window.location.origin}/p/${targetSlug}?utm_source=${item.source}&utm_medium=${item.medium}&utm_campaign=${id}`
                   : `https://pod.engine/p/${targetSlug}?utm_source=${item.source}&utm_medium=${item.medium}&utm_campaign=${id}`;

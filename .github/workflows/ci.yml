@@ -13,10 +13,15 @@ concurrency:
 env:
   NODE_ENV: test
   DATABASE_URL: "file:./dev.db"
-  AUTH_SECRET: "ci_pipeline_secret_test_key_32chars_long!!"
-  AUTH_URL: "http://localhost:3000"
-  AUTH_TRUST_HOST: "true"
+  # Production build in CI runs with NODE_ENV=production internally; the
+  # fail-closed DB guard (lib/prisma.ts) requires this explicit opt-in to
+  # build against the seeded local SQLite instead of Turso.
+  ALLOW_LOCAL_DB: "1"
   NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+  # Format-valid dummy Clerk keys so build-time ClerkProvider/middleware
+  # init passes without real credentials (no auth calls happen in CI build).
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_CiFakePublishableKeyForBuildOnly00000000"
+  CLERK_SECRET_KEY: "sk_test_CiFakeSecretKeyForBuildOnly00000000000"
 
 jobs:
   test-and-build:

@@ -131,6 +131,7 @@ export default function PublicLandingPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         slug,
+        variantId: page.variantId || undefined,
         eventType: "page_view",
         visitorId,
         metadata: {
@@ -158,6 +159,7 @@ export default function PublicLandingPage() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               slug,
+              variantId: page.variantId || undefined,
               eventType: `scroll_${threshold}`,
               visitorId,
               metadata: { depth: threshold, ...activeTracking },

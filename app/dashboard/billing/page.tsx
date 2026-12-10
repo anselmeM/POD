@@ -19,6 +19,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PLAN_CATALOG, formatPlanPrice } from "@/lib/plan-catalog";
 
 interface QuotaDetail {
   current: number;
@@ -70,6 +71,7 @@ function BillingContent() {
   }, []);
 
   const handleCheckout = async (planKey: string) => {
+    setError(null);
     setActionLoading(planKey);
     try {
       const res = await fetch("/api/stripe/checkout", {
@@ -84,7 +86,8 @@ function BillingContent() {
         throw new Error(data.error || "Failed to create checkout session");
       }
     } catch (err: any) {
-      alert(`Checkout failed: ${err.message}`);
+      console.error("Checkout failed:", err);
+      setError("Checkout couldn't start. Please try again in a moment or contact support.");
     } finally {
       setActionLoading(null);
     }
@@ -101,7 +104,8 @@ function BillingContent() {
         throw new Error(data.error || "Failed to launch billing portal");
       }
     } catch (err: any) {
-      alert(`Customer portal error: ${err.message}`);
+      console.error("Customer portal failed:", err);
+      setError("The billing portal couldn't open. Please try again in a moment or contact support.");
     } finally {
       setActionLoading(null);
     }
@@ -140,6 +144,13 @@ function BillingContent() {
       </div>
 
       {/* Status Banners */}
+      {error && (
+        <div className="p-4 rounded-xl bg-red/10 border border-red/30 flex items-center gap-3 text-red" role="alert">
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          <p className="text-sm font-medium">{error}</p>
+        </div>
+      )}
+
       {billingSuccess && (
         <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-3 text-emerald-400">
           <ShieldCheck className="w-5 h-5 shrink-0" />
@@ -358,7 +369,7 @@ function BillingContent() {
                 For solo founders and small squads validating demand continuously.
               </p>
               <div className="mb-6">
-                <span className="text-3xl font-extrabold font-heading text-text-primary">$99</span>
+                <span className="text-3xl font-extrabold font-heading text-text-primary">{formatPlanPrice(PLAN_CATALOG["self-serve"])}</span>
                 <span className="text-xs text-text-secondary"> / month</span>
               </div>
 
@@ -424,7 +435,7 @@ function BillingContent() {
                 For venture studios, incubators, and enterprise innovation labs.
               </p>
               <div className="mb-6">
-                <span className="text-3xl font-extrabold font-heading text-text-primary">$999</span>
+                <span className="text-3xl font-extrabold font-heading text-text-primary">{formatPlanPrice(PLAN_CATALOG.studio)}</span>
                 <span className="text-xs text-text-secondary"> / month</span>
               </div>
 
@@ -490,7 +501,7 @@ function BillingContent() {
                 High-touch, 1-week guided validation with expert analyst review.
               </p>
               <div className="mb-6">
-                <span className="text-3xl font-extrabold font-heading text-text-primary">$2,500</span>
+                <span className="text-3xl font-extrabold font-heading text-text-primary">{formatPlanPrice(PLAN_CATALOG.sprint)}</span>
                 <span className="text-xs text-text-secondary"> one-time</span>
               </div>
 

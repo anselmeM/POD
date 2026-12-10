@@ -20,6 +20,7 @@ export default function SignUpPage() {
 
       <div className="relative z-10 flex justify-center w-full min-h-[520px]">
         <SignUp
+          fallbackRedirectUrl="/onboarding"
           appearance={{
             elements: {
               card: "bg-surface border border-border shadow-2xl rounded-2xl",

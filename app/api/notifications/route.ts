@@ -10,8 +10,10 @@ export async function GET() {
     const user = await prisma.user.findUnique({ where: { email: session.user.email } });
     if (!user) return NextResponse.json({ data: [], total: 0, unread: 0 });
 
-    // Seed default starter notifications if user has none
-    try {
+    // Seed default starter notifications if user has none (non-production
+    // only — in production these contain fictional demo events/metrics that
+    // must never be presented to paying customers as real account activity)
+    if (process.env.NODE_ENV !== "production") try {
       const count = await prisma.notification.count({ where: { userId: user.id } });
       if (count === 0) {
         await prisma.notification.createMany({

@@ -20,6 +20,7 @@ export default function SignInPage() {
 
       <div className="relative z-10 flex justify-center w-full min-h-[520px]">
         <SignIn
+          fallbackRedirectUrl="/dashboard"
           appearance={{
             elements: {
               card: "bg-surface border border-border shadow-2xl rounded-2xl",

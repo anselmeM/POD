@@ -1,8 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
+import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
+import { isSafeWebhookUrl } from "@/lib/webhooks";
 
 export async function POST(request: NextRequest) {
+  // Public intake (visitor micro-survey) — rate-limit per IP like /api/track.
+  const clientIp = getClientIp(request);
+  const rateLimitResult = checkRateLimit(`survey:${clientIp}`, {
+    limit: 30,
+    windowMs: 60000,
+  });
+  if (!rateLimitResult.success) {
+    return createRateLimitResponse(rateLimitResult);
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     const {
@@ -44,6 +56,19 @@ export async function POST(request: NextRequest) {
     const pageWorkspaceId: string | null = (page as any).project?.workspaceId ?? null;
     const eventId = "evt-survey-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
 
+    // Resolve variant attribution honestly: explicit client variant, else
+    // the page's linked variant — validated against this experiment. Never
+    // store the landing-page id in the variantId field.
+    let resolvedVariantId = "";
+    const requestedVariantId = String(body.variantId || (page as any).variantId || "");
+    if (requestedVariantId) {
+      const v = await prisma.variant.findFirst({
+        where: { id: requestedVariantId, experimentId: expId },
+        select: { id: true },
+      });
+      if (v) resolvedVariantId = v.id;
+    }
+
     const surveyData = {
       slug,
       problem,
@@ -62,7 +87,7 @@ export async function POST(request: NextRequest) {
         experimentId: expId,
         visitorId,
         eventType: "survey_response",
-        variantId: page.id,
+        variantId: resolvedVariantId,
         metadata: JSON.stringify(surveyData),
       },
     });
@@ -111,9 +136,10 @@ export async function POST(request: NextRequest) {
     // 4. Outbound Webhook dispatch scoped to the page owner's workspace so
     // respondent PII is never fanned out to other tenants' endpoints.
     try {
-      const webhooks = await prisma.webhook.findMany({
+      const storedWebhooks = await prisma.webhook.findMany({
         where: { active: true, ...(pageWorkspaceId ? { workspaceId: pageWorkspaceId } : {}) },
       });
+      const webhooks = storedWebhooks.filter((wh) => isSafeWebhookUrl(wh.url));
       if (webhooks.length > 0) {
         const webhookPayload = {
           event: "survey.completed",

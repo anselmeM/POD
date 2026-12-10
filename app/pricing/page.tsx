@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/nav";
@@ -15,18 +14,23 @@ import { PRICING_TIERS } from "@/lib/constants";
 export default function PricingPage() {
   const router = useRouter();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   const checkout = async (tier: (typeof PRICING_TIERS)[number]) => {
-    const plan = tier.name.toLowerCase().includes("sprint") ? "sprint" : tier.name.toLowerCase().includes("studio") ? "studio" : "self-serve";
+    const plan = tier.planKey;
     setLoadingPlan(plan);
+    setCheckoutError(null);
     try {
       const res = await fetch("/api/stripe/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (res.status === 401) { router.push("/sign-up"); return; }
-      if (json.url) window.location.href = json.url;
+      if (json.url) { window.location.assign(json.url); return; }
+      setCheckoutError("Checkout couldn't start just now. Please sign in and try again, or contact us.");
+    } catch {
+      setCheckoutError("Checkout couldn't start just now. Please check your connection and try again.");
     } finally {
       setLoadingPlan(null);
     }
@@ -96,6 +100,12 @@ export default function PricingPage() {
             ))}
           </div>
 
+          {checkoutError && (
+            <p className="text-center text-sm text-red-500 mt-6" role="alert">
+              {checkoutError}
+            </p>
+          )}
+
           <motion.p
             className="text-center text-sm text-text-secondary mt-8"
             initial={{ opacity: 0 }}
@@ -103,9 +113,9 @@ export default function PricingPage() {
             transition={{ delay: 0.5 }}
           >
             Prefer performance pricing?{" "}
-            <Link href="#" className="text-blue hover:text-blue-bright">
+            <a href="mailto:hello@proofofdemand.dev" className="text-blue hover:text-blue-bright">
               Ask about outcome-based validation engagements.
-            </Link>
+            </a>
           </motion.p>
         </div>
       </main>

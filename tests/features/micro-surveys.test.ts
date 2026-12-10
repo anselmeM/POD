@@ -122,7 +122,8 @@ describe("High-Intent Micro-Surveys on Fake-Door Clicks & Price Elasticity", () 
           data: expect.objectContaining({
             experimentId: "exp-001",
             eventType: "survey_response",
-            variantId: "page-123",
+            // No variant attribution supplied/linked → "" (never the page id)
+            variantId: "",
           }),
         })
       );

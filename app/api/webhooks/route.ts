@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
+import { hasRole, type WorkspaceRole } from "@/lib/rbac";
+import { isSafeWebhookUrl } from "@/lib/webhooks";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(req?: NextRequest) {
@@ -17,13 +19,17 @@ export async function GET(req?: NextRequest) {
 export async function POST(req: NextRequest) {
   const ctx = await getAuthenticatedWorkspace(req);
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasRole(ctx.role as WorkspaceRole, "admin")) {
+    return NextResponse.json({ error: "Forbidden: only owners or admins can register webhooks" }, { status: 403 });
+  }
 
   const body = await req.json().catch(() => ({}));
   if (!body.url) return NextResponse.json({ error: "URL required" }, { status: 400 });
-  try {
-    new URL(String(body.url));
-  } catch {
-    return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
+  if (!isSafeWebhookUrl(body.url)) {
+    return NextResponse.json(
+      { error: "Invalid URL: webhook endpoints must be public https URLs" },
+      { status: 400 }
+    );
   }
 
   const webhook = await prisma.webhook.create({
@@ -41,6 +47,9 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const ctx = await getAuthenticatedWorkspace(req);
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasRole(ctx.role as WorkspaceRole, "admin")) {
+    return NextResponse.json({ error: "Forbidden: only owners or admins can delete webhooks" }, { status: 403 });
+  }
 
   const id = req.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });

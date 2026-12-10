@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
+import { getPlanLimits } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 
@@ -112,6 +113,13 @@ export async function POST(req: NextRequest) {
     return createRateLimitResponse(rateLimitResult);
   }
 
+  if (!getPlanLimits(ctx.workspace.plan).canUseAIAnalyst) {
+    return NextResponse.json(
+      { error: "AI Analyst is not available on your current plan. Please upgrade to continue.", upgradeRequired: true },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const messages: { role: string; content: string }[] = body.messages || [];
@@ -156,29 +164,38 @@ Guidelines:
 - Formulate concrete follow-up test hypotheses (e.g. positioning shift, pricing adjustment, or audience segment targeting).`;
 
       const payload = {
-        model: body.model || process.env.OPENAI_MODEL || "gpt-4o-mini",
+        // Model is pinned server-side — never let clients select an
+        // arbitrary (potentially premium-priced) model at our expense.
+        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
         stream: true,
         messages: [{ role: "system", content: systemPrompt }, ...messages],
       };
 
-      const upstream = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(payload),
-      });
+      let upstream: Response | null = null;
+      try {
+        upstream = await fetch(`${baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(25000),
+        });
+      } catch (upstreamErr) {
+        console.warn("Upstream AI Gateway request failed/timed out, falling back to statistical analyst:", upstreamErr);
+      }
 
-      if (upstream.ok && upstream.body) {
+      if (upstream?.ok && upstream.body) {
         return new Response(upstream.body, {
           headers: {
             "Content-Type": "text/event-stream",
             "Cache-Control": "no-cache",
             Connection: "keep-alive",
+            "X-PoD-AI-Source": "llm",
           },
         });
-      } else {
+      } else if (upstream) {
         console.warn(`Upstream AI Gateway returned status ${upstream.status}, falling back to statistical analyst.`);
       }
     }
@@ -206,6 +223,7 @@ Guidelines:
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
         Connection: "keep-alive",
+        "X-PoD-AI-Source": "heuristic",
       },
     });
   } catch (e: any) {

@@ -1,6 +1,35 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/constants";
 
+// Every footer link must resolve to a real route/anchor — no placeholder
+// "#" links (walkthrough W4). Columns without a real destination were
+// removed rather than left as dead ends.
+const FOOTER_COLUMNS: Array<{ title: string; items: Array<{ label: string; href: string }> }> = [
+  {
+    title: "Product",
+    items: [
+      { label: "How It Works", href: "/#how-it-works" },
+      { label: "Validation Method", href: "/#validation-method" },
+      { label: "Pricing", href: "/pricing" },
+      { label: "For Startup Studios", href: "/pricing" },
+    ],
+  },
+  {
+    title: "Company",
+    items: [
+      { label: "About", href: "/" },
+      { label: "Contact", href: "mailto:hello@proofofdemand.dev" },
+    ],
+  },
+  {
+    title: "Legal",
+    items: [
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+    ],
+  },
+];
+
 export function MarketingFooter() {
   return (
     <footer className="border-t border-white/[0.06] relative overflow-hidden">
@@ -22,18 +51,14 @@ export function MarketingFooter() {
             </p>
           </div>
 
-          {[
-            { title: "Product", items: ["How It Works", "Validation Method", "Pricing", "For Startup Studios"] },
-            { title: "Resources", items: ["Documentation", "Blog", "Case Studies", "API"] },
-            { title: "Company", items: ["About", "Careers", "Privacy", "Terms"] },
-          ].map((col) => (
+          {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
               <h4 className="text-sm font-semibold mb-5 text-text-primary">{col.title}</h4>
               <ul className="space-y-3">
                 {col.items.map((item) => (
-                  <li key={item}>
-                    <Link href="#" className="text-sm text-text-secondary hover:text-text-primary transition-colors">
-                      {item}
+                  <li key={item.label}>
+                    <Link href={item.href} className="text-sm text-text-secondary hover:text-text-primary transition-colors">
+                      {item.label}
                     </Link>
                   </li>
                 ))}

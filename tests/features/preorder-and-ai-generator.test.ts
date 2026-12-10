@@ -13,6 +13,7 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      count: vi.fn(),
     },
     lead: {
       create: vi.fn(),
@@ -22,9 +23,13 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      count: vi.fn(),
+      findMany: vi.fn(),
     },
     variant: {
       create: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
     },
     aIInsight: {
       create: vi.fn(),
@@ -188,6 +193,54 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
         })
       );
     });
+
+    it("attributes page_view to the linked variant and bumps its counters (W8)", async () => {
+      (prisma.landingPage.findUnique as any).mockResolvedValue({
+        id: "lp-1",
+        slug: "loom-for-code",
+        name: "Loom for Code",
+        visitors: 10,
+        conversions: 1,
+        experimentId: "exp-001",
+        variantId: "var-1",
+        experiment: { id: "exp-001", traffic: 5, conversions: 1, highIntentActions: 0 },
+      });
+      (prisma.variant.findFirst as any).mockResolvedValue({
+        id: "var-1",
+        visitors: 3,
+        conversions: 1,
+        highIntent: 1,
+      });
+      (prisma.variant.update as any).mockResolvedValue({ id: "var-1" });
+      (prisma.landingPage.update as any).mockResolvedValue({});
+      (prisma.experiment.update as any).mockResolvedValue({});
+      (prisma.signalEvent.create as any).mockResolvedValue({ id: "evt-2" });
+
+      const req = new NextRequest("http://localhost:3000/api/track", {
+        method: "POST",
+        body: JSON.stringify({
+          slug: "loom-for-code",
+          eventType: "page_view",
+          visitorId: "vis-9",
+        }),
+      });
+
+      const res = await trackPost(req);
+      expect(res.status).toBe(200);
+      expect(prisma.variant.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "var-1", experimentId: "exp-001" },
+        })
+      );
+      expect(prisma.variant.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "var-1" },
+          data: expect.objectContaining({ visitors: 4, conversions: 1, highIntent: 1 }),
+        })
+      );
+      const evtData = (prisma.signalEvent.create as any).mock.calls.at(-1)[0].data;
+      expect(evtData.variantId).toBe("var-1");
+    });
   });
 
   describe("3. Instant AI Smoke Test Generator (/api/ai/smoke-test)", () => {
@@ -213,6 +266,9 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
     });
 
     it("synthesizes target persona, contrasting angles, experiment, and landing page", async () => {
+      (prisma.workspace.findUnique as any).mockResolvedValue({ id: "ws-test", plan: "self-serve" });
+      (prisma.experiment.count as any).mockResolvedValue(0);
+      (prisma.landingPage.count as any).mockResolvedValue(0);
       (prisma.workspace.findFirst as any).mockResolvedValue({ id: "ws-test" });
       (prisma.project.findFirst as any).mockResolvedValue({ id: "proj-001", workspaceId: "ws-test" });
       (prisma.experiment.create as any).mockImplementation(({ data }: { data: any }) => Promise.resolve(data));
@@ -239,6 +295,14 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
       expect(json.experiment).toBeDefined();
       expect(json.variants).toHaveLength(2);
       expect(json.landingPage).toBeDefined();
+      // W8: one landing page per variant, each linked to its Variant row
+      expect(json.landingPages).toHaveLength(2);
+      expect(json.slugB).toBeDefined();
+      const pageCreates = (prisma.landingPage.create as any).mock.calls.map((c: any[]) => c[0].data);
+      expect(pageCreates).toHaveLength(2);
+      expect(pageCreates[0].variantId).toBeTruthy();
+      expect(pageCreates[1].variantId).toBeTruthy();
+      expect(pageCreates[0].variantId).not.toBe(pageCreates[1].variantId);
       expect(json.persona).toBeDefined();
 
       // Verify 2 contrasting variants were created
@@ -264,6 +328,23 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
           }),
         })
       );
+    });
+
+    it("returns 402 and creates nothing when the active-experiments quota is reached", async () => {
+      (prisma.workspace.findUnique as any).mockResolvedValue({ id: "ws-test", plan: "trial" });
+      (prisma.experiment.count as any).mockResolvedValue(1);
+
+      const req = new NextRequest("http://localhost:3000/api/ai/smoke-test", {
+        method: "POST",
+        body: JSON.stringify({ prompt: "Loom for code reviews" }),
+      });
+
+      const res = await aiSmokeTestPost(req);
+      expect(res.status).toBe(402);
+      const json = await res.json();
+      expect(json.upgradeRequired).toBe(true);
+      expect(prisma.experiment.create).not.toHaveBeenCalled();
+      expect(prisma.landingPage.create).not.toHaveBeenCalled();
     });
   });
 });

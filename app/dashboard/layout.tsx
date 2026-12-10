@@ -491,6 +491,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <Settings className="w-4 h-4" /> Settings
                       </Link>
                       <Link
+                        href="/dashboard/team"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--dash-text-secondary)] hover:bg-surface-elevated hover:text-[var(--dash-text-primary)] transition-colors"
+                      >
+                        <Users className="w-4 h-4 text-purple-400" /> Team & Members
+                      </Link>
+                      <Link
                         href="/dashboard/traffic"
                         onClick={() => setUserMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--dash-text-secondary)] hover:bg-surface-elevated hover:text-[var(--dash-text-primary)] transition-colors"

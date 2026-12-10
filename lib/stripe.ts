@@ -27,6 +27,7 @@
  */
 
 import Stripe from "stripe";
+import { PLAN_CATALOG, type PlanKey } from "@/lib/plan-catalog";
 
 /**
  * Initializes and returns a singleton-like Stripe API client instance.
@@ -75,44 +76,42 @@ export interface PlanConfig {
 /**
  * Registry of standard Proof of Demand plan configurations.
  */
-export const PRICE_MAP: Record<string, PlanConfig> = {
-  "self-serve": {
-    name: "Self-Serve",
-    amount: 9900, // $99.00/mo
-    currency: "usd",
-    interval: "month",
-    mode: "subscription",
-    priceId:
-      process.env.STRIPE_PRICE_SELF_SERVE ||
-      process.env.STRIPE_PRICE_ID_SELF_SERVE ||
-      process.env.STRIPE_PRICE_ID_STARTER ||
-      process.env.STRIPE_PRICE_STARTER ||
-      process.env.STRIPE_PRICE_ID_GROWTH ||
-      process.env.STRIPE_PRICE_GROWTH,
-    description: "For founders running their own continuous demand experiments.",
-  },
-  studio: {
-    name: "Startup Studio",
-    amount: 99900, // $999.00/mo
-    currency: "usd",
-    interval: "month",
-    mode: "subscription",
-    priceId:
-      process.env.STRIPE_PRICE_STUDIO ||
-      process.env.STRIPE_PRICE_ID_STUDIO ||
-      process.env.STRIPE_PRICE_ID_ENTERPRISE ||
-      process.env.STRIPE_PRICE_ENTERPRISE,
-    description: "For venture builders validating multiple concepts simultaneously.",
-  },
-  sprint: {
-    name: "Validation Sprint",
-    amount: 250000, // $2,500.00 one-time
-    currency: "usd",
-    mode: "payment",
-    priceId: process.env.STRIPE_PRICE_SPRINT || process.env.STRIPE_PRICE_ID_SPRINT,
-    description: "Hands-on high-conviction 1-week validation sprint with expert review.",
-  },
+// Amounts/names/modes derive from the shared plan catalog (lib/plan-catalog)
+// so marketing, billing, and checkout can never drift apart. Optional
+// pre-created Stripe Price IDs override dynamic price_data when configured.
+const PRICE_ID_ENV_CHAINS: Record<PlanKey, Array<string | undefined>> = {
+  "self-serve": [
+    process.env.STRIPE_PRICE_SELF_SERVE,
+    process.env.STRIPE_PRICE_ID_SELF_SERVE,
+    process.env.STRIPE_PRICE_ID_STARTER,
+    process.env.STRIPE_PRICE_STARTER,
+    process.env.STRIPE_PRICE_ID_GROWTH,
+    process.env.STRIPE_PRICE_GROWTH,
+  ],
+  studio: [
+    process.env.STRIPE_PRICE_STUDIO,
+    process.env.STRIPE_PRICE_ID_STUDIO,
+    process.env.STRIPE_PRICE_ID_ENTERPRISE,
+    process.env.STRIPE_PRICE_ENTERPRISE,
+  ],
+  sprint: [process.env.STRIPE_PRICE_SPRINT, process.env.STRIPE_PRICE_ID_SPRINT],
 };
+
+export const PRICE_MAP: Record<string, PlanConfig> = Object.fromEntries(
+  (Object.keys(PLAN_CATALOG) as PlanKey[]).map((key) => {
+    const entry = PLAN_CATALOG[key];
+    const config: PlanConfig = {
+      name: entry.name,
+      amount: entry.amountCents,
+      currency: entry.currency,
+      mode: entry.mode,
+      priceId: PRICE_ID_ENV_CHAINS[key].find(Boolean),
+      description: entry.description,
+    };
+    if (entry.interval) config.interval = entry.interval;
+    return [key, config];
+  })
+);
 
 // Aliases for SaaS naming convention compatibility
 PRICE_MAP["starter"] = PRICE_MAP["self-serve"];

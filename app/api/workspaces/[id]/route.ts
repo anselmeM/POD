@@ -63,7 +63,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     where: { id },
     data: {
       ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
-      ...(body.plan !== undefined ? { plan: String(body.plan).trim() } : {}),
+      // NOTE: `plan` is deliberately not patchable here — it changes only via
+      // the Stripe webhook lifecycle. Allowing it would let any workspace
+      // admin self-upgrade to a paid tier for free.
       ...(body.metaPixelId !== undefined ? { metaPixelId: body.metaPixelId ? String(body.metaPixelId).trim() : null } : {}),
       ...(body.googleAdsId !== undefined ? { googleAdsId: body.googleAdsId ? String(body.googleAdsId).trim() : null } : {}),
       ...(body.linkedinPartnerId !== undefined ? { linkedinPartnerId: body.linkedinPartnerId ? String(body.linkedinPartnerId).trim() : null } : {}),

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { serializeExperiment } from "@/lib/serialize";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { checkWorkspaceLimit } from "@/lib/plan-limits";
+import { checkWorkspaceLimit, isActiveExperimentStatus } from "@/lib/plan-limits";
 import { createNotification } from "@/lib/notifications";
 
 /** GET /api/experiments — list all experiments for caller's workspace */
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Enforce plan limit for active experiments
-    const isTargetActive = body.status === "active" || body.status === "testing";
+    const isTargetActive = isActiveExperimentStatus(body.status);
     if (isTargetActive) {
       const quota = await checkWorkspaceLimit(ctx.workspace.id, "activeExperiments");
       if (!quota.allowed) {

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Proof of Demand — AI-powered demand validation for founders",
   "private": true,
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -27,7 +30,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^12.11.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^17.4.2",

@@ -29,9 +29,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const origin =
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
       req.headers.get("origin") ||
       req.nextUrl.origin ||
-      process.env.NEXT_PUBLIC_APP_URL ||
       "http://localhost:3000";
 
     // Re-use or retrieve Stripe customer
@@ -110,9 +110,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: session.url });
   } catch (error: any) {
+    // Log full detail server-side; never surface upstream SDK messages
+    // (they can leak key fragments/config) to clients.
     console.error("Stripe checkout error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to create checkout session" },
+      { error: "Failed to create checkout session. Please try again or contact support." },
       { status: 500 }
     );
   }

@@ -50,7 +50,9 @@ From your local terminal with the Turso credentials:
 # In your local .env or inline:
 DATABASE_URL="libsql://pod-production-[org].turso.io" TURSO_AUTH_TOKEN="your_token" npm run db:push:turso
 ```
-Your Turso database tables (`User`, `Workspace`, `Campaign`, `Variant`, `Lead`, `Event`, `Webhook`, `AiAuditReport`) are now initialized.
+Your Turso database tables are now initialized.
+
+> **Migration strategy:** schema migrations are applied **once per release** with the command above — the Vercel build does *not* push schema (build = `prisma generate && next build` only, see `vercel.json`). This keeps preview deployments from mutating production data: give Preview/Staging environments their own Turso database + token, and run `npm run db:push:turso` against each target deliberately before promoting. The push script is re-runnable and fails loudly on genuine migration errors.
 
 ### Step 3: Deploy to Vercel
 
@@ -126,7 +128,9 @@ Configure these variables in your Vercel / Railway / Docker environment:
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | **Yes** | Authentication sign-in path. | `/sign-in` |
 | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | **Yes** | Authentication sign-up path. | `/sign-up` |
 | `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL` | **Yes** | Post-auth landing path. | `/dashboard` |
-| `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL` | **Yes** | Post-signup onboarding path. | `/dashboard` |
+| `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL` | **Yes** | Post-signup onboarding path (legacy). | `/onboarding` |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | **Yes** | Clerk v7 fallback landing after sign-in when no `redirect_url` param. | `/dashboard` |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | **Yes** | Clerk v7 fallback landing after sign-up. | `/onboarding` |
 
 > 💡 **Production Clerk Domain**: In Clerk Dashboard -> **Domains**, add your custom production domain (`pod.yourdomain.com`) so user sessions cookie seamlessly.
 
@@ -134,7 +138,9 @@ Configure these variables in your Vercel / Railway / Docker environment:
 | Variable | Required | Description | Example |
 | :--- | :---: | :--- | :--- |
 | `DATABASE_URL` | **Yes** | Turso LibSQL URL (Vercel) or SQLite file path (Local/Railway Volume). | `libsql://pod-prod.turso.io` or `file:./dev.db` |
+| `TURSO_DATABASE_URL` | Recommended | Explicit Turso URL (wins over `DATABASE_URL` in `lib/prisma.ts` + push script). | `libsql://pod-prod.turso.io` |
 | `TURSO_AUTH_TOKEN` | Only for Turso | Secret JWT token for Turso authentication. | `eyJhbGciOi...` |
+| `ALLOW_LOCAL_DB` | **Must be unset in prod** | Opt-in for self-hosted persistent-volume SQLite only. App refuses to boot against ephemeral local SQLite in production when unset. | — |
 
 ### 4. Billing & Monetization (Stripe)
 | Variable | Required | Description | Where to Find |
@@ -142,19 +148,20 @@ Configure these variables in your Vercel / Railway / Docker environment:
 | `STRIPE_SECRET_KEY` | **Yes** | Stripe Live Secret Key (`sk_live_...`). | [Stripe Dashboard](https://dashboard.stripe.com) -> API Keys |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | **Yes** | Stripe Live Publishable Key (`pk_live_...`). | Stripe Dashboard -> API Keys |
 | `STRIPE_WEBHOOK_SECRET` | **Yes** | Webhook endpoint secret for billing events (`whsec_...`). | Stripe Dashboard -> Webhooks -> Add Endpoint |
-| `STRIPE_PRICE_ID_STARTER` | Optional | Stripe recurring Price ID for Starter tier. | Stripe Dashboard -> Products |
-| `STRIPE_PRICE_ID_GROWTH` | Optional | Stripe recurring Price ID for Growth tier. | Stripe Dashboard -> Products |
-| `STRIPE_PRICE_ID_ENTERPRISE` | Optional | Stripe recurring Price ID for Enterprise tier. | Stripe Dashboard -> Products |
+| `STRIPE_PRICE_ID_SELF_SERVE` | Recommended (paid launch) | Stripe Price ID for Self-Serve ($99/mo). Falls back to dynamic `price_data` when unset — prefer explicit IDs in production for auditability. | Stripe Dashboard -> Products |
+| `STRIPE_PRICE_ID_STUDIO` | Recommended | Stripe Price ID for Startup Studio ($999/mo). | Stripe Dashboard -> Products |
+| `STRIPE_PRICE_ID_SPRINT` | Recommended | Stripe Price ID for Validation Sprint ($2,500 one-time). | Stripe Dashboard -> Products |
 
 > 💡 *Note: The billing engine accepts both `STRIPE_PRICE_ID_*` and `STRIPE_PRICE_*` aliases.*
 
-### 5. AI Reasoning & Generation (Any or All)
+### 5. AI Reasoning & Generation
 | Variable | Required | Description | Where to Find |
 | :--- | :---: | :--- | :--- |
-| `OPENAI_API_KEY` | Optional | For GPT-4o / AI Analyst synthesis. | [OpenAI Platform](https://platform.openai.com) |
-| `ANTHROPIC_API_KEY` | Optional | For Claude 3.5 Sonnet landing page generation. | [Anthropic Console](https://console.anthropic.com) |
-| `GROQ_API_KEY` | Optional | For ultra-fast Llama-3 pitch generation. | [Groq Console](https://console.groq.com) |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Optional | For Gemini 1.5 Pro deep research. | [Google AI Studio](https://aistudio.google.com) |
+| `OPENAI_API_KEY` | Optional* | LLM key for AI Analyst + smoke-test synthesis. Without it, a deterministic statistical fallback serves responses (labelled via `X-PoD-AI-Source` header). | [OpenAI Platform](https://platform.openai.com) |
+| `OPENAI_MODEL` | Optional | Model pinned server-side (clients cannot choose). Default `gpt-4o-mini`. | — |
+| `OPENAI_BASE_URL` | Optional | Custom OpenAI-compatible endpoint (OpenRouter, Groq, Together, Ollama). Defaults to `https://api.openai.com/v1`. | — |
+
+\* Paid launch should set a real key with a provider-side spend cap — see `LAUNCH_READINESS_PLAN.md` Phase 5.
 
 ---
 

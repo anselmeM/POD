@@ -20,7 +20,7 @@ export function SignalLadderSection() {
   const isInView = useInView(ref, { once: true, margin: "-10%" });
 
   return (
-    <section className="py-32 relative overflow-hidden">
+    <section id="validation-method" className="py-32 relative overflow-hidden">
       <div className="absolute inset-0 grid-pattern opacity-10" />
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" ref={ref}>
         <div className="grid lg:grid-cols-2 gap-16 items-center">

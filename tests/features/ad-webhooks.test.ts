@@ -233,6 +233,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
         user: { id: "usr-1", email: "founder@pod.app" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
+        role: "owner",
       });
 
       const req = new NextRequest("http://localhost:3000/api/webhooks/test", {
@@ -251,6 +252,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
         user: { id: "usr-1", email: "founder@pod.app" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
+        role: "owner",
       });
 
       const req = new NextRequest("http://localhost:3000/api/webhooks/test", {
@@ -266,6 +268,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
         user: { id: "usr-1", email: "founder@pod.app" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
+        role: "owner",
       });
 
       const mockFetch = vi.fn().mockResolvedValue(new Response("OK", { status: 200 }));
@@ -290,6 +293,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
         user: { id: "usr-1", email: "founder@pod.app" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
+        role: "owner",
       });
 
       const res = await testWebhookGet();

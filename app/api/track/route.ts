@@ -72,6 +72,7 @@ export async function POST(request: NextRequest) {
       visitorId = "vis-" + Math.random().toString(36).slice(2, 9),
       metadata = {},
       leadData,
+      variantId: bodyVariantId,
     } = body;
 
     // Step 2: Extract and normalize attribution parameters (UTM & ad network click IDs)
@@ -115,6 +116,40 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Landing page not found" }, { status: 404 });
     }
 
+    // Resolve variant attribution: explicit client/body variant wins, then
+    // the page's linked variant. Only count it when it truly belongs to this
+    // page's experiment — otherwise events stay unattributed ("") instead of
+    // being polluted with the landing-page id in the variantId field.
+    const requestedVariantId = String(
+      bodyVariantId || metadata?.variantId || (page as { variantId?: string | null }).variantId || ""
+    );
+    let resolvedVariant: { id: string; visitors: number; conversions: number; highIntent: number } | null = null;
+    if (requestedVariantId && page.experimentId) {
+      resolvedVariant = await prisma.variant.findFirst({
+        where: { id: requestedVariantId, experimentId: page.experimentId },
+        select: { id: true, visitors: true, conversions: true, highIntent: true },
+      });
+    }
+    const resolvedVariantId = resolvedVariant?.id ?? "";
+
+    // Bump the attributed Variant's counters (previously never updated, so
+    // variant-level dashboards stayed at their seed values forever).
+    const bumpVariant = async (patch: { visitors?: number; conversions?: number; highIntent?: number }) => {
+      if (!resolvedVariant) return;
+      const visitors = resolvedVariant.visitors + (patch.visitors ?? 0);
+      const conversions = resolvedVariant.conversions + (patch.conversions ?? 0);
+      const highIntent = resolvedVariant.highIntent + (patch.highIntent ?? 0);
+      await prisma.variant.update({
+        where: { id: resolvedVariant.id },
+        data: {
+          visitors,
+          conversions,
+          highIntent,
+          conversionRate: visitors > 0 ? Number(((conversions / visitors) * 100).toFixed(1)) : 0,
+        },
+      });
+    };
+
     let updatedVisitors = page.visitors;
     let updatedConversions = page.conversions;
     let createdLead = null;
@@ -152,6 +187,8 @@ export async function POST(request: NextRequest) {
           });
         }
 
+        await bumpVariant({ visitors: 1 });
+
         // Record granular signal event for time-series analytics
         createdEvent = await prisma.signalEvent.create({
           data: {
@@ -159,7 +196,7 @@ export async function POST(request: NextRequest) {
             experimentId: page.experimentId,
             visitorId,
             eventType: "page_view",
-            variantId: page.id,
+            variantId: resolvedVariantId,
             metadata: JSON.stringify(enrichedMetadata),
           },
         });
@@ -206,13 +243,15 @@ export async function POST(request: NextRequest) {
           });
         }
 
+        await bumpVariant({ conversions: 1, highIntent: 1 });
+
         createdEvent = await prisma.signalEvent.create({
           data: {
             id: "evt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
             experimentId: page.experimentId,
             visitorId,
             eventType: "cta_click",
-            variantId: page.id,
+            variantId: resolvedVariantId,
             metadata: JSON.stringify(enrichedMetadata),
           },
         });
@@ -232,13 +271,15 @@ export async function POST(request: NextRequest) {
           });
         }
 
+        await bumpVariant({ highIntent: 1 });
+
         createdEvent = await prisma.signalEvent.create({
           data: {
             id: "evt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
             experimentId: page.experimentId,
             visitorId,
             eventType: "pricing_view",
-            variantId: page.id,
+            variantId: resolvedVariantId,
             metadata: JSON.stringify(enrichedMetadata),
           },
         });
@@ -256,7 +297,7 @@ export async function POST(request: NextRequest) {
             experimentId: page.experimentId,
             visitorId,
             eventType: "scroll",
-            variantId: page.id,
+            variantId: resolvedVariantId,
             metadata: JSON.stringify(enrichedMetadata),
           },
         });
@@ -312,7 +353,9 @@ export async function POST(request: NextRequest) {
         data: {
           id: leadId,
           experimentId: expId,
-          variantId: page.id,
+          // Resolved variant when attributed; legacy fallback attributes
+          // unattributed leads to the landing page itself.
+          variantId: resolvedVariantId || page.id,
           name:
             leadData.name || (isPreorder ? "Founding Backer" : "Anonymous Lead"),
           email: leadData.email,
@@ -407,13 +450,15 @@ export async function POST(request: NextRequest) {
           });
         }
 
+        await bumpVariant({ conversions: 1, highIntent: isPreorder ? 3 : 2 });
+
         createdEvent = await prisma.signalEvent.create({
           data: {
             id: "evt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
             experimentId: expId,
             visitorId,
             eventType: isPreorder ? "preorder_placed" : "checkout_initiate",
-            variantId: page.id,
+            variantId: resolvedVariantId,
             metadata: JSON.stringify({
               email: leadData.email,
               name: leadData.name,

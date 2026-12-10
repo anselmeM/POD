@@ -134,6 +134,20 @@ export async function getAuthenticatedWorkspace(
       }
     }
   }
+  // Workspace switcher preference (cookie set client-side). Still validated
+  // against membership below — a spoofed cookie for a non-member workspace
+  // is ignored and falls back to the primary membership.
+  if (!requestedWorkspaceId && request?.headers?.get) {
+    const cookieHeader = request.headers.get("cookie") || "";
+    const cookieMatch = cookieHeader.match(/(?:^|;\s*)pod-workspace-id=([^;]+)/);
+    if (cookieMatch) {
+      try {
+        requestedWorkspaceId = decodeURIComponent(cookieMatch[1]);
+      } catch {
+        requestedWorkspaceId = cookieMatch[1];
+      }
+    }
+  }
 
   // Step 5: Verify the caller belongs to the requested workspace (anti-IDOR guard)
   if (requestedWorkspaceId) {

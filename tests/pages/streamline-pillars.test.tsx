@@ -28,8 +28,6 @@ describe("Streamline 4-Pillar Validation Suite", () => {
                   {
                     id: "proj-001",
                     name: "Acme Workflow AI",
-                    podScore: 78,
-                    confidence: 84,
                     status: "testing",
                   },
                 ],
@@ -114,13 +112,17 @@ describe("Streamline 4-Pillar Validation Suite", () => {
     );
   });
 
-  it("Pillar 4 (AI Verdict): Renders the Hero Decision Verdict banner with GO verdict, PoD score, and WTP metrics", async () => {
+  it("Pillar 4 (AI Verdict): Renders the Hero Decision Verdict banner computed from real fixture data (no fabricated fallbacks)", async () => {
     render(<AIAnalystPage />);
     await waitFor(() => {
       expect(screen.getByText(/AI Verdict & Analyst/i)).toBeTruthy();
-      expect(screen.getByText(/GO — Statistically Validated Market Demand/i)).toBeTruthy();
+      // Fixture: 1200 visitors / 140 conv / 80 high-intent, 0 leads fetched →
+      // shared scorer = 35 (sample) + 20 (conv) + ~17 (intent) + 0 + 0 ≈ 72 → PIVOT
+      expect(screen.getByText(/PIVOT — Angle or Pricing Adjustment Required/i)).toBeTruthy();
       expect(screen.getByText(/Export Executive Brief/i)).toBeTruthy();
-      expect(screen.getByText(/Optimal Conversion Elasticity/i)).toBeTruthy();
+      expect(screen.getByText(/0 pre-orders · 0 leads/i)).toBeTruthy();
+      expect(screen.queryByText(/Optimal Conversion Elasticity/i)).toBeNull();
+      expect(screen.queryByText(/Live Model Active/i)).toBeNull();
     });
   });
 

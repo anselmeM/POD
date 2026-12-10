@@ -23,7 +23,7 @@ export interface WizardState {
   nextStep: () => void;
   prevStep: () => void;
   reset: () => void;
-  createProject: () => Promise<{ projectId: string; experimentId: string }>;
+  createProject: () => Promise<{ projectId: string; experimentId: string; landingPageSlug: string | null }>;
 }
 
 export const useWizardStore = create<WizardState>((set, get) => ({
@@ -74,7 +74,11 @@ export const useWizardStore = create<WizardState>((set, get) => ({
       throw new Error(err.error || "Failed to create project");
     }
     const json = await res.json();
-    return { projectId: json.project.id, experimentId: json.experiment.id };
+    return {
+      projectId: json.project.id,
+      experimentId: json.experiment.id,
+      landingPageSlug: json.landingPage?.slug ?? null,
+    };
   },
 }));
 

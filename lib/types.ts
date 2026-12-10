@@ -333,6 +333,7 @@ export interface LandingPage {
   positioning: string;
   status: LandingPageStatus;
   experimentId?: string;
+  variantId?: string | null;
   slug: string;
   preorderEnabled?: boolean;
   depositAmount?: number;

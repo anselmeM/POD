@@ -17,14 +17,27 @@ export function WorkspaceSwitcher() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    const cookieId = document.cookie.match(/(?:^|;\s*)pod-workspace-id=([^;]+)/)?.[1];
     fetch("/api/workspaces")
       .then((r) => (r.ok ? r.json() : { data: [] }))
       .then((j) => {
         setWorkspaces(j.data || []);
-        if (j.data?.[0]) setActiveId(j.data[0].id);
+        const fromCookie = cookieId ? j.data?.find((w: Workspace) => w.id === cookieId) : null;
+        if (fromCookie) setActiveId(fromCookie.id);
+        else if (j.data?.[0]) setActiveId(j.data[0].id);
       })
       .catch(() => {});
   }, []);
+
+  const selectWorkspace = (id: string) => {
+    setActiveId(id);
+    setOpen(false);
+    // Persist server-side preference (validated against membership in
+    // lib/workspace.ts) and reload so every data fetch uses this workspace.
+    // eslint-disable-next-line react-hooks/immutability -- intentional cookie write on explicit user selection
+    document.cookie = `pod-workspace-id=${encodeURIComponent(id)}; path=/; max-age=31536000; SameSite=Lax`;
+    window.location.reload();
+  };
 
   const active = workspaces.find((w) => w.id === activeId) || workspaces[0];
 
@@ -45,7 +58,7 @@ export function WorkspaceSwitcher() {
           {workspaces.map((ws) => (
             <button
               key={ws.id}
-              onClick={() => { setActiveId(ws.id); setOpen(false); }}
+              onClick={() => selectWorkspace(ws.id)}
               className={cn(
                 "w-full text-left px-3 py-2 text-sm hover:bg-surface-elevated transition-colors flex items-center justify-between",
                 ws.id === activeId ? "text-blue font-semibold" : "text-text-secondary"

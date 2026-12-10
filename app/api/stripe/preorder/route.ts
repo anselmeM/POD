@@ -1,8 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
+import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
+  // Public endpoint (called by visitors on /p/[slug]) — creates Stripe
+  // Checkout sessions, so rate-limit per IP to prevent session-spam abuse.
+  const clientIp = getClientIp(request);
+  const rateLimitResult = checkRateLimit(`preorder:${clientIp}`, {
+    limit: 10,
+    windowMs: 60000,
+  });
+  if (!rateLimitResult.success) {
+    return createRateLimitResponse(rateLimitResult);
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     const {
@@ -39,16 +51,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Landing page not found" }, { status: 404 });
     }
 
+    if (!page.preorderEnabled) {
+      return NextResponse.json(
+        { error: "Pre-orders are not enabled for this page" },
+        { status: 403 }
+      );
+    }
+
     const depositAmount = page.depositAmount || 100; // in cents, default $1.00
     const priceAnchor = page.priceAnchor || 4900; // in cents, default $49.00
     const depositDisplay = (depositAmount / 100).toFixed(2);
     const anchorDisplay = (priceAnchor / 100).toFixed(0);
 
     const stripe = getStripe();
+    // Prefer the configured app URL for Stripe return URLs — never let a
+    // caller-supplied Origin/Referer dictate where Stripe redirects buyers.
     const origin =
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
       request.headers.get("origin") ||
       request.headers.get("referer")?.split("/p/")[0] ||
-      process.env.NEXT_PUBLIC_APP_URL ||
       "http://localhost:3000";
 
     // 1. If Stripe is configured with live/test secret key
@@ -105,11 +126,28 @@ export async function POST(request: NextRequest) {
           priceAnchor,
         });
       } catch (stripeErr) {
-        console.warn("Stripe Checkout creation failed, falling back to seamless reservation mode:", stripeErr);
+        console.warn("Stripe Checkout creation failed:", stripeErr);
+        if (process.env.NODE_ENV === "production") {
+          // Never simulate a successful payment in production — a silent
+          // fallback would tell the buyer they reserved while no money moved
+          // and no lead was captured against a real session.
+          return NextResponse.json(
+            { error: "Pre-order checkout is temporarily unavailable. Please try again shortly." },
+            { status: 503 }
+          );
+        }
       }
     }
 
-    // 2. Fallback / Test Simulation Mode (works offline, with unconfigured keys, or during testing)
+    if (!stripe && process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "Pre-order checkout is not configured" },
+        { status: 503 }
+      );
+    }
+
+    // 2. Fallback / Test Simulation Mode (non-production only: works offline,
+    // with unconfigured keys, or during testing)
     const simulatedSessionId = `preorder_sim_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const redirectUrl = `${origin}/p/${slug}?preorder_success=1&session_id=${simulatedSessionId}&email=${encodeURIComponent(
       email

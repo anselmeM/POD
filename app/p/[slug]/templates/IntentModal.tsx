@@ -28,6 +28,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
   const [company, setCompany] = useState("");
   const [role, setRole] = useState("");
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [reservationId, setReservationId] = useState<string | null>(null);
 
@@ -54,6 +55,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug: page.slug,
+          variantId: page.variantId || undefined,
           visitorId,
           problem: problemVal || "Not specified",
           willingPrice: priceVal || "Not specified",
@@ -67,15 +69,14 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
     }
   };
 
+  // NOTE: the survey beacon is intentionally sent ONLY on final submit
+  // (handleSubmit). Sending on each step navigation triple-counted the same
+  // response (and tripled notifications) — see walkthrough W6.
   const handleStep1Next = () => {
-    if (effectiveProblem) {
-      sendSurveyBeacon(effectiveProblem, selectedPrice, urgency);
-    }
     setStep(2);
   };
 
   const handleStep2Next = () => {
-    sendSurveyBeacon(effectiveProblem, selectedPrice, urgency);
     setStep(3);
   };
 
@@ -83,6 +84,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
     e.preventDefault();
     if (!email) return;
     setLoading(true);
+    setSubmitError("");
 
     let visitorId = "vis-anon";
     try {
@@ -112,7 +114,15 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
             trackingParams,
           }),
         });
-        const preorderData = await preorderRes.json();
+        const preorderData = await preorderRes.json().catch(() => ({}));
+        if (!preorderRes.ok) {
+          // Checkout could not be created (e.g. payments unavailable) — do
+          // NOT record a preorder lead or show success; let them retry.
+          setSubmitError(
+            preorderData?.error || "Pre-order checkout is temporarily unavailable. Please try again shortly."
+          );
+          return;
+        }
         const sessionId = preorderData?.sessionId || `preorder_${Date.now()}`;
         setReservationId(sessionId);
 
@@ -121,6 +131,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             slug: page.slug,
+            variantId: page.variantId || undefined,
             eventType: "preorder_placed",
             visitorId,
             leadData: {
@@ -159,6 +170,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             slug: page.slug,
+            variantId: page.variantId || undefined,
             eventType: "lead_captured",
             visitorId,
             leadData: {
@@ -528,6 +540,12 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                         />
                       </div>
                     </div>
+
+                    {submitError && (
+                      <p className="mt-4 rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300">
+                        {submitError}
+                      </p>
+                    )}
 
                     <button
                       type="submit"

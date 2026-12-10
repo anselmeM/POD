@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { serializeExperiment } from "@/lib/serialize";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { hasRole, type WorkspaceRole } from "@/lib/rbac";
-import { checkWorkspaceLimit } from "@/lib/plan-limits";
+import { checkWorkspaceLimit, isActiveExperimentStatus } from "@/lib/plan-limits";
 
 /** GET /api/experiments/[id] — get a single experiment with variants (requires auth & workspace check) */
 export async function GET(
@@ -85,9 +85,8 @@ export async function PATCH(
     // Enforce plan limit when promoting to an active state (closes the
     // create-as-draft-then-promote bypass around POST /api/experiments).
     const promotingToActive =
-      (body.status === "active" || body.status === "testing") &&
-      existing.status !== "active" &&
-      existing.status !== "testing";
+      isActiveExperimentStatus(body.status) &&
+      !isActiveExperimentStatus(existing.status);
     if (promotingToActive) {
       const quota = await checkWorkspaceLimit(ctx.workspace.id, "activeExperiments");
       if (!quota.allowed) {

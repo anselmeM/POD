@@ -8,6 +8,19 @@ export interface PlanLimits {
   canUseAIAnalyst: boolean;
 }
 
+/**
+ * Experiment statuses that consume an "active experiments" quota slot.
+ * Canonical status is "running" (see ExperimentStatus in lib/types.ts, the
+ * onboarding wizard, seed, and dashboard); "testing"/"active" are legacy
+ * values still present in seed/demo data and older rows, so they must count
+ * too — otherwise quotas silently never trigger for real experiments.
+ */
+export const ACTIVE_EXPERIMENT_STATUSES = ["running", "testing", "active"] as const;
+
+export function isActiveExperimentStatus(status?: string | null): boolean {
+  return !!status && (ACTIVE_EXPERIMENT_STATUSES as readonly string[]).includes(status);
+}
+
 export const PLAN_LIMITS: Record<string, PlanLimits> = {
   trial: {
     name: "Free Trial",
@@ -107,13 +120,13 @@ export async function checkWorkspaceLimit(
         ? await prisma.experiment.count({
             where: {
               project: { workspaceId },
-              status: { in: ["active", "testing"] },
+              status: { in: [...ACTIVE_EXPERIMENT_STATUSES] },
             },
           })
         : (await prisma.experiment.findMany({
             where: {
               project: { workspaceId },
-              status: { in: ["active", "testing"] },
+              status: { in: [...ACTIVE_EXPERIMENT_STATUSES] },
             },
           })).length;
       break;
@@ -177,13 +190,13 @@ export async function getWorkspaceUsage(workspaceId: string): Promise<WorkspaceU
       ? prisma.experiment.count({
           where: {
             project: { workspaceId },
-            status: { in: ["active", "testing"] },
+            status: { in: [...ACTIVE_EXPERIMENT_STATUSES] },
           },
         })
       : prisma.experiment.findMany({
           where: {
             project: { workspaceId },
-            status: { in: ["active", "testing"] },
+            status: { in: [...ACTIVE_EXPERIMENT_STATUSES] },
           },
         }).then((res) => res.length),
     typeof prisma.landingPage.count === "function"

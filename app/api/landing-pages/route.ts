@@ -129,6 +129,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Optional variant attribution: only when the variant truly belongs to
+    // the page's experiment (drives per-variant counters in /api/track).
+    let validVariantId: string | null = null;
+    if (body.variantId && validExperimentId) {
+      const variant = await prisma.variant.findFirst({
+        where: { id: String(body.variantId), experimentId: validExperimentId },
+        select: { id: true },
+      });
+      if (variant) validVariantId = variant.id;
+    }
+
     // Ensure safe and unique slug
     let rawSlug = String(body.slug || "page")
       .toLowerCase()
@@ -151,6 +162,7 @@ export async function POST(request: NextRequest) {
             cta: String(body.cta || "Get Early Access").trim(),
             positioning: body.positioning || "",
             status: body.status || "live",
+            variantId: validVariantId,
             preorderEnabled: Boolean(body.preorderEnabled),
             depositAmount: Math.round(Number(body.depositAmount) || 0),
             priceAnchor: Math.round(Number(body.priceAnchor) || 49),
@@ -183,6 +195,7 @@ export async function POST(request: NextRequest) {
         positioning: body.positioning || "",
         status: body.status || "live",
         experimentId: validExperimentId,
+        variantId: validVariantId,
         slug: finalSlug,
         preorderEnabled: Boolean(body.preorderEnabled),
         depositAmount: Math.round(Number(body.depositAmount) || 0),

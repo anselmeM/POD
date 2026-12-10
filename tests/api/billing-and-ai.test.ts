@@ -22,7 +22,11 @@ vi.mock("@/lib/prisma", () => ({
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
-import { checkWorkspaceLimit, getPlanLimits } from "@/lib/plan-limits";
+import {
+  checkWorkspaceLimit,
+  getPlanLimits,
+  isActiveExperimentStatus,
+} from "@/lib/plan-limits";
 import { POST as checkoutPost } from "@/app/api/stripe/checkout/route";
 import { POST as webhookPost } from "@/app/api/webhooks/stripe/route";
 import { POST as aiPost } from "@/app/api/ai/route";
@@ -128,6 +132,61 @@ describe("Phase 2: Commercial Monetization, Plan Limits & AI Gateway", { timeout
       expect(res.status).toBe(402);
       const body = await res.json();
       expect(body.upgradeRequired).toBe(true);
+    });
+
+    it("counts canonical 'running' experiments toward the active quota", async () => {
+      (prisma.workspace.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: "ws-001",
+        plan: "trial",
+      });
+      (prisma.experiment.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(1);
+
+      await checkWorkspaceLimit("ws-001", "activeExperiments");
+
+      expect(prisma.experiment.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: expect.arrayContaining(["running", "testing", "active"]) },
+          }),
+        })
+      );
+    });
+
+    it("POST /api/experiments returns 402 for status 'running' (the onboarding wizard payload) when trial limit is reached", async () => {
+      (prisma.workspace.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: "ws-001",
+        plan: "trial",
+      });
+      (prisma.project.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: "proj-1",
+        workspaceId: "ws-001",
+      });
+      (prisma.experiment.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(1);
+
+      const req = {
+        json: async () => ({
+          name: "Wizard-Created Running Experiment",
+          projectId: "proj-1",
+          status: "running",
+        }),
+        headers: new Headers(),
+      } as never;
+      const res = await experimentPost(req);
+      expect(res.status).toBe(402);
+      const body = await res.json();
+      expect(body.upgradeRequired).toBe(true);
+    });
+
+    it("isActiveExperimentStatus recognizes canonical and legacy active statuses only", () => {
+      expect(isActiveExperimentStatus("running")).toBe(true);
+      expect(isActiveExperimentStatus("testing")).toBe(true);
+      expect(isActiveExperimentStatus("active")).toBe(true);
+      expect(isActiveExperimentStatus("draft")).toBe(false);
+      expect(isActiveExperimentStatus("paused")).toBe(false);
+      expect(isActiveExperimentStatus("completed")).toBe(false);
+      expect(isActiveExperimentStatus("winner")).toBe(false);
+      expect(isActiveExperimentStatus(null)).toBe(false);
+      expect(isActiveExperimentStatus(undefined)).toBe(false);
     });
   });
 

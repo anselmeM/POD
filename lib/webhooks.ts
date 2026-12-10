@@ -15,6 +15,60 @@
 import { createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
 
+/**
+ * SSRF guard for outbound webhook URLs.
+ *
+ * Webhook URLs are user-supplied (registered per-workspace, or pinged via the
+ * test endpoint) and fetched server-side — including from unauthenticated
+ * public triggers (/api/track, /api/signals/survey). Only public https URLs
+ * are allowed: http, localhost, and private/reserved/link-local IP literals
+ * (e.g. cloud metadata 169.254.169.254) are rejected.
+ *
+ * Residual risk: DNS rebinding (a public hostname resolving to a private IP
+ * at fetch time) is not addressed here — that needs resolution-aware
+ * fetching and is tracked as a post-launch hardening item.
+ */
+export function isSafeWebhookUrl(raw: unknown): boolean {
+  if (typeof raw !== "string" || !raw.trim()) return false;
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  if (url.username || url.password) return false;
+
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    return false;
+  }
+
+  // IPv4 literal checks (hostnames resolving to private IPs are out of scope here)
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if (a === 10 || a === 127 || a === 0) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a === 169 && b === 254) return false; // link-local incl. cloud metadata
+    if (a >= 224) return false; // multicast/reserved
+    return true;
+  }
+
+  // IPv6 literals: allow only global unicast (2000::/3), reject loopback/ULA/link-local
+  if (host.includes(":")) {
+    return /^2[0-9a-f]{2}:/i.test(host);
+  }
+
+  return true;
+}
+
 export interface AdConversionData {
   leadId: string;
   email?: string;
@@ -207,9 +261,13 @@ export async function dispatchAdWebhooks(workspaceId: string | null | undefined,
       whereClause.workspaceId = workspaceId;
     }
 
-    const webhooks = await prisma.webhook.findMany({
+    const allWebhooks = await prisma.webhook.findMany({
       where: whereClause,
     });
+
+    // Never fetch stored URLs that fail the SSRF guard (e.g. registered
+    // before validation existed, or tampered with directly in the DB).
+    const webhooks = allWebhooks.filter((wh) => isSafeWebhookUrl(wh.url));
 
     if (webhooks.length === 0) return { dispatched: 0 };
 

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useUser } from "@clerk/nextjs";
 import { useExperimentStore } from "@/lib/store";
-import { VERDICTS } from "@/lib/constants";
+import { computePodScore, verdictFromScore } from "@/lib/scoring";
 import type { Project, ChannelAttribution } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,13 +40,6 @@ function timeAgo(dateStr?: string | null) {
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
-}
-
-function verdictFromScore(score: number) {
-  if (score >= 80) return VERDICTS.strong;
-  if (score >= 60) return VERDICTS.promising;
-  if (score >= 40) return VERDICTS.needs_iteration;
-  return VERDICTS.weak;
 }
 
 export const dynamic = "force-dynamic";
@@ -140,10 +133,10 @@ export default function DashboardPage() {
     : 0;
 
   const primaryPage = landingPages[0] || null;
-  const primarySlug = primaryPage?.slug || "smoke-test";
+  const primarySlug: string | null = primaryPage?.slug || null;
 
   const handleCopyLink = () => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && primarySlug) {
       const url = `${window.location.origin}/p/${primarySlug}`;
       navigator.clipboard.writeText(url);
       setCopiedLink(true);
@@ -151,8 +144,19 @@ export default function DashboardPage() {
     }
   };
 
-  const podScore = project?.podScore ?? (preorderCount > 0 ? 88 : waitlistCount > 0 ? 64 : 45);
-  const verdict = verdictFromScore(podScore);
+  // Single-source PoD score/verdict from real aggregates (lib/scoring) —
+  // identical inputs produce identical verdicts here and in AI Analyst.
+  const aggTraffic = safeExperiments.reduce((s, e) => s + (e.traffic || 0), 0);
+  const aggConversions = safeExperiments.reduce((s, e) => s + (e.conversions || 0), 0);
+  const aggHighIntent = safeExperiments.reduce((s, e) => s + (e.highIntentActions || 0), 0);
+  const podScore = computePodScore({
+    traffic: aggTraffic,
+    conversions: aggConversions,
+    highIntentActions: aggHighIntent,
+    totalLeads: totalLeadsCount,
+    preorders: preorderCount,
+  });
+  const verdict = verdictFromScore(podScore, { traffic: aggTraffic, totalLeads: totalLeadsCount });
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -277,12 +281,17 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            {/* Empirical Verdict Pill */}
+            {/* Empirical Verdict Pill — derived from the same shared verdict as the PoD Score card */}
             <div className="pt-1">
-              {preorderCount > 0 ? (
+              {verdict.status === "strong" && preorderCount > 0 ? (
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                   STRONG PAYING DEMAND: ${totalDepositDollars.toLocaleString()} secured across {preorderCount} pre-orders ({wtpConversionRate}% paying ratio)
+                </div>
+              ) : preorderCount > 0 ? (
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  EARLY PAID SIGNAL: ${totalDepositDollars.toLocaleString()} across {preorderCount} pre-order{preorderCount === 1 ? "" : "s"} — PoD Score {podScore} ({verdict.label}); grow your sample before scaling
                 </div>
               ) : waitlistCount > 0 ? (
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold">
@@ -305,17 +314,18 @@ export default function DashboardPage() {
                 <Share2 className="w-3.5 h-3.5 text-blue" />
                 Live Smoke-Test Page
               </span>
-              <span className="text-[10px] text-text-tertiary font-mono">/p/{primarySlug}</span>
+              <span className="text-[10px] text-text-tertiary font-mono">{primarySlug ? `/p/${primarySlug}` : "no page yet"}</span>
             </div>
 
             <div className="flex items-center gap-2">
               <div className="flex-1 bg-surface-elevated px-3 py-1.5 rounded-lg border border-border text-xs font-mono text-text-secondary truncate">
-                /p/{primarySlug}
+                {primarySlug ? `/p/${primarySlug}` : "Create your first smoke page to get a shareable link"}
               </div>
               <Button
                 size="sm"
                 onClick={handleCopyLink}
-                className="shrink-0 text-xs h-8 px-3 bg-blue hover:bg-blue/90 text-white cursor-pointer"
+                disabled={!primarySlug}
+                className="shrink-0 text-xs h-8 px-3 bg-blue hover:bg-blue/90 text-white cursor-pointer disabled:opacity-50"
               >
                 {copiedLink ? (
                   <>
@@ -330,13 +340,22 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex items-center justify-between pt-1 border-t border-border/50 text-[11px]">
-              <Link
-                href={`/p/${primarySlug}`}
-                target="_blank"
-                className="text-text-tertiary hover:text-text-primary flex items-center gap-1 transition-colors"
-              >
-                Preview Live <ExternalLink className="w-3 h-3" />
-              </Link>
+              {primarySlug ? (
+                <Link
+                  href={`/p/${primarySlug}`}
+                  target="_blank"
+                  className="text-text-tertiary hover:text-text-primary flex items-center gap-1 transition-colors"
+                >
+                  Preview Live <ExternalLink className="w-3 h-3" />
+                </Link>
+              ) : (
+                <Link
+                  href="/dashboard/landing-pages/new"
+                  className="text-blue hover:underline flex items-center gap-1 transition-colors font-medium"
+                >
+                  Create Smoke Page <ArrowRight className="w-3 h-3" />
+                </Link>
+              )}
               <Link
                 href="/dashboard/traffic"
                 className="text-blue hover:underline flex items-center gap-1 font-medium"

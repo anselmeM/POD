@@ -262,6 +262,7 @@ model LandingPage {
   positioning    String   @default("")
   status         String   @default("draft")
   experimentId   String?
+  variantId      String?
   slug           String   @unique
   preorderEnabled Boolean @default(false)
   depositAmount   Int      @default(100)
@@ -281,6 +282,7 @@ model LandingPage {
 
   @@index([projectId])
   @@index([experimentId])
+  @@index([variantId])
   @@index([status])
   @@index([slug])
 }

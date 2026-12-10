@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AIInsight, Project, Experiment } from "@/lib/types";
+import { computePodScore, sampleConfidence, verdictFromScore } from "@/lib/scoring";
 
 interface MessageItem {
   id?: string;
@@ -100,15 +101,18 @@ function AIAnalystContent() {
     },
   ]);
   const [input, setInput] = useState("");
+  const [leads, setLeads] = useState<any[]>([]);
+  const [aiSource, setAiSource] = useState<"llm" | "heuristic" | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const fetchProjectData = async () => {
     try {
-      const [projRes, expRes] = await Promise.all([
+      const [projRes, expRes, leadsRes] = await Promise.all([
         fetch("/api/projects"),
         fetch("/api/experiments"),
+        fetch("/api/leads"),
       ]);
       if (projRes.ok) {
         const json = await projRes.json();
@@ -119,6 +123,10 @@ function AIAnalystContent() {
       if (expRes.ok) {
         const json = await expRes.json();
         setExperiments(Array.isArray(json.data) ? json.data : []);
+      }
+      if (leadsRes.ok) {
+        const json = await leadsRes.json();
+        setLeads(Array.isArray(json.data) ? json.data : []);
       }
     } catch {}
   };
@@ -156,30 +164,68 @@ function AIAnalystContent() {
     );
   }, []);
 
-  // Compute PoD Score & Verdict
-  const podScore = project?.podScore && project.podScore > 0 ? project.podScore : 78;
-  const confidence = project?.confidence && project.confidence > 0 ? project.confidence : 84;
-  const projectName = project?.name || "B2B Workflow AI";
-
-  const totalVisitors = experiments.reduce((sum, e) => sum + (e.traffic || 0), 0) || 1240;
-  const totalConversions = experiments.reduce((sum, e) => sum + (e.conversions || 0), 0) || 148;
-  const totalLeads = experiments.reduce((sum, e) => sum + (e.highIntentActions || 0), 0) || 84;
+  // Compute PoD Score & Verdict — single shared scorer (lib/scoring), same
+  // inputs as the Overview screen so both always agree. No fabricated
+  // fallbacks: missing data stays missing (0 / Insufficient Data).
+  const totalVisitors = experiments.reduce((sum, e) => sum + (e.traffic || 0), 0);
+  const totalConversions = experiments.reduce((sum, e) => sum + (e.conversions || 0), 0);
+  const totalHighIntent = experiments.reduce((sum, e) => sum + (e.highIntentActions || 0), 0);
+  const totalLeadsCount = leads.length;
+  const preorderLeads = leads.filter((l: any) => l.isPreorder);
+  const preorderCount = preorderLeads.length;
+  const totalDepositsDollars = Math.round(
+    preorderLeads.reduce((s: number, l: any) => s + (l.depositAmount || 0), 0) / 100
+  );
+  const podScore = computePodScore({
+    traffic: totalVisitors,
+    conversions: totalConversions,
+    highIntentActions: totalHighIntent,
+    totalLeads: totalLeadsCount,
+    preorders: preorderCount,
+  });
+  const confidence = sampleConfidence(totalVisitors);
+  const projectName = project?.name || "Your workspace";
   const convRate = Math.round((totalConversions / Math.max(totalVisitors, 1)) * 1000) / 10;
-  const highIntentRate = Math.round((totalLeads / Math.max(totalVisitors, 1)) * 1000) / 10;
+  const highIntentRate = Math.round((totalHighIntent / Math.max(totalVisitors, 1)) * 1000) / 10;
+  const wtpSummary =
+    preorderCount > 0
+      ? `$${totalDepositsDollars.toLocaleString()} collected across ${preorderCount} pre-orders`
+      : "No paid signals yet";
+  const sharedVerdict = verdictFromScore(podScore, {
+    traffic: totalVisitors,
+    totalLeads: totalLeadsCount,
+  });
 
-  // GO / PIVOT / KILL Logic
+  // GO / PIVOT / KILL Logic — driven by the shared verdict (lib/scoring),
+  // identical to the Overview screen for the same workspace data.
   let verdict: {
-    type: "GO" | "PIVOT" | "KILL";
+    type: "GO" | "PIVOT" | "KILL" | "INSUFFICIENT";
     headline: string;
     description: string;
     badgeText: string;
-    variant: "green" | "amber" | "red";
+    variant: "green" | "amber" | "red" | "blue";
     icon: typeof CheckCircle2;
     wtpSummary: string;
     nextSteps: string[];
   };
 
-  if (podScore >= 70) {
+  if (sharedVerdict.status === "insufficient_data") {
+    verdict = {
+      type: "INSUFFICIENT",
+      headline: "🔵 INSUFFICIENT DATA — Keep Testing",
+      description:
+        "No visitor or lead data recorded yet, so there is no evidence for or against demand. Share your smoke-page link and drive initial traffic to start measuring real intent.",
+      badgeText: "Insufficient Data",
+      variant: "blue",
+      icon: AlertTriangle,
+      wtpSummary,
+      nextSteps: [
+        "Share your smoke-page link with 20–50 people from your target audience.",
+        "Enable the refundable deposit hold so visitors can prove willingness to pay.",
+        "Check back after ~100 visitors for a meaningful first read.",
+      ],
+    };
+  } else if (sharedVerdict.status === "strong") {
     verdict = {
       type: "GO",
       headline: "🟢 GO — Statistically Validated Market Demand",
@@ -188,26 +234,28 @@ function AIAnalystContent() {
       badgeText: "High Demand Pull (GO)",
       variant: "green",
       icon: CheckCircle2,
-      wtpSummary: "$49 - $79 / mo (Optimal WTP Elasticity)",
+      wtpSummary,
       nextSteps: [
-        "Launch $49/mo Lifetime VIP pre-sale tier to lock in initial ARR.",
+        "Launch your founding pre-sale tier to lock in initial ARR.",
         "Double budget on top-performing LinkedIn B2B channel.",
         "Schedule 5 onboarding interviews with high-intent waitlist leads.",
       ],
     };
-  } else if (podScore >= 45) {
+  } else if (sharedVerdict.status === "promising" || sharedVerdict.status === "needs_iteration") {
     verdict = {
       type: "PIVOT",
       headline: "🟡 PIVOT — Angle or Pricing Adjustment Required",
       description:
-        "Audience demonstrates strong engagement with the core problem, but price resistance or lower signup conversion indicates packaging needs iteration.",
+        "Audience demonstrates engagement with the core problem, but conversion or paid commitment indicates packaging needs iteration before scaling.",
       badgeText: "Iteration Required (PIVOT)",
       variant: "amber",
       icon: AlertTriangle,
-      wtpSummary: "$19 - $29 / mo (High Resistance above $39)",
+      wtpSummary,
       nextSteps: [
         "Test secondary value angle focusing on time savings over cost reduction.",
-        "Introduce entry-tier pricing ($19/mo) to unlock conversion friction.",
+        preorderCount > 0
+          ? "Test a higher founding price anchor against the current deposit."
+          : "Add a refundable deposit hold to separate payers from polite signups.",
         "Survey non-converting visitors to pinpoint primary objection.",
       ],
     };
@@ -216,11 +264,13 @@ function AIAnalystContent() {
       type: "KILL",
       headline: "🔴 KILL — Weak Urgency / Target Mismatch",
       description:
-        "Elevated bounce rates and low commitment intent across channels indicate the problem lacks burning urgency or target ICP is mismatched.",
+        sharedVerdict.status === "weak"
+          ? "Recorded traffic shows low commitment intent across channels — the problem may lack burning urgency or the target ICP is mismatched."
+          : "Elevated bounce rates and low commitment intent across channels indicate the problem lacks burning urgency or target ICP is mismatched.",
       badgeText: "Weak Demand Signal (KILL)",
       variant: "red",
       icon: XCircle,
-      wtpSummary: "Undefined (Inconclusive commitment intent)",
+      wtpSummary,
       nextSteps: [
         "Archive current test variants to avoid wasted advertising spend.",
         "Pivot hypothesis to an adjacent burning pain-point.",
@@ -275,16 +325,16 @@ function AIAnalystContent() {
       doc.setFontSize(9);
       doc.setTextColor(100, 116, 139);
       doc.text("PoD Score", margin + 8, y + 7);
-      doc.text("Bayesian Confidence", margin + 50, y + 7);
+      doc.text("Sample Confidence", margin + 50, y + 7);
       doc.text("High-Intent Conv.", margin + 105, y + 7);
-      doc.text("WTP Sweet Spot", margin + 145, y + 7);
+      doc.text("Willingness to Pay", margin + 145, y + 7);
 
       doc.setFontSize(12);
       doc.setTextColor(15, 23, 42);
       doc.text(`${podScore} / 100`, margin + 8, y + 16);
       doc.text(`${confidence}%`, margin + 50, y + 16);
       doc.text(`${highIntentRate}%`, margin + 105, y + 16);
-      doc.text(`$49 - $79`, margin + 145, y + 16);
+      doc.text(preorderCount > 0 ? `$${totalDepositsDollars} / ${preorderCount} preorders` : "No paid signals", margin + 145, y + 16);
       y += 30;
 
       // Key Findings & Insights
@@ -408,6 +458,7 @@ function AIAnalystContent() {
       });
 
       if (!res.ok || !res.body) throw new Error("AI request failed");
+      setAiSource(res.headers.get("X-PoD-AI-Source") === "llm" ? "llm" : "heuristic");
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -477,7 +528,7 @@ function AIAnalystContent() {
             <Badge variant={verdict.variant}>{verdict.badgeText}</Badge>
           </div>
           <p className="text-sm text-text-secondary">
-            Definitive GO / PIVOT / KILL recommendation backed by Bayesian statistical telemetry.
+            {sharedVerdict.status === "insufficient_data" ? "Verdict pending first-party traffic — share your smoke page to start measuring." : "GO / PIVOT / KILL recommendation computed from your first-party validation telemetry."}
           </p>
         </div>
 
@@ -553,18 +604,18 @@ function AIAnalystContent() {
                   <span className="text-2xl sm:text-3xl font-bold font-mono text-text-primary">{podScore}</span>
                   <span className="text-xs text-text-tertiary font-mono">/ 100</span>
                 </div>
-                <p className="text-[11px] text-emerald-500 font-medium mt-1">Viability Threshold: 65+</p>
+                <p className="text-[11px] text-emerald-500 font-medium mt-1">Strong ≥ 80 · Promising ≥ 60</p>
               </div>
 
               <div className="p-4 rounded-xl bg-surface-elevated border border-border">
                 <div className="flex items-center justify-between text-xs text-text-tertiary mb-1">
-                  <span>Bayesian Confidence</span>
+                  <span>Sample Confidence</span>
                   <ShieldCheck className="w-3.5 h-3.5 text-blue" />
                 </div>
                 <div className="flex items-baseline gap-1">
                   <span className="text-2xl sm:text-3xl font-bold font-mono text-text-primary">{confidence}%</span>
                 </div>
-                <p className="text-[11px] text-text-secondary mt-1">P &lt; 0.05 Significance</p>
+                <p className="text-[11px] text-text-secondary mt-1">Based on {totalVisitors.toLocaleString()} visitors</p>
               </div>
 
               <div className="p-4 rounded-xl bg-surface-elevated border border-border">
@@ -573,9 +624,9 @@ function AIAnalystContent() {
                   <DollarSign className="w-3.5 h-3.5 text-emerald-500" />
                 </div>
                 <div className="text-lg sm:text-xl font-bold text-text-primary truncate">
-                  $49 - $79<span className="text-xs font-normal text-text-tertiary">/mo</span>
+                  {wtpSummary}
                 </div>
-                <p className="text-[11px] text-text-secondary mt-1 truncate">Optimal Conversion Elasticity</p>
+                <p className="text-[11px] text-text-secondary mt-1 truncate">{preorderCount} pre-orders · {totalLeadsCount} leads</p>
               </div>
 
               <div className="p-4 rounded-xl bg-surface-elevated border border-border">
@@ -584,7 +635,7 @@ function AIAnalystContent() {
                   <Target className="w-3.5 h-3.5 text-blue" />
                 </div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-2xl sm:text-3xl font-bold font-mono text-text-primary">{highIntentRate}%</span>
+                  <span className="text-2xl sm:text-3xl font-bold font-mono text-text-primary">{totalVisitors > 0 ? `${highIntentRate}%` : "—"}</span>
                 </div>
                 <p className="text-[11px] text-text-secondary mt-1">Benchmark: 3.5%</p>
               </div>
@@ -625,7 +676,13 @@ function AIAnalystContent() {
                   </div>
                   <div>
                     <CardTitle className="text-base">AI Analyst Dialogue</CardTitle>
-                    <Badge variant="green">Live Model Active</Badge>
+                    {aiSource === "llm" ? (
+                      <Badge variant="green">Live Model Active</Badge>
+                    ) : aiSource === "heuristic" ? (
+                      <Badge variant="amber">Statistical Fallback Active</Badge>
+                    ) : (
+                      <Badge variant="blue">AI Analyst</Badge>
+                    )}
                   </div>
                 </div>
 

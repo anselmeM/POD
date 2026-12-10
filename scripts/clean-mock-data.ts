@@ -45,6 +45,13 @@ async function cleanDatabase(url: string, authToken?: string) {
 }
 
 async function run() {
+  // Destructive demo-data purge: refuse to run against production targets.
+  // (Phase 6 hygiene — this script previously had no environment guard.)
+  if (process.env.NODE_ENV === "production") {
+    console.error("Refusing to run clean-mock-data in production. Use a non-production DATABASE_URL/TURSO target explicitly.");
+    process.exit(1);
+  }
+
   await cleanDatabase(localUrl);
 
   if (tursoUrl && tursoToken) {

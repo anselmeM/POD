@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,17 +21,11 @@ interface Member {
 export const dynamic = "force-dynamic";
 
 export default function TeamPage() {
-  const router = useRouter();
   const { user } = useUser();
   const [workspace, setWorkspace] = useState<any>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  // Auto-forward to Settings (Solo Founder simplified structure)
-  useEffect(() => {
-    router.replace("/dashboard/settings");
-  }, [router]);
 
   // Invite state
   const [showInvite, setShowInvite] = useState(false);
@@ -85,7 +78,7 @@ export default function TeamPage() {
       }
       const json = await res.json();
       setMembers((prev) => [...prev, json.data]);
-      setInviteSuccess(`Invitation sent to ${email}`);
+      setInviteSuccess(`Member added — ${email} gets access when they sign up with this email.`);
       setEmail("");
       setTimeout(() => {
         setInviteSuccess(null);
@@ -250,7 +243,7 @@ export default function TeamPage() {
                             <Shield className="w-3 h-3" /> Owner
                           </span>
                         ) : (
-                          m.role
+                          m.role.charAt(0).toUpperCase() + m.role.slice(1)
                         )}
                       </Badge>
                       {m.role !== "owner" && !isCurrent && (

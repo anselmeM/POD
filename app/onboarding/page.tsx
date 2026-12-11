@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useWizardStore, type WizardState } from "@/lib/store";
 import { BRAND } from "@/lib/constants";
+import { useUser } from "@clerk/nextjs";
+import { isInternalMode } from "@/lib/internal-mode";
 
 const steps = [
   { num: 1, title: "Product", icon: Lightbulb },
@@ -24,6 +26,7 @@ const steps = [
 export default function OnboardingPage() {
   const w = useWizardStore();
   const router = useRouter();
+  const { user, isLoaded } = useUser();
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
 
@@ -39,6 +42,27 @@ export default function OnboardingPage() {
       setLaunching(false);
     }
   };
+
+  // Internal deployment: signed-out visitors get a clear notice instead of
+  // a wizard that can only fail later at submit time.
+  if (isInternalMode() && isLoaded && !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md bg-surface border border-border shadow-2xl rounded-2xl p-8 text-center space-y-4">
+          <h1 className="text-lg font-bold text-text-primary">Internal tool</h1>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Proof of Demand is deployed privately for the FirstMileDev team. Please sign in with your team account to continue.
+          </p>
+          <Link
+            href="/sign-in"
+            className="inline-flex w-full items-center justify-center rounded-lg bg-blue hover:bg-blue-bright text-white text-sm font-semibold py-2.5 transition-colors"
+          >
+            Team Sign In
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12">

@@ -8,8 +8,10 @@ import { Show, UserButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import { BRAND, NAV_ITEMS } from "@/lib/constants";
+import { isInternalMode } from "@/lib/internal-mode";
 
 export function MarketingNav() {
+  const internalMode = isInternalMode();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -67,9 +69,9 @@ export function MarketingNav() {
               </Button>
             </Link>
             <MagneticButton strength={0.2}>
-              <Link href="/sign-up">
+              <Link href={internalMode ? "/sign-in" : "/sign-up"}>
                 <Button size="sm" className="group">
-                  Start Validation
+                  {internalMode ? "Team Sign In" : "Start Validation"}
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </Button>
               </Link>
@@ -130,9 +132,9 @@ export function MarketingNav() {
                       Sign In
                     </Button>
                   </Link>
-                  <Link href="/sign-up" onClick={() => setOpen(false)}>
+                  <Link href={internalMode ? "/sign-in" : "/sign-up"} onClick={() => setOpen(false)}>
                     <Button className="w-full">
-                      Start Validation
+                      {internalMode ? "Team Sign In" : "Start Validation"}
                       <ArrowRight className="w-4 h-4" />
                     </Button>
                   </Link>

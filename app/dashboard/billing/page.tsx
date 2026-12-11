@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PLAN_CATALOG, formatPlanPrice } from "@/lib/plan-catalog";
+import { isInternalMode } from "@/lib/internal-mode";
 
 interface QuotaDetail {
   current: number;
@@ -142,6 +143,15 @@ function BillingContent() {
           </Button>
         </div>
       </div>
+
+      {isInternalMode() && (
+        <div className="p-4 rounded-xl bg-blue/10 border border-blue/30 flex items-center gap-3 text-blue">
+          <ShieldCheck className="w-5 h-5 shrink-0" />
+          <p className="text-sm">
+            Internal deployment — plan quotas are advisory while PoD runs as FirstMileDev&rsquo;s internal validation engine.
+          </p>
+        </div>
+      )}
 
       {/* Status Banners */}
       {error && (

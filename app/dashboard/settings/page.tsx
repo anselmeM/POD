@@ -73,12 +73,23 @@ export default function SettingsPage() {
     });
     setPwBusy(false);
     if (pwErr) {
+      // Better Auth reports a stale/revoked authoritative session on this
+      // sensitive endpoint as "Invalid password" — distinguish it so the
+      // user re-authenticates instead of guessing at their password.
+      const msg = (pwErr.message || "").toLowerCase();
+      const status = (pwErr as { status?: number }).status;
+      if (status === 401 || msg.includes("unauthorized") || msg.includes("session")) {
+        setPwError("Your session has expired. Please sign out and sign in again, then change your password.");
+        return;
+      }
       setPwError(pwErr.message || "Password change failed. Check your current password and try again.");
       return;
     }
     setCurrentPassword("");
     setNewPassword("");
     setPwMessage("Password changed successfully. Other sessions were signed out.");
+    // Refresh the session so subsequent sensitive actions see the new state.
+    await authClient.getSession();
   };
 
   // Fetch live workspace from API

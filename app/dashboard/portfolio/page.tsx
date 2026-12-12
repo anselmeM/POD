@@ -177,6 +177,7 @@ export default function PortfolioPage() {
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(0);
 
   const load = async () => {
     setLoading(true);
@@ -190,6 +191,7 @@ export default function PortfolioPage() {
         return;
       }
       setRows(Array.isArray(json.data) ? json.data : []);
+      setNowMs(Date.now());
     } catch {
       setError("Failed to load portfolio");
     } finally {
@@ -230,6 +232,57 @@ export default function PortfolioPage() {
       blendedCostPerLeadCents: adSpend > 0 && leads > 0 ? Math.round(adSpend / leads) : null,
     };
   }, [rows]);
+
+  /** Ops nags derived from engagement dates — no cron or email required. */
+  const attention = useMemo(() => {
+    if (!nowMs) return [];
+    const now = nowMs;
+    const items: Array<{
+      row: PortfolioRow;
+      label: string;
+      detail: string;
+      severity: "amber" | "red";
+    }> = [];
+    for (const row of rows) {
+      if (row.stage === "archived") continue;
+      const retention = row.retentionDeleteAfter ? new Date(row.retentionDeleteAfter).getTime() : null;
+      if (retention !== null && retention < now) {
+        items.push({
+          row,
+          label: "Pending purge",
+          detail: "Retention date passed — delete client data",
+          severity: "red",
+        });
+        continue;
+      }
+      if (
+        row.amountCents > 0 &&
+        !row.paidAt &&
+        !["intake", "proposal"].includes(row.stage)
+      ) {
+        items.push({
+          row,
+          label: "Unpaid fee",
+          detail: "Fee set but not marked paid",
+          severity: "amber",
+        });
+        continue;
+      }
+      const sprintEnd = row.sprintEnd ? new Date(row.sprintEnd).getTime() : null;
+      const reportDue =
+        row.stage === "report_due" ||
+        (sprintEnd !== null && sprintEnd < now && !["delivered", "archived"].includes(row.stage));
+      if (reportDue) {
+        items.push({
+          row,
+          label: "Report due",
+          detail: "Sprint ended — send the client report",
+          severity: "amber",
+        });
+      }
+    }
+    return items.slice(0, 6);
+  }, [rows, nowMs]);
 
   const openEditor = (row: PortfolioRow) => {
     setSaveError(null);
@@ -370,6 +423,42 @@ export default function PortfolioPage() {
           <CardContent className="p-4 flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-red-400" />
             <p className="text-sm text-red-300">{error}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {attention.length > 0 && (
+        <Card className="border-amber-500/30 bg-amber-500/5">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-500" />
+              <p className="text-sm font-semibold text-text-primary">
+                Needs attention ({attention.length})
+              </p>
+              <span className="text-xs text-text-tertiary">click a row to fix it</span>
+            </div>
+            <div className="divide-y divide-border/60">
+              {attention.map((item) => (
+                <button
+                  key={`${item.row.projectId}-${item.label}`}
+                  type="button"
+                  onClick={() => openEditor(item.row)}
+                  className="flex w-full items-center justify-between gap-3 py-1.5 text-left hover:bg-surface-elevated/50 rounded px-1 transition-colors"
+                  title={item.detail}
+                >
+                  <span className="text-sm text-text-secondary truncate">
+                    {clientFromRow(item.row)} — {conceptFromRow(item.row)}
+                  </span>
+                  <span
+                    className={`text-[11px] font-semibold flex-shrink-0 ${
+                      item.severity === "red" ? "text-red-500" : "text-amber-500"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}

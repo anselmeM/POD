@@ -76,3 +76,38 @@ export function resetPasswordEmail(url: string) {
       </div>`,
   };
 }
+
+export interface LeadAlertEmailInput {
+  projectName: string;
+  leadName: string;
+  leadEmail: string;
+  company?: string;
+  intentScore?: number;
+  demandUrl: string;
+}
+
+/** New-lead alert sent to the workspace owner (best effort; requires Resend). */
+export function leadAlertEmail(input: LeadAlertEmailInput) {
+  const who = input.company ? `${input.leadName} (${input.company})` : input.leadName;
+  return {
+    subject: `New lead: ${input.leadName}`,
+    text: [
+      `${who} just submitted a lead for ${input.projectName}.`,
+      "",
+      `Email: ${input.leadEmail}`,
+      `Intent score: ${input.intentScore ?? 0}/100`,
+      "",
+      `Review the lead: ${input.demandUrl}`,
+    ].join("\n"),
+    html: `
+      <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:24px">
+        <h2 style="margin:0 0 12px">New lead for ${input.projectName}</h2>
+        <p style="color:#475569;margin:0 0 8px"><strong>${who}</strong> just submitted a lead.</p>
+        <p style="color:#475569;margin:0 0 4px">Email: ${input.leadEmail}</p>
+        <p style="color:#475569;margin:0 0 20px">Intent score: <strong>${input.intentScore ?? 0}/100</strong></p>
+        <p style="margin:0 0 20px">
+          <a href="${input.demandUrl}" style="display:inline-block;background:#3B82F6;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600">Open Demand</a>
+        </p>
+      </div>`,
+  };
+}

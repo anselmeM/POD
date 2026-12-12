@@ -3,13 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { createReportToken, isReportSigningConfigured } from "@/lib/report-token";
 import { hasRole, type WorkspaceRole } from "@/lib/rbac";
+import { resolveAppUrl } from "@/lib/app-url";
 
 function appUrl(request: NextRequest): string {
-  const configured = (process.env.NEXT_PUBLIC_APP_URL || "").trim().replace(/\/$/, "");
-  // Ignore the .env.example placeholder — it resolves to an unrelated parked
-  // domain. Fall back to the origin that actually served the request.
-  if (configured && !/your-domain\.com/i.test(configured)) return configured;
-  return request.nextUrl.origin.replace(/\/$/, "");
+  return resolveAppUrl(request.nextUrl.origin);
 }
 
 /**

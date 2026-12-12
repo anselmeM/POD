@@ -1,9 +1,73 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { serializeLead } from "@/lib/serialize";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
 import { createNotification } from "@/lib/notifications";
+import { sendEmail, leadAlertEmail } from "@/lib/email";
+import { resolveAppUrl } from "@/lib/app-url";
+
+interface CapturedLead {
+  experimentId: string;
+  name: string;
+  email: string;
+  company: string;
+  intentScore: number;
+}
+
+/**
+ * Workspace-scoped alert for a new lead: in-app notification for the owner
+ * (reliable) plus an email when Resend is configured (best effort, after the
+ * response). Never throws — lead capture must succeed regardless.
+ */
+async function dispatchLeadAlert(lead: CapturedLead, origin: string) {
+  try {
+    const experiment = await prisma.experiment.findUnique({
+      where: { id: lead.experimentId },
+      select: {
+        project: { select: { name: true, workspaceId: true } },
+      },
+    });
+    if (!experiment?.project.workspaceId) return;
+    const workspace = await prisma.workspace.findUnique({
+      where: { id: experiment.project.workspaceId },
+      select: {
+        id: true,
+        ownerId: true,
+        owner: { select: { email: true } },
+      },
+    });
+    if (!workspace) return;
+
+    const projectName = experiment.project.name || "your project";
+    await createNotification({
+      userId: workspace.ownerId,
+      workspaceId: workspace.id,
+      type: "lead",
+      title: `New lead: ${lead.name}`,
+      message: `${lead.name} (${lead.company || lead.email}) — ${projectName}, intent ${lead.intentScore}/100.`,
+    });
+
+    const to = workspace.owner?.email;
+    if (!to) return;
+    const demandUrl = `${resolveAppUrl(origin)}/dashboard/demand`;
+    const email = leadAlertEmail({
+      projectName,
+      leadName: lead.name,
+      leadEmail: lead.email,
+      company: lead.company,
+      intentScore: lead.intentScore,
+      demandUrl,
+    });
+    try {
+      after(() => sendEmail({ to, ...email }));
+    } catch {
+      void sendEmail({ to, ...email });
+    }
+  } catch (err) {
+    console.error("Lead alert dispatch failed:", err);
+  }
+}
 
 /** GET /api/leads — list all leads scoped to caller's workspace */
 export async function GET(request: NextRequest) {
@@ -78,12 +142,17 @@ export async function POST(request: NextRequest) {
         events: JSON.stringify(body.events || []),
       },
     });
-    // Dispatch in-app notification
-    createNotification({
-      type: "lead",
-      title: `New Lead: ${lead.name}`,
-      message: `${lead.name} (${lead.company || lead.email}) captured with intent score ${lead.intentScore}/100.`,
-    }).catch(() => {});
+    // Dispatch workspace-scoped alerts (notification now, email after response)
+    await dispatchLeadAlert(
+      {
+        experimentId: lead.experimentId,
+        name: lead.name,
+        email: lead.email,
+        company: lead.company,
+        intentScore: lead.intentScore,
+      },
+      request.nextUrl.origin
+    );
 
     return NextResponse.json({ data: serializeLead(lead) }, { status: 201 });
   } catch (e) {

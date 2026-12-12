@@ -17,15 +17,14 @@ import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { createInitialValidation } from "@/lib/projects";
 import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
+import { resolveAppUrl } from "@/lib/app-url";
 
 export const runtime = "nodejs";
 
 const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
 
 function appUrl(request: NextRequest): string {
-  const configured = (process.env.NEXT_PUBLIC_APP_URL || "").trim().replace(/\/$/, "");
-  if (configured && !/your-domain\.com/i.test(configured)) return configured;
-  return (request.nextUrl.origin || "").replace(/\/$/, "");
+  return resolveAppUrl(request.nextUrl.origin);
 }
 
 function secretsMatch(provided: string, expected: string): boolean {

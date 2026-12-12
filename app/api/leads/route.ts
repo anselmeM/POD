@@ -126,9 +126,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const leadId =
+      body.id ||
+      `lead-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const lead = await prisma.lead.create({
       data: {
-        id: body.id || undefined,
+        id: leadId,
         experimentId: body.experimentId,
         variantId: body.variantId || "",
         name: body.name,

@@ -55,6 +55,8 @@ describe("POST /api/leads — workspace-scoped alerts", () => {
   it("notifies the workspace owner in-app (not a global null-user notification)", async () => {
     const res = await captureLead(req(validLead));
     expect(res.status).toBe(201);
+    const leadData = (prisma.lead.create as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0].data;
+    expect(leadData.id).toMatch(/^lead-\d+-[a-z0-9]+$/);
     expect(createNotification).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "usr-owner",

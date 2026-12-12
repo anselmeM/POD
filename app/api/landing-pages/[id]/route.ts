@@ -87,6 +87,16 @@ export async function PATCH(
     data: updates,
   });
 
+  // Publishing the first page starts the validation sprint: experiments no
+  // longer report as "draft" in the client report, and the start date is set
+  // once (subsequent publishes keep it).
+  if (updates.status === "live" && existing.experimentId) {
+    await prisma.experiment.updateMany({
+      where: { id: existing.experimentId, status: "draft" },
+      data: { status: "running", startDate: new Date() },
+    });
+  }
+
   return NextResponse.json({ data });
 }
 

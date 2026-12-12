@@ -1,0 +1,72 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    landingPage: { findFirst: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
+    experiment: { updateMany: vi.fn() },
+    workspace: { findUnique: vi.fn() },
+  },
+}));
+vi.mock("@/lib/workspace", () => ({ getAuthenticatedWorkspace: vi.fn() }));
+
+import { prisma } from "@/lib/prisma";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
+import { PATCH as patchPage } from "@/app/api/landing-pages/[id]/route";
+
+function req(body: unknown) {
+  return new NextRequest("http://localhost:3000/api/landing-pages/page-1", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+const params = { params: Promise.resolve({ id: "page-1" }) };
+
+describe("PATCH /api/landing-pages/[id] — publishing starts the sprint", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      user: { id: "usr-1", email: "a@example.com" },
+      workspace: { id: "ws-1", name: "WS", plan: "trial" },
+      role: "owner",
+    });
+    (prisma.landingPage.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "page-1",
+      slug: "acme-page",
+      experimentId: "exp-1",
+      project: { workspaceId: "ws-1" },
+    });
+    (prisma.landingPage.update as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "page-1",
+      status: "live",
+    });
+    (prisma.experiment.updateMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ count: 1 });
+  });
+
+  it("moves a draft experiment to running when a page goes live", async () => {
+    const res = await patchPage(req({ status: "live" }), params);
+    expect(res.status).toBe(200);
+    const call = (prisma.experiment.updateMany as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(call.where).toEqual({ id: "exp-1", status: "draft" });
+    expect(call.data.status).toBe("running");
+    expect(call.data.startDate).toBeInstanceOf(Date);
+  });
+
+  it("does not touch the experiment for other edits", async () => {
+    await patchPage(req({ headline: "New headline" }), params);
+    expect(prisma.experiment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for pages outside the caller's workspace", async () => {
+    (prisma.landingPage.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "page-1",
+      slug: "acme-page",
+      experimentId: "exp-1",
+      project: { workspaceId: "ws-other" },
+    });
+    const res = await patchPage(req({ status: "live" }), params);
+    expect(res.status).toBe(404);
+    expect(prisma.experiment.updateMany).not.toHaveBeenCalled();
+  });
+});

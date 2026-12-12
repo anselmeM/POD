@@ -28,6 +28,19 @@ async function main() {
     email.split("@")[0] ||
     "Team member";
 
+  // Print the resolved DB target (host only, never credentials) so the
+  // operator can confirm prod-vs-local before anything is written.
+  const dbUrl = (process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || "file:./dev.db").trim();
+  let targetLabel = dbUrl;
+  try {
+    if (dbUrl.startsWith("libsql://") || dbUrl.startsWith("https://")) {
+      targetLabel = new URL(dbUrl).host;
+    }
+  } catch {
+    targetLabel = "(unparseable DATABASE_URL)";
+  }
+  console.log(`Target database: ${targetLabel}`);
+
   if (!email.includes("@")) {
     console.error("CREATE_USER_EMAIL is missing or invalid.");
     process.exit(1);

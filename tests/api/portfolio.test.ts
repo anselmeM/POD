@@ -106,6 +106,8 @@ describe("GET /api/portfolio — stage-gate rows", () => {
       completed: 3,
       total: 5,
     });
+    expect(row.costPerLeadCents).toBe(12500);
+    expect(row.costPerVisitorCents).toBe(63);
   });
 
   it("counts report sent + follow-up as the two manual checklist items", async () => {

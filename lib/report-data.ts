@@ -38,6 +38,12 @@ export interface ClientReportData {
     leads: number;
     preorders: number;
     depositTotal: number;
+    /** Project ad spend in dollars (0 when not recorded). */
+    adSpend: number;
+    /** Ad spend / leads in dollars; null when either is zero. */
+    costPerLead: number | null;
+    /** Ad spend / visitors in dollars; null when either is zero. */
+    costPerVisitor: number | null;
     score: number;
     verdict: string;
     verdictDescription: string;
@@ -55,6 +61,7 @@ export async function buildClientReport(
       id: true,
       name: true,
       reportTokenVersion: true,
+      adSpendCents: true,
       experiments: {
         select: {
           id: true,
@@ -123,6 +130,7 @@ export async function buildClientReport(
   };
   const score = computePodScore(overallInputs);
   const verdict = verdictFromScore(score, { traffic: totals.traffic, totalLeads: totals.leads });
+  const adSpend = (project.adSpendCents || 0) / 100;
 
   return {
     projectName: project.name,
@@ -131,6 +139,11 @@ export async function buildClientReport(
       ...totals,
       conversionRate:
         totals.traffic > 0 ? Number(((totals.conversions / totals.traffic) * 100).toFixed(1)) : 0,
+      adSpend,
+      costPerLead:
+        adSpend > 0 && totals.leads > 0 ? Number((adSpend / totals.leads).toFixed(2)) : null,
+      costPerVisitor:
+        adSpend > 0 && totals.traffic > 0 ? Number((adSpend / totals.traffic).toFixed(2)) : null,
       score,
       verdict: verdict.label,
       verdictDescription: verdict.description,

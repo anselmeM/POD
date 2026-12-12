@@ -20,6 +20,14 @@ import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate
 
 export const runtime = "nodejs";
 
+const DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+
+function appUrl(request: NextRequest): string {
+  const configured = (process.env.NEXT_PUBLIC_APP_URL || "").trim().replace(/\/$/, "");
+  if (configured && !/your-domain\.com/i.test(configured)) return configured;
+  return (request.nextUrl.origin || "").replace(/\/$/, "");
+}
+
 function secretsMatch(provided: string, expected: string): boolean {
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
@@ -92,9 +100,44 @@ export async function POST(request: NextRequest) {
       workspaceId = fallback.id;
     }
 
+    const productName = `${clientName} — ${concept}`;
+    const baseUrl = appUrl(request);
+
+    // Idempotency: the website may retry (network timeout, double submit).
+    // Same client email + concept inside 10 minutes returns the existing
+    // project instead of creating duplicates in the pipeline.
+    const existing = await prisma.project.findFirst({
+      where: {
+        workspaceId,
+        clientEmail: contactEmail,
+        name: productName,
+        createdAt: { gte: new Date(Date.now() - DEDUPE_WINDOW_MS) },
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        experiments: { select: { id: true }, orderBy: { createdAt: "asc" }, take: 1 },
+        landingPages: { select: { slug: true }, orderBy: { createdAt: "asc" }, take: 1 },
+      },
+    });
+    if (existing) {
+      const experimentId = existing.experiments[0]?.id ?? null;
+      return NextResponse.json(
+        {
+          success: true,
+          deduped: true,
+          projectId: existing.id,
+          experimentId,
+          landingPageSlug: existing.landingPages[0]?.slug ?? null,
+          dashboardUrl: experimentId ? `${baseUrl}/dashboard/experiments/${experimentId}` : `${baseUrl}/dashboard/portfolio`,
+        },
+        { status: 200 }
+      );
+    }
+
     const { project, experiment, landingPage } = await createInitialValidation({
       workspaceId,
-      productName: `${clientName} — ${concept}`,
+      productName,
       oneLiner: concept,
       description: `Concept: ${concept}`,
       descriptionPrefix: `Client: ${clientName}\nContact: ${contactName} <${contactEmail}>\nSource: ${source || "direct"}`,
@@ -104,15 +147,14 @@ export async function POST(request: NextRequest) {
       stage: "intake",
     });
 
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin || "").replace(/\/$/, "");
-
     return NextResponse.json(
       {
         success: true,
+        deduped: false,
         projectId: project.id,
         experimentId: experiment.id,
         landingPageSlug: landingPage?.slug ?? null,
-        dashboardUrl: `${appUrl}/dashboard/experiments/${experiment.id}`,
+        dashboardUrl: `${baseUrl}/dashboard/experiments/${experiment.id}`,
       },
       { status: 201 }
     );

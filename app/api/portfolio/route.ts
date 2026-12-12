@@ -26,6 +26,10 @@ interface PortfolioRow {
   sprintStart: string | null;
   sprintEnd: string | null;
   adSpendCents: number;
+  /** Ad spend / leads, in cents (null when there is no spend or no leads). */
+  costPerLeadCents: number | null;
+  /** Ad spend / visitors, in cents (null when there is no spend or traffic). */
+  costPerVisitorCents: number | null;
   retentionDeleteAfter: string | null;
   reportSentAt: string | null;
   reportViewCount: number;
@@ -136,6 +140,14 @@ export async function GET(request: NextRequest) {
         sprintStart: p.sprintStart ? p.sprintStart.toISOString() : null,
         sprintEnd: p.sprintEnd ? p.sprintEnd.toISOString() : null,
         adSpendCents: p.adSpendCents,
+        costPerLeadCents:
+          p.adSpendCents > 0 && totals.leads > 0
+            ? Math.round(p.adSpendCents / totals.leads)
+            : null,
+        costPerVisitorCents:
+          p.adSpendCents > 0 && totals.traffic > 0
+            ? Math.round(p.adSpendCents / totals.traffic)
+            : null,
         retentionDeleteAfter: p.retentionDeleteAfter ? p.retentionDeleteAfter.toISOString() : null,
         reportSentAt: p.reportSentAt ? p.reportSentAt.toISOString() : null,
         reportViewCount: p.reportViewCount,

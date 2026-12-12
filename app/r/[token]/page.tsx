@@ -107,6 +107,31 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
           ))}
         </section>
 
+        {totals.adSpend > 0 && (
+          <section className="rounded-2xl border border-border bg-surface p-5">
+            <h2 className="text-sm font-bold text-text-primary">Traffic investment</h2>
+            <p className="text-xs text-text-tertiary">Ad spend and acquisition efficiency for this validation sprint.</p>
+            <div className="grid grid-cols-3 gap-3 mt-4">
+              {[
+                { label: "Ad spend", value: `$${totals.adSpend.toLocaleString()}` },
+                {
+                  label: "Cost per lead",
+                  value: totals.costPerLead === null ? "—" : `$${totals.costPerLead.toFixed(2)}`,
+                },
+                {
+                  label: "Cost per visitor",
+                  value: totals.costPerVisitor === null ? "—" : `$${totals.costPerVisitor.toFixed(2)}`,
+                },
+              ].map((m) => (
+                <div key={m.label} className="rounded-xl border border-border bg-background p-3">
+                  <p className="text-xs text-text-tertiary">{m.label}</p>
+                  <p className="text-lg font-bold font-mono text-text-primary mt-1">{m.value}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className="rounded-2xl border border-border bg-surface overflow-hidden">
           <div className="px-5 py-4 border-b border-border">
             <h2 className="text-sm font-bold text-text-primary">Experiments</h2>

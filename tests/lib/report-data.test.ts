@@ -32,6 +32,7 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
     (prisma.project.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: "proj-1",
       name: "Acme — Copilot",
+      adSpendCents: 30000,
       experiments: [
         {
           id: "exp-1",
@@ -57,6 +58,9 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
     expect(report!.totals.leads).toBe(2);
     expect(report!.totals.preorders).toBe(1);
     expect(report!.totals.depositTotal).toBe(10);
+    expect(report!.totals.adSpend).toBe(300);
+    expect(report!.totals.costPerLead).toBe(150);
+    expect(report!.totals.costPerVisitor).toBe(0.75);
     expect(report!.totals.score).toBeGreaterThan(40);
     expect(report!.experiments[0].variantCount).toBe(2);
     expect(report!.totals.verdict).toBeTypeOf("string");

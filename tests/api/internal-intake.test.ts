@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     workspace: { findUnique: vi.fn(), findFirst: vi.fn() },
-    project: { create: vi.fn() },
+    project: { create: vi.fn(), findFirst: vi.fn() },
     experiment: { create: vi.fn() },
     landingPage: { findUnique: vi.fn(), create: vi.fn(), count: vi.fn() },
   },
@@ -45,6 +45,7 @@ describe("POST /api/internal/intake (FirstMileDev lead → project)", () => {
     setEnv("INTERNAL_SECRET", SECRET);
     setEnv("INTERNAL_WORKSPACE_ID", undefined);
     (prisma.workspace.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "ws-internal" });
+    (prisma.project.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
     (prisma.project.create as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async ({ data }: { data: Record<string, unknown> }) => ({ id: "proj-intake", ...data })
     );
@@ -121,5 +122,28 @@ describe("POST /api/internal/intake (FirstMileDev lead → project)", () => {
     expect(prisma.project.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ workspaceId: "ws-explicit" }) })
     );
+  });
+
+  it("returns the existing project for duplicate submissions inside 10 minutes", async () => {
+    (prisma.project.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "proj-existing",
+      experiments: [{ id: "exp-existing" }],
+      landingPages: [{ slug: "existing-slug" }],
+    });
+    const res = await intakePost(makeReq(validBody, SECRET));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.deduped).toBe(true);
+    expect(json.projectId).toBe("proj-existing");
+    expect(json.experimentId).toBe("exp-existing");
+    expect(json.landingPageSlug).toBe("existing-slug");
+    expect(json.dashboardUrl).toContain("/dashboard/experiments/exp-existing");
+    expect(prisma.project.create).not.toHaveBeenCalled();
+
+    const where = (prisma.project.findFirst as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0].where;
+    expect(where.workspaceId).toBe("ws-internal");
+    expect(where.clientEmail).toBe("jane@acme.example");
+    expect(where.name).toBe("Acme Robotics — Ops Reporting Copilot");
+    expect(where.createdAt.gte).toBeInstanceOf(Date);
   });
 });

@@ -32,6 +32,8 @@ interface PortfolioRow {
   sprintStart: string | null;
   sprintEnd: string | null;
   adSpendCents: number;
+  costPerLeadCents: number | null;
+  costPerVisitorCents: number | null;
   retentionDeleteAfter: string | null;
   reportSentAt: string | null;
   reportViewCount: number;
@@ -139,6 +141,7 @@ interface EditorState {
   sprintStart: string;
   sprintEnd: string;
   adSpend: string;
+  leads: number;
   retention: string;
   reportSent: boolean;
   reportSentDate: string;
@@ -215,12 +218,16 @@ export default function PortfolioPage() {
   const counts = useMemo(() => {
     const paid = rows.filter((r) => r.paidAt);
     const pipeline = rows.filter((r) => !r.paidAt && r.stage !== "archived");
+    const adSpend = rows.reduce((s, r) => s + r.adSpendCents, 0);
+    const leads = rows.reduce((s, r) => s + r.leads, 0);
     return {
       total: rows.length,
       go: rows.filter((r) => r.verdictStatus === "strong").length,
       kill: rows.filter((r) => r.verdictStatus === "weak").length,
       paidRevenue: paid.reduce((s, r) => s + r.amountCents, 0),
       pipelineValue: pipeline.reduce((s, r) => s + r.amountCents, 0),
+      adSpend,
+      blendedCostPerLeadCents: adSpend > 0 && leads > 0 ? Math.round(adSpend / leads) : null,
     };
   }, [rows]);
 
@@ -239,6 +246,7 @@ export default function PortfolioPage() {
       sprintStart: dateInputValue(row.sprintStart),
       sprintEnd: dateInputValue(row.sprintEnd),
       adSpend: row.adSpendCents ? String(row.adSpendCents / 100) : "",
+      leads: row.leads,
       retention: dateInputValue(row.retentionDeleteAfter),
       reportSent: Boolean(row.reportSentAt),
       reportSentDate: dateInputValue(row.reportSentAt) || new Date().toISOString().slice(0, 10),
@@ -336,6 +344,12 @@ export default function PortfolioPage() {
     : [];
   const editorChecklistDone = editorChecklist.filter((item) => item.done).length;
 
+  const editorAdSpendCents = editor ? Math.round(Number(editor.adSpend || 0) * 100) : 0;
+  const editorCostPerLeadCents =
+    editor && editorAdSpendCents > 0 && editor.leads > 0
+      ? Math.round(editorAdSpendCents / editor.leads)
+      : null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -360,10 +374,18 @@ export default function PortfolioPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {[
           { label: "Paid revenue", value: `$${toDollars(counts.paidRevenue)}` },
           { label: "Pipeline value", value: `$${toDollars(counts.pipelineValue)}` },
+          { label: "Ad spend", value: `$${toDollars(counts.adSpend)}` },
+          {
+            label: "Blended cost / lead",
+            value:
+              counts.blendedCostPerLeadCents === null
+                ? "—"
+                : `$${(counts.blendedCostPerLeadCents / 100).toFixed(2)}`,
+          },
           { label: "Concepts", value: counts.total.toLocaleString() },
           { label: "GO / Kill", value: `${counts.go} / ${counts.kill}` },
         ].map((m) => (
@@ -590,6 +612,11 @@ export default function PortfolioPage() {
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-text-secondary">Ad spend (USD)</label>
                 <input type="number" min="0" className={inputClass} value={editor.adSpend} onChange={(e) => setEditor({ ...editor, adSpend: e.target.value })} placeholder="0" />
+                <p className="text-[11px] text-text-tertiary">
+                  {editorCostPerLeadCents === null
+                    ? "Cost per lead appears once there is spend and at least one lead."
+                    : `≈ $${(editorCostPerLeadCents / 100).toFixed(2)} per lead (${editor.leads} lead${editor.leads === 1 ? "" : "s"})`}
+                </p>
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-text-secondary">Sprint start</label>

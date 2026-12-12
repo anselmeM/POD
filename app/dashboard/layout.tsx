@@ -73,6 +73,7 @@ const PRIMARY_NAV = [
  */
 const ALL_MOBILE_NAV = [
   ...PRIMARY_NAV,
+  { label: "Portfolio", href: "/dashboard/portfolio", icon: Trophy },
   { label: "Traffic & Attribution", href: "/dashboard/traffic", icon: Megaphone },
   { label: "AI Verdict Brief", href: "/dashboard/ai-analyst", icon: Brain },
   { label: "Billing & Plans", href: "/dashboard/billing", icon: CreditCard },
@@ -496,6 +497,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         className="flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--dash-text-secondary)] hover:bg-surface-elevated hover:text-[var(--dash-text-primary)] transition-colors"
                       >
                         <Users className="w-4 h-4 text-purple-400" /> Team & Members
+                      </Link>
+                      <Link
+                        href="/dashboard/portfolio"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--dash-text-secondary)] hover:bg-surface-elevated hover:text-[var(--dash-text-primary)] transition-colors"
+                      >
+                        <Trophy className="w-4 h-4 text-amber-400" /> Portfolio & Stage-gate
                       </Link>
                       <Link
                         href="/dashboard/traffic"

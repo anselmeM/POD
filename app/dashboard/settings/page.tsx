@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { User, Shield, AlertCircle, Plug, Users, History, HelpCircle, ArrowRight, CreditCard, Megaphone } from "lucide-react";
+import { User, Shield, AlertCircle, Plug, Users, History, HelpCircle, ArrowRight, CreditCard, Megaphone, Layers } from "lucide-react";
 
 function ConfirmDialog({
   open,
@@ -199,6 +199,20 @@ export default function SettingsPage() {
           <div>
             <p className="text-xs font-semibold text-text-primary">Traffic & Ads</p>
             <p className="text-[10px] text-text-tertiary">Copy & UTM kit</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/dashboard/portfolio"
+          className="p-3 rounded-xl bg-surface-elevated border border-border hover:border-blue/40 transition-colors group flex flex-col justify-between"
+        >
+          <div className="flex items-center justify-between text-text-tertiary mb-2">
+            <Layers className="w-4 h-4 text-amber-500" />
+            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-text-primary">Portfolio</p>
+            <p className="text-[10px] text-text-tertiary">Stage-gate verdicts</p>
           </div>
         </Link>
 

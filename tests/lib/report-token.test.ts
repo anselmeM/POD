@@ -29,7 +29,13 @@ describe("lib/report-token — signed expiring client report links", () => {
     expect(token).toBeTypeOf("string");
     const verified = verifyReportToken(token);
     expect(verified?.projectId).toBe("proj-1");
+    expect(verified?.version).toBe(0);
     expect(verified?.expiresAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("binds a token to a report version (revocation)", () => {
+    const verified = verifyReportToken(createReportToken("proj-1", 30, 4));
+    expect(verified?.version).toBe(4);
   });
 
   it("rejects tampered payloads and signatures", () => {

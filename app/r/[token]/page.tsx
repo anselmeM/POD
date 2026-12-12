@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { verifyReportToken } from "@/lib/report-token";
 import { buildClientReport } from "@/lib/report-data";
-import { BRAND } from "@/lib/constants";
+import { getReportBranding } from "@/lib/agency-brand";
+import { ReportPrintButton, ReportViewTracker } from "@/components/report/report-actions";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Validation Report — Proof of Demand",
+  title: "Validation Report",
   robots: { index: false, follow: false },
 };
 
@@ -26,6 +29,7 @@ function verdictColor(label: string): string {
 
 export default async function ClientReportPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  const branding = getReportBranding();
   const verified = verifyReportToken(decodeURIComponent(token));
 
   if (!verified) {
@@ -34,17 +38,17 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
         <div className="max-w-md w-full bg-surface border border-border rounded-2xl p-8 text-center space-y-3">
           <h1 className="text-xl font-bold text-text-primary">Report unavailable</h1>
           <p className="text-sm text-text-secondary">
-            This report link is invalid or has expired. Ask your FirstMileDev contact for a fresh link.
+            This report link is invalid or has expired. Ask your {branding.name} contact for a fresh link.
           </p>
           <Link href="/" className="inline-block text-sm text-blue hover:underline">
-            {BRAND.name}
+            {branding.name}
           </Link>
         </div>
       </main>
     );
   }
 
-  const report = await buildClientReport(verified.projectId);
+  const report = await buildClientReport(verified.projectId, verified.version);
   if (!report) {
     return (
       <main className="min-h-screen flex items-center justify-center px-4">
@@ -59,11 +63,20 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
   const { totals } = report;
 
   return (
-    <main className="min-h-screen bg-background px-4 py-12">
+    <main className="report-print min-h-screen bg-background px-4 py-12">
+      <ReportViewTracker token={decodeURIComponent(token)} />
       <div className="max-w-4xl mx-auto space-y-8">
-        <header className="space-y-2">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-bold text-text-primary">{branding.name}</p>
+            <p className="text-xs text-text-tertiary">{branding.tagline}</p>
+          </div>
+          <ReportPrintButton />
+        </div>
+
+        <header className="space-y-2 border-t border-border pt-6">
           <p className="text-xs font-mono uppercase tracking-wider text-text-tertiary">
-            Validation Report · {BRAND.name}
+            Validation Report{branding.agency ? ` · Prepared for ${report.projectName}` : ` · ${branding.name}`}
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">{report.projectName}</h1>
           <p className="text-xs text-text-tertiary">
@@ -141,7 +154,19 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
             Scores are sample-weighted: fewer visitors and leads produce lower confidence. Individual lead identities are
             intentionally excluded — only aggregate counts are shown.
           </p>
-          <p>Shared via {BRAND.name} · link expires {verified.expiresAt.toLocaleDateString("en-US")}.</p>
+          <p>
+            {branding.agency ? `Prepared by ${branding.name}` : `Shared via ${branding.name}`}
+            {branding.contactEmail && (
+              <>
+                {" · "}
+                <a href={`mailto:${branding.contactEmail}`} className="text-blue hover:underline">
+                  {branding.contactEmail}
+                </a>
+              </>
+            )}
+            {branding.website && <> · {branding.website}</>}
+            {" · "}link expires {verified.expiresAt.toLocaleDateString("en-US")}.
+          </p>
         </footer>
       </div>
     </main>

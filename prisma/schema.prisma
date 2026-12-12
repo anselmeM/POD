@@ -205,6 +205,11 @@ model Project {
   reportSentAt   DateTime?
   /** Follow-up decision after the verdict: "" | "mvp" | "iterate" | "kill" */
   followUpOutcome String   @default("")
+  /** Incremented to revoke previously shared client report links */
+  reportTokenVersion Int   @default(0)
+  /** How many times the current client report link was opened */
+  reportViewCount    Int   @default(0)
+  reportLastViewedAt DateTime?
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

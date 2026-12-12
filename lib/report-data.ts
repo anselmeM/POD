@@ -45,12 +45,16 @@ export interface ClientReportData {
   experiments: ReportExperimentRow[];
 }
 
-export async function buildClientReport(projectId: string): Promise<ClientReportData | null> {
+export async function buildClientReport(
+  projectId: string,
+  tokenVersion: number = 0
+): Promise<ClientReportData | null> {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: {
       id: true,
       name: true,
+      reportTokenVersion: true,
       experiments: {
         select: {
           id: true,
@@ -67,6 +71,7 @@ export async function buildClientReport(projectId: string): Promise<ClientReport
     },
   });
   if (!project) return null;
+  if ((project.reportTokenVersion ?? 0) !== tokenVersion) return null;
 
   const rows: ReportExperimentRow[] = project.experiments.map((e) => {
     const leads = e.leads.length;

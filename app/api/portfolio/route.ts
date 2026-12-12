@@ -28,6 +28,8 @@ interface PortfolioRow {
   adSpendCents: number;
   retentionDeleteAfter: string | null;
   reportSentAt: string | null;
+  reportViewCount: number;
+  reportLastViewedAt: string | null;
   followUpOutcome: string;
   deliverables: DeliverableStatus;
   experiments: number;
@@ -69,6 +71,8 @@ export async function GET(request: NextRequest) {
         adSpendCents: true,
         retentionDeleteAfter: true,
         reportSentAt: true,
+        reportViewCount: true,
+        reportLastViewedAt: true,
         followUpOutcome: true,
         updatedAt: true,
         landingPages: { select: { status: true } },
@@ -134,6 +138,8 @@ export async function GET(request: NextRequest) {
         adSpendCents: p.adSpendCents,
         retentionDeleteAfter: p.retentionDeleteAfter ? p.retentionDeleteAfter.toISOString() : null,
         reportSentAt: p.reportSentAt ? p.reportSentAt.toISOString() : null,
+        reportViewCount: p.reportViewCount,
+        reportLastViewedAt: p.reportLastViewedAt ? p.reportLastViewedAt.toISOString() : null,
         followUpOutcome: p.followUpOutcome,
         deliverables: computeDeliverables({
           clientName: p.clientName,

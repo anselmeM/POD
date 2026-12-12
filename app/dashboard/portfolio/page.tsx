@@ -34,6 +34,8 @@ interface PortfolioRow {
   adSpendCents: number;
   retentionDeleteAfter: string | null;
   reportSentAt: string | null;
+  reportViewCount: number;
+  reportLastViewedAt: string | null;
   followUpOutcome: string;
   deliverables: DeliverableStatus;
   experiments: number;
@@ -140,6 +142,8 @@ interface EditorState {
   retention: string;
   reportSent: boolean;
   reportSentDate: string;
+  reportViews: number;
+  reportLastViewed: string | null;
   followUpOutcome: string;
   deliverables: DeliverableStatus;
 }
@@ -238,6 +242,8 @@ export default function PortfolioPage() {
       retention: dateInputValue(row.retentionDeleteAfter),
       reportSent: Boolean(row.reportSentAt),
       reportSentDate: dateInputValue(row.reportSentAt) || new Date().toISOString().slice(0, 10),
+      reportViews: row.reportViewCount,
+      reportLastViewed: row.reportLastViewedAt,
       followUpOutcome: row.followUpOutcome || "",
       deliverables: row.deliverables,
     });
@@ -652,6 +658,14 @@ export default function PortfolioPage() {
                             value={editor.reportSentDate}
                             onChange={(e) => setEditor({ ...editor, reportSentDate: e.target.value })}
                           />
+                        )}
+                        {editor.reportViews > 0 && (
+                          <span className="text-[11px] text-text-tertiary">
+                            opened {editor.reportViews}×
+                            {editor.reportLastViewed
+                              ? ` · last ${new Date(editor.reportLastViewed).toLocaleDateString()}`
+                              : ""}
+                          </span>
                         )}
                       </div>
                     )}

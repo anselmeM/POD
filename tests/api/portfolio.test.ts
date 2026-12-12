@@ -31,6 +31,8 @@ function project(overrides: Record<string, unknown> = {}) {
     adSpendCents: 25000,
     retentionDeleteAfter: null,
     reportSentAt: null,
+    reportViewCount: 2,
+    reportLastViewedAt: null,
     followUpOutcome: "",
     landingPages: [{ status: "live" }],
     updatedAt: new Date("2026-12-10T10:00:00Z"),

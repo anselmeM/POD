@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart3, ExternalLink, Copy, Check, Megaphone, Share2, Sparkles, Globe, CreditCard, Rocket } from "lucide-react";
+import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart3, ExternalLink, Copy, Check, Megaphone, Share2, Sparkles, Globe, CreditCard, Rocket, RotateCcw } from "lucide-react";
 
 
 import type { Experiment, AIInsight, FunnelStage } from "@/lib/types";
@@ -53,6 +53,7 @@ export default function ExperimentDetailPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [publishingPage, setPublishingPage] = useState(false);
   const [reportLinkBusy, setReportLinkBusy] = useState(false);
+  const [reportRevoking, setReportRevoking] = useState(false);
   const [reportLinkCopied, setReportLinkCopied] = useState(false);
   const [reportLinkError, setReportLinkError] = useState<string | null>(null);
 
@@ -75,6 +76,39 @@ export default function ExperimentDetailPage() {
       setReportLinkError("Could not create the report link. Try again.");
     } finally {
       setReportLinkBusy(false);
+    }
+  };
+
+  const handleRotateReportLink = async () => {
+    const projectId = (experiment as any)?.projectId || (experiment as any)?.project?.id;
+    if (!projectId) return;
+    if (
+      !window.confirm(
+        "Revoke the current client report link? Anyone with the old link will lose access immediately."
+      )
+    ) {
+      return;
+    }
+    setReportRevoking(true);
+    setReportLinkError(null);
+    try {
+      const res = await fetch("/api/internal/report-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.url) {
+        setReportLinkError(json.error || "Could not revoke the report link.");
+        return;
+      }
+      await navigator.clipboard.writeText(json.url);
+      setReportLinkCopied(true);
+      setTimeout(() => setReportLinkCopied(false), 2000);
+    } catch {
+      setReportLinkError("Could not revoke the report link. Try again.");
+    } finally {
+      setReportRevoking(false);
     }
   };
 
@@ -235,12 +269,21 @@ export default function ExperimentDetailPage() {
           <Button
             variant="secondary"
             onClick={handleCopyReportLink}
-            disabled={reportLinkBusy}
+            disabled={reportLinkBusy || reportRevoking}
             className="gap-2 text-xs cursor-pointer"
             title="Copy a client-safe report link (aggregates only, no lead PII)"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{reportLinkCopied ? "Link copied!" : reportLinkBusy ? "Creating…" : "Client Report Link"}</span>
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={handleRotateReportLink}
+            disabled={reportLinkBusy || reportRevoking}
+            className="text-xs cursor-pointer px-2"
+            title="Revoke old report links and copy a fresh one"
+          >
+            <RotateCcw className={`w-3.5 h-3.5 ${reportRevoking ? "animate-spin" : ""}`} />
           </Button>
           {primarySlug && primaryLandingPage?.status !== "live" && (
             <Button

@@ -67,6 +67,17 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
     expect(await buildClientReport("nope")).toBeNull();
   });
 
+  it("rejects revoked links whose token version is stale", async () => {
+    (prisma.project.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "proj-1",
+      name: "Acme — Copilot",
+      reportTokenVersion: 2,
+      experiments: [],
+    });
+    expect(await buildClientReport("proj-1", 1)).toBeNull();
+    expect(await buildClientReport("proj-1", 2)).not.toBeNull();
+  });
+
   it("serialized output contains no email-like fields", async () => {
     (prisma.project.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: "proj-1",

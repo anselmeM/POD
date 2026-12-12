@@ -594,3 +594,38 @@ html.dark .dashboard-theme {
 }
 
 
+
+/* Client report: browser Print / Save as PDF */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .report-print {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  .report-print .bg-surface,
+  .report-print .bg-surface-elevated,
+  .report-print .bg-background {
+    background: #ffffff !important;
+  }
+  .report-print .border,
+  .report-print .border-border {
+    border-color: #d6d3d1 !important;
+  }
+  .report-print .text-text-primary {
+    color: #111827 !important;
+  }
+  .report-print .text-text-secondary {
+    color: #374151 !important;
+  }
+  .report-print .text-text-tertiary {
+    color: #4b5563 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

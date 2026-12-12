@@ -432,7 +432,6 @@ export default function PortfolioPage() {
                 <th className="px-3 py-3 font-medium text-right" title="Engagement deliverables completed">Done</th>
                 <th className="px-3 py-3 font-medium text-right">Score</th>
                 <th className="px-3 py-3 font-medium">Verdict</th>
-                <th className="px-4 py-3 font-medium text-right">Activity</th>
               </tr>
             </thead>
             <tbody>
@@ -444,7 +443,32 @@ export default function PortfolioPage() {
                   transition={{ delay: i * 0.03 }}
                   className="border-b border-border/60 last:border-0 hover:bg-surface-elevated/50"
                 >
-                  <td className="px-4 py-3 text-text-primary font-medium">{clientFromRow(row)}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-text-primary font-medium">{clientFromRow(row)}</p>
+                        <p className="text-[10px] text-text-tertiary mt-0.5">{relativeTime(row.lastActivity)}</p>
+                      </div>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditor(row)}
+                          className="p-1 rounded text-text-tertiary hover:text-blue hover:bg-surface-elevated transition-colors"
+                          title="Edit engagement"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setDeleteError(null); setConfirmDelete(row); }}
+                          className="p-1 rounded text-text-tertiary hover:text-red-500 hover:bg-surface-elevated transition-colors"
+                          title="Delete project and all its data"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </td>
                   <td className="px-4 py-3">
                     {row.latestExperimentId ? (
                       <Link
@@ -509,32 +533,11 @@ export default function PortfolioPage() {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-right text-xs text-text-tertiary">
-                    <div className="flex items-center justify-end gap-2">
-                      {relativeTime(row.lastActivity)}
-                      <button
-                        type="button"
-                        onClick={() => openEditor(row)}
-                        className="p-1 rounded text-text-tertiary hover:text-blue hover:bg-surface-elevated transition-colors"
-                        title="Edit engagement"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setDeleteError(null); setConfirmDelete(row); }}
-                        className="p-1 rounded text-text-tertiary hover:text-red-500 hover:bg-surface-elevated transition-colors"
-                        title="Delete project and all its data"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
                 </motion.tr>
               ))}
               {!loading && visible.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="px-4 py-12 text-center">
+                  <td colSpan={10} className="px-4 py-12 text-center">
                     <Layers className="w-7 h-7 text-text-tertiary mx-auto mb-2" />
                     <p className="text-sm text-text-secondary">
                       {rows.length === 0

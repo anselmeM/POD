@@ -100,6 +100,13 @@ describe("client report links", () => {
       expect(json.url).toMatch(/^https:\/\/pod\.example\.com\/r\/[A-Za-z0-9_.-]+$/);
       expect(json.version).toBe(3);
     });
+
+    it("ignores the your-domain.com placeholder and uses the request origin", async () => {
+      setEnv("NEXT_PUBLIC_APP_URL", "https://your-domain.com");
+      const res = await reportLinkGet(req("proj-1"));
+      const json = await res.json();
+      expect(json.url).toMatch(/^http:\/\/localhost:3000\/r\/[A-Za-z0-9_.-]+$/);
+    });
   });
 
   describe("POST — revoke and reissue", () => {

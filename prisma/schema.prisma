@@ -185,6 +185,23 @@ model Project {
   status      String   @default("active")
   podScore    Int      @default(0)
   confidence  Int      @default(0)
+
+  // --- Engagement / business-ops fields (FirstMileDev pipeline) ---
+  // stage: intake | proposal | paid | sprint | report_due | delivered | archived
+  stage          String    @default("intake")
+  clientName     String    @default("")
+  clientEmail    String    @default("")
+  contractRef    String    @default("")
+  /** Service fee invoiced to the client, in cents */
+  amountCents    Int       @default(0)
+  paidAt         DateTime?
+  sprintStart    DateTime?
+  sprintEnd      DateTime?
+  /** Ad spend used to drive traffic, in cents (for CPA reporting) */
+  adSpendCents   Int       @default(0)
+  /** When the client's data should be purged (retention policy) */
+  retentionDeleteAfter DateTime?
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

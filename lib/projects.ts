@@ -33,6 +33,11 @@ export interface CreateInitialValidationInput {
   channel?: string[];
   /** Extra lines prepended to the project description (e.g. Client/Source). */
   descriptionPrefix?: string;
+  /** Engagement fields (FirstMileDev pipeline) */
+  clientName?: string;
+  clientEmail?: string;
+  contractRef?: string;
+  stage?: string;
 }
 
 export interface CreateInitialValidationResult {
@@ -55,6 +60,10 @@ export async function createInitialValidation(
       name: productName,
       description,
       status: "idea",
+      stage: input.stage || "intake",
+      clientName: input.clientName || "",
+      clientEmail: input.clientEmail || "",
+      contractRef: input.contractRef || "",
     },
   });
 

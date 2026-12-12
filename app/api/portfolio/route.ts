@@ -16,6 +16,16 @@ interface PortfolioRow {
   name: string;
   description: string;
   status: string;
+  stage: string;
+  clientName: string;
+  clientEmail: string;
+  contractRef: string;
+  amountCents: number;
+  paidAt: string | null;
+  sprintStart: string | null;
+  sprintEnd: string | null;
+  adSpendCents: number;
+  retentionDeleteAfter: string | null;
   experiments: number;
   traffic: number;
   conversions: number;
@@ -44,6 +54,16 @@ export async function GET(request: NextRequest) {
         name: true,
         description: true,
         status: true,
+        stage: true,
+        clientName: true,
+        clientEmail: true,
+        contractRef: true,
+        amountCents: true,
+        paidAt: true,
+        sprintStart: true,
+        sprintEnd: true,
+        adSpendCents: true,
+        retentionDeleteAfter: true,
         updatedAt: true,
         experiments: {
           select: {
@@ -96,6 +116,16 @@ export async function GET(request: NextRequest) {
         name: p.name,
         description: p.description,
         status: p.status,
+        stage: p.stage,
+        clientName: p.clientName,
+        clientEmail: p.clientEmail,
+        contractRef: p.contractRef,
+        amountCents: p.amountCents,
+        paidAt: p.paidAt ? p.paidAt.toISOString() : null,
+        sprintStart: p.sprintStart ? p.sprintStart.toISOString() : null,
+        sprintEnd: p.sprintEnd ? p.sprintEnd.toISOString() : null,
+        adSpendCents: p.adSpendCents,
+        retentionDeleteAfter: p.retentionDeleteAfter ? p.retentionDeleteAfter.toISOString() : null,
         experiments: p.experiments.length,
         traffic: totals.traffic,
         conversions: totals.conversions,

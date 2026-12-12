@@ -98,6 +98,10 @@ export async function POST(request: NextRequest) {
       oneLiner: concept,
       description: `Concept: ${concept}`,
       descriptionPrefix: `Client: ${clientName}\nContact: ${contactName} <${contactEmail}>\nSource: ${source || "direct"}`,
+      clientName,
+      clientEmail: contactEmail,
+      contractRef: source || "website",
+      stage: "intake",
     });
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin || "").replace(/\/$/, "");

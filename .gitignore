@@ -68,5 +68,8 @@ skills-lock.json
 # Project docs (internal)
 ROADMAP.md
 TASKS.md
+/LAUNCH_READINESS_PLAN.md
+/FIRSTMILEDEV_INTERNAL_PLAN.md
+/HANDOVER.md
 
 .vercel

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart3, ExternalLink, Copy, Check, Megaphone, Share2, Sparkles, Globe, CreditCard } from "lucide-react";
+import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart3, ExternalLink, Copy, Check, Megaphone, Share2, Sparkles, Globe, CreditCard, Rocket } from "lucide-react";
 
 
 import type { Experiment, AIInsight, FunnelStage } from "@/lib/types";
@@ -51,6 +51,21 @@ export default function ExperimentDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"performance" | "variants" | "traffic">("performance");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [publishingPage, setPublishingPage] = useState(false);
+
+  const handlePublishPrimaryPage = async (pageId: string) => {
+    setPublishingPage(true);
+    try {
+      const res = await fetch(`/api/landing-pages/${pageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "live" }),
+      });
+      if (res.ok) await fetchData();
+    } finally {
+      setPublishingPage(false);
+    }
+  };
 
   const copyUrl = (variantId: string) => {
     if (typeof window !== "undefined") {
@@ -191,6 +206,16 @@ export default function ExperimentDetailPage() {
           <StatusBadge status={experiment.status} />
         </div>
         <div className="flex items-center gap-2">
+          {primarySlug && primaryLandingPage?.status !== "live" && (
+            <Button
+              onClick={() => primaryLandingPage?.id && handlePublishPrimaryPage(primaryLandingPage.id)}
+              disabled={publishingPage}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold gap-2 shadow-sm text-xs cursor-pointer disabled:opacity-50"
+            >
+              <Rocket className="w-3.5 h-3.5" />
+              <span>{publishingPage ? "Publishing…" : "Publish Page"}</span>
+            </Button>
+          )}
           {primarySlug ? (
             <Link href={`/p/${primarySlug}`} target="_blank">
               <Button className="bg-blue hover:bg-blue/90 text-white font-semibold gap-2 shadow-sm text-xs cursor-pointer">
@@ -476,7 +501,7 @@ export default function ExperimentDetailPage() {
               <CardContent className="p-8 text-center space-y-3">
                 <p className="text-xs text-text-tertiary">
                   {primaryLandingPage
-                    ? `This experiment has a smoke page at /p/${primaryLandingPage.slug}${primaryLandingPage.status !== "live" ? " (draft — publish it from Landing Pages to start collecting signals)" : ""}, but no copy variants yet.`
+                    ? `This experiment has a smoke page at /p/${primaryLandingPage.slug}${primaryLandingPage.status !== "live" ? " (draft — use Publish Page above to start collecting signals)" : ""}, but no copy variants yet.`
                     : "No smoke page or variants configured for this experiment yet."}
                 </p>
                 <div className="flex items-center justify-center gap-2">

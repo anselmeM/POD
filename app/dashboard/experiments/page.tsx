@@ -71,7 +71,19 @@ export const dynamic = "force-dynamic";
 export default function ExperimentsPage() {
   const router = useRouter();
   const { experiments, loading: expLoading, error, fetchExperiments } = useExperimentStore();
-  const { landingPages, loading: pagesLoading, fetchLandingPages } = useLandingPageStore();
+  const { landingPages, loading: pagesLoading, fetchLandingPages, updateLandingPageStatus } = useLandingPageStore();
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+
+  const handlePublishPage = async (id: string) => {
+    setPublishingId(id);
+    try {
+      await updateLandingPageStatus(id, "live");
+    } catch {
+      // store surfaces errors via its own state; keep UI responsive
+    } finally {
+      setPublishingId(null);
+    }
+  };
 
   const [viewMode, setViewMode] = useState<"experiments" | "pages">("experiments");
   const [activeTab, setActiveTab] = useState<(typeof statusTabs)[number]>("All");
@@ -454,14 +466,26 @@ export default function ExperimentsPage() {
                   <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-text-secondary">
                     <span>{page.visitors.toLocaleString()} views</span>
                     <span>{page.conversions} conversions</span>
-                    <Link
-                      href={`/p/${page.slug}`}
-                      target="_blank"
-                      className="text-xs text-blue hover:underline flex items-center gap-1 font-semibold"
-                    >
-                      <span>Preview</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </Link>
+                    <div className="flex items-center gap-3">
+                      {page.status !== "live" && (
+                        <button
+                          type="button"
+                          onClick={() => handlePublishPage(page.id)}
+                          disabled={publishingId === page.id}
+                          className="text-xs font-semibold text-emerald-500 hover:underline disabled:opacity-50"
+                        >
+                          {publishingId === page.id ? "Publishing…" : "Publish"}
+                        </button>
+                      )}
+                      <Link
+                        href={`/p/${page.slug}`}
+                        target="_blank"
+                        className="text-xs text-blue hover:underline flex items-center gap-1 font-semibold"
+                      >
+                        <span>Preview</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
                 </CardContent>
               </Card>

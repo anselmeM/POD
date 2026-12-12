@@ -175,7 +175,12 @@ export default function LandingPagesPage() {
                         className="w-full text-left px-3 py-2 text-xs hover:bg-surface-elevated flex items-center gap-2">
                         <Play className="w-3 h-3" />Resume
                       </button>
-                    ) : null}
+                    ) : (
+                      <button onClick={() => { updateLandingPageStatus(page.id, "live"); setOpenMenu(null); }}
+                        className="w-full text-left px-3 py-2 text-xs hover:bg-surface-elevated flex items-center gap-2 text-emerald-500">
+                        <Play className="w-3 h-3" />Publish
+                      </button>
+                    )}
                     <button onClick={() => { deleteLandingPage(page.id); setOpenMenu(null); }}
                       className="w-full text-left px-3 py-2 text-xs hover:bg-surface-elevated flex items-center gap-2 text-red">
                       <Trash2 className="w-3 h-3" />Delete

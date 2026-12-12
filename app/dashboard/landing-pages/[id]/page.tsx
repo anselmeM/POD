@@ -104,9 +104,11 @@ export default function LandingPageDetailPage() {
         <div className="flex gap-2">
           {page.status === "live" ? (
             <Button variant="secondary" size="sm" onClick={() => updateLandingPageStatus(page.id, "paused")}><Pause className="w-3 h-3 mr-1" />Pause</Button>
-          ) : page.status === "paused" ? (
-            <Button variant="secondary" size="sm" onClick={() => updateLandingPageStatus(page.id, "live")}><Play className="w-3 h-3 mr-1" />Resume</Button>
-          ) : null}
+          ) : (
+            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white" onClick={() => updateLandingPageStatus(page.id, "live")}>
+              <Play className="w-3 h-3 mr-1" />{page.status === "paused" ? "Resume" : "Publish"}
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={() => setEditing(!editing)}><Edit3 className="w-3 h-3 mr-1" />{editing ? "Cancel" : "Edit"}</Button>
           <Link href={`/p/${page.slug}`} target="_blank"><Button variant="secondary" size="sm"><ExternalLink className="w-3 h-3 mr-1" />Preview</Button></Link>
         </div>

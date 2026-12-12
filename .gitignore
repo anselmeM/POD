@@ -76,3 +76,6 @@ TASKS.md
 
 # Internal operational docs (local-only, like planning docs)
 /docs/engagement-conventions.md
+
+# Local logical backups
+/backups/

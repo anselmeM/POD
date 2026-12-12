@@ -200,20 +200,41 @@ Configure destination webhook URLs in **Dashboard** -> **Integrations & Webhooks
 
 ## 💾 Backups & Restore (Turso)
 
-> Owner action — not yet exercised. Until the first restore has been verified, treat single-instance data loss as unrecoverable.
+**Logical backups are script-backed** (Turso's platform API exposes no backup endpoint; point-in-time restore availability depends on your Turso plan — enable it as defence in depth).
 
-1. **Enable protection on the production DB** (`pod-internal`) in the Turso dashboard/plan: point-in-time restore or scheduled backups (feature availability depends on plan).
-2. **Restore drill (do once, then quarterly):**
-   - Create a scratch branch/DB from a backup point.
-   - Point a local `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` at the scratch DB and run `npx prisma migrate status` plus a smoke read (`SELECT count(*) FROM "User"`).
-   - Record the restore timestamp and outcome here.
-3. **Token rotation:** generate a new token scoped to `pod-internal`, replace `TURSO_AUTH_TOKEN` in Vercel env, redeploy (env changes require a new deployment), then revoke the old token. Repeat for `app env` only — org API tokens (`TURSO_API_TOKEN`) stay local to the operator machine.
+### Take a backup
+
+```powershell
+$env:TURSO_DATABASE_URL = "libsql://pod-internal-anselme23.aws-us-east-2.turso.io"
+$env:TURSO_AUTH_TOKEN  = "<db-token>"
+npm run db:backup        # writes backups/<timestamp>/{manifest.json,<table>.jsonl}
+```
+
+Store copies somewhere durable (object storage, password manager, off-machine). `backups/` is gitignored.
+
+### Restore drill (quarterly, and before pointing customers at a new DB)
+
+```powershell
+# 1. Create a scratch database (Turso dashboard or CLI) — NEVER restore into a live DB
+# 2. Apply schema
+$env:TURSO_DATABASE_URL = "libsql://pod-restore-drill-<org>.turso.io"
+$env:TURSO_AUTH_TOKEN  = "<scratch-db-token>"
+npm run db:push:turso
+# 3. Load the dump (refuses to run into a DB that already has users)
+$env:BACKUP_DIR = "backups/<timestamp>"
+npm run db:restore
+# 4. Verify counts against source, then delete the scratch DB
+```
+
+### Token rotation
+
+Generate a new token scoped to `pod-internal`, replace `TURSO_AUTH_TOKEN` in Vercel env, trigger a new deployment (env changes require one), then revoke the old token. Org API tokens (`TURSO_API_TOKEN`) stay local to the operator machine.
 
 Restore log:
 
 | Date | Backup point | Scratch DB | Result | Notes |
 |---|---|---|---|---|
-| _TBD_ | — | — | — | first drill pending |
+| 2026-12-12 | `backups/2026-12-12T05-19-32-796Z` (23 tables, 18 rows) | `pod-restore-drill` | ✅ 18 rows restored; users/workspaces/projects/experiments/auth_account counts match source | First successful drill |
 
 ---
 

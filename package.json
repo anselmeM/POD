@@ -16,6 +16,8 @@
     "test:e2e": "playwright test",
     "build:vercel": "prisma generate && next build",
     "db:push:turso": "npx tsx scripts/push-turso.ts",
+    "db:backup": "npx tsx scripts/backup.mts",
+    "db:restore": "npx tsx scripts/restore.mts",
     "db:clean": "npx tsx scripts/clean-mock-data.ts",
     "db:seed": "npx tsx prisma/seed.ts",
     "db:reset": "npx prisma migrate reset --force && npm run db:seed",

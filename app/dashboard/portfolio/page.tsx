@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Search, ArrowUpRight, RefreshCw, AlertCircle, Layers } from "lucide-react";
+import { Search, ArrowUpRight, RefreshCw, AlertCircle, Layers, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,29 @@ export default function PortfolioPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<(typeof verdictFilters)[number]["key"]>("all");
   const [query, setQuery] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<PortfolioRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDelete = async () => {
+    if (!confirmDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/projects/${confirmDelete.projectId}`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteError(json.error || "Failed to delete project");
+        return;
+      }
+      setConfirmDelete(null);
+      await load();
+    } catch {
+      setDeleteError("Failed to delete project");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -240,7 +263,19 @@ export default function PortfolioPage() {
                       {row.verdict}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right text-xs text-text-tertiary">{relativeTime(row.lastActivity)}</td>
+                  <td className="px-4 py-3 text-right text-xs text-text-tertiary">
+                    <div className="flex items-center justify-end gap-2">
+                      {relativeTime(row.lastActivity)}
+                      <button
+                        type="button"
+                        onClick={() => { setDeleteError(null); setConfirmDelete(row); }}
+                        className="p-1 rounded text-text-tertiary hover:text-red-500 hover:bg-surface-elevated transition-colors"
+                        title="Delete project and all its data"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
                 </motion.tr>
               ))}
               {!loading && visible.length === 0 && (
@@ -262,6 +297,35 @@ export default function PortfolioPage() {
 
       {loading && (
         <p className="text-xs text-text-tertiary text-center">Loading portfolio…</p>
+      )}
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => !deleting && setConfirmDelete(null)}>
+          <div className="bg-surface rounded-2xl border border-border p-6 max-w-md w-full shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold text-text-primary">Delete this project?</h3>
+            <p className="text-sm text-text-secondary">
+              <span className="font-medium text-text-primary">{confirmDelete.name}</span> will be permanently removed along with
+              all its experiments, landing pages, leads, signal events, and AI insights. This cannot be undone.
+            </p>
+            {deleteError && (
+              <p className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="flex gap-3 justify-end">
+              <Button variant="secondary" onClick={() => setConfirmDelete(null)} disabled={deleting}>
+                Cancel
+              </Button>
+              <Button
+                className="bg-red-600 hover:bg-red-500 text-white"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? "Deleting…" : "Delete permanently"}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

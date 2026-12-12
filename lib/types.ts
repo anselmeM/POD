@@ -259,6 +259,8 @@ export interface LandingPage {
   variantId?: string | null;
   slug: string;
   preorderEnabled?: boolean;
+  /** Whether card reservations can actually be taken in this environment. */
+  preorderAvailable?: boolean;
   depositAmount?: number;
   priceAnchor?: number;
   surveyEnabled?: boolean;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
+import { isPreorderAvailableInThisEnv } from "@/lib/stripe";
 
 /** GET /api/landing-pages/:id — get single page (by id or slug, public for visitor rendering).
  * Read-only: never auto-creates records. Page creation is an authenticated
@@ -43,6 +44,9 @@ export async function GET(
     data: {
       ...page,
       trackingPixels,
+      // Client-side decides between the card reservation flow and a plain
+      // waitlist based on this flag (production without live Stripe → false).
+      preorderAvailable: Boolean(page.preorderEnabled) && isPreorderAvailableInThisEnv(),
     },
   });
 }

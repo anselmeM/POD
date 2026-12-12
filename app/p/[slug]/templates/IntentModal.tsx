@@ -32,7 +32,10 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
   const [submitted, setSubmitted] = useState(false);
   const [reservationId, setReservationId] = useState<string | null>(null);
 
-  const isPreorder = Boolean(page.preorderEnabled);
+  // Take card reservations only when the environment can actually charge
+  // (production without live Stripe degrades to a plain waitlist).
+  const isPreorder = Boolean(page.preorderEnabled) && page.preorderAvailable !== false;
+  const preorderPaused = Boolean(page.preorderEnabled) && !isPreorder;
   const depositAmount = page.depositAmount || 100;
   const depositFormatted = (depositAmount / 100).toFixed(2);
   const anchorFormatted = ((page.priceAnchor || 4900) / 100).toFixed(0);
@@ -476,6 +479,16 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                       : "We are onboarding our founding cohort this week. Reserve your spot to lock in 50% lifetime discount pricing."}
                   </p>
 
+                  {preorderPaused && (
+                    <div className="mb-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
+                      <CreditCard className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                      <div className="text-xs text-amber-200/90 leading-relaxed">
+                        <strong className="font-medium text-amber-200">Card reservations are paused.</strong> Join the founding
+                        waitlist and we&apos;ll email you as soon as reservations open.
+                      </div>
+                    </div>
+                  )}
+
                   {isPreorder && (
                     <div className="mb-5 p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 flex items-start gap-3">
                       <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
@@ -587,8 +600,8 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
               </h3>
               <p className="text-sm text-slate-300 mb-6 leading-relaxed max-w-sm mx-auto">
                 {isPreorder
-                  ? `Your founding member pre-order ($${depositFormatted}) has been secured! Confirmation receipt sent to ${email}.`
-                  : `We've recorded your intent reservation. Check your inbox (${email}) for early-bird onboarding details.`}
+                  ? `Your founding member pre-order ($${depositFormatted}) has been secured for ${email}.`
+                  : `We've recorded your priority reservation for ${email}.`}
               </p>
               {reservationId && (
                 <div className="mb-6 inline-block px-3 py-1 rounded-lg bg-slate-800 text-xs font-mono text-slate-400">

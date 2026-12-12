@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
+import { arePreorderDepositsLive } from "@/lib/stripe";
 
 export async function POST(request: NextRequest) {
   // Public endpoint (called by visitors on /p/[slug]) — creates Stripe
@@ -55,6 +56,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Pre-orders are not enabled for this page" },
         { status: 403 }
+      );
+    }
+
+    // Production with a test key (or no key) must never create reservations:
+    // fake "paid" evidence would flow into client reports.
+    if (process.env.NODE_ENV === "production" && !arePreorderDepositsLive()) {
+      return NextResponse.json(
+        { error: "Card reservations are not available right now — join the waitlist instead." },
+        { status: 503 }
       );
     }
 

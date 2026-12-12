@@ -238,6 +238,17 @@ Restore log:
 
 ---
 
+## 💳 Preorder Deposits & Stripe Connect (decision note)
+
+Visitor preorder deposits are money for **the client's future product**, not FirstMileDev revenue. Current behaviour:
+
+- Public pages show the reservation flow only when the environment can take real payments (`preorderAvailable` in `GET /api/landing-pages/:slug`). Production with **no key or a test key** degrades to a waitlist and returns 503 server-side — fake "paid" evidence can never reach a client report.
+- Development keeps the local mock flow for demos.
+
+**Do not enable live keys on the platform account for client concepts** without a merchant model: that makes FMDev merchant of record for third-party pre-launch products (refunds, chargebacks, tax, Stripe AUP). When deposits become a required signal, implement **Stripe Connect Express**: each client onboards their own connected account (they own refunds/KYC), deposits go to them via `transfer_data.destination` (optionally an application fee for FMDev), and webhooks handle connected-account events. Scope ≈2–4 days plus per-client onboarding; revisit after pilots justify it.
+
+---
+
 ## 🩺 Post-Deployment Smoke Test Checklist
 
 Once your deployment is live, run through this 5-minute sanity test:

@@ -26,7 +26,7 @@ Goal: one env flag turns the public SaaS into a private internal tool, without d
 
 ## Phase 1 — Private deployment (½ day, needs owner accounts)
 
-- [ ] Turso: create `pod-internal` database; apply all migrations: `TURSO_DATABASE_URL=libsql://… TURSO_AUTH_TOKEN=… npm run db:push:turso` (per `DEPLOYMENT.md` migration strategy — never at build time).
+- [x] Turso: `pod-internal` created via MCP (org `anselme23`, region aws-us-east-2, host `pod-internal-anselme23.aws-us-east-2.turso.io`); all 12 migrations pushed + verified (20 tables, `LandingPage.variantId` present); `TURSO_DEFAULT_DATABASE=pod-internal` set. Runtime token was MCP-generated for the push — **rotate it in the dashboard when copying into Vercel** (it passed through agent tooling). Existing legacy `pod-engine` DB left untouched.
 - [ ] Vercel: separate project (or production environment) on a non-public hostname, e.g. `pod.internal.firstmiledev.com` (or keep Vercel Deployment Protection enabled). Env per `LAUNCH_READINESS_PLAN.md` matrix, plus `INTERNAL_MODE=1`.
 - [ ] Clerk production instance: disable public sign-ups (Dashboard → user settings), create accounts for FirstMileDev team members only.
 - [ ] Stripe: **test mode is enough** unless client preorder deposits will be charged during pilots (Phase 5 decides). Keep live keys out until then.

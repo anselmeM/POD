@@ -116,7 +116,7 @@ A complete first-time-user journey was executed in a real browser against the lo
 
 ## Phase 6 — Data Integrity & Ops (½ day) ⛔ Gate G6 — local drill ✅ done 2026-12-10 (Turso-side items pending account)
 
-- [ ] Turso prod: enable point-in-time backups/branching; document restore + token rotation (runbook section below) — *pending Turso account (Phase 1)*
+- [ ] Turso prod: enable point-in-time backups/branching; document restore + token rotation (runbook section below) — *Turso account ready + `pod-internal` DB provisioned with migrations via MCP (2026-12-11, org `anselme23`); backup/branch enablement + restore proof still pending*
 - [x] Migration drill: ran `scripts/push-turso.ts` against a **fresh scratch DB** → all **12 migrations applied cleanly** (incl. new `variant_id`), schema verified (20 tables, `LandingPage.variantId` present), production build booted against it → `/api/health` healthy. Scratch artifacts removed after.
 - [x] Confirm prod never seeds demo data: `/api/demo/seed` returns 404 in production (Phase 4); `db:seed` is a local-only script; `scripts/clean-mock-data.ts` now **refuses to run when `NODE_ENV=production`** (guard added 2026-12-10)
 - [ ] Error visibility: error boundaries exist (`app/error.tsx`, `app/dashboard/error.tsx`); Vercel log review + drain/alerting decision pending staging deploy

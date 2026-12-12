@@ -198,6 +198,25 @@ Configure destination webhook URLs in **Dashboard** -> **Integrations & Webhooks
 
 ---
 
+## 💾 Backups & Restore (Turso)
+
+> Owner action — not yet exercised. Until the first restore has been verified, treat single-instance data loss as unrecoverable.
+
+1. **Enable protection on the production DB** (`pod-internal`) in the Turso dashboard/plan: point-in-time restore or scheduled backups (feature availability depends on plan).
+2. **Restore drill (do once, then quarterly):**
+   - Create a scratch branch/DB from a backup point.
+   - Point a local `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` at the scratch DB and run `npx prisma migrate status` plus a smoke read (`SELECT count(*) FROM "User"`).
+   - Record the restore timestamp and outcome here.
+3. **Token rotation:** generate a new token scoped to `pod-internal`, replace `TURSO_AUTH_TOKEN` in Vercel env, redeploy (env changes require a new deployment), then revoke the old token. Repeat for `app env` only — org API tokens (`TURSO_API_TOKEN`) stay local to the operator machine.
+
+Restore log:
+
+| Date | Backup point | Scratch DB | Result | Notes |
+|---|---|---|---|---|
+| _TBD_ | — | — | — | first drill pending |
+
+---
+
 ## 🩺 Post-Deployment Smoke Test Checklist
 
 Once your deployment is live, run through this 5-minute sanity test:

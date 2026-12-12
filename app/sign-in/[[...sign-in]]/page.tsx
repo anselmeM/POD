@@ -108,6 +108,12 @@ export default function SignInPage() {
           </button>
         </form>
 
+        <p className="text-sm text-center">
+          <Link href="/forgot-password" className="text-text-secondary hover:text-text-primary hover:underline">
+            Forgot password?
+          </Link>
+        </p>
+
         {!internalMode && (
           <p className="text-sm text-text-secondary text-center">
             Don&apos;t have an account?{" "}

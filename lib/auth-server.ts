@@ -16,6 +16,7 @@ import { nextCookies } from "better-auth/next-js";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/prisma";
 import { isInternalMode } from "@/lib/internal-mode";
+import { sendEmail, resetPasswordEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -26,6 +27,15 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     disableSignUp: isInternalMode(),
+    // "Forgot password" flow: Better Auth emails a one-time link that
+    // redirects to /reset-password?token=… where the user sets a new
+    // password. Requires RESEND_API_KEY + EMAIL_FROM in the environment.
+    resetPasswordTokenExpiresIn: 3600,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      const { subject, text, html } = resetPasswordEmail(url);
+      await sendEmail({ to: user.email, subject, text, html });
+    },
   },
   user: {
     modelName: "User",

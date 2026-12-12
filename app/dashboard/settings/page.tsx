@@ -55,6 +55,31 @@ export default function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notifications, setNotifications] = useState({ email: true, experiment: true, weekly: false });
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwMessage, setPwMessage] = useState<string | null>(null);
+  const [pwError, setPwError] = useState<string | null>(null);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwBusy(true);
+    setPwMessage(null);
+    setPwError(null);
+    const { error: pwErr } = await authClient.changePassword({
+      currentPassword,
+      newPassword,
+      revokeOtherSessions: true,
+    });
+    setPwBusy(false);
+    if (pwErr) {
+      setPwError(pwErr.message || "Password change failed. Check your current password and try again.");
+      return;
+    }
+    setCurrentPassword("");
+    setNewPassword("");
+    setPwMessage("Password changed successfully. Other sessions were signed out.");
+  };
 
   // Fetch live workspace from API
   useEffect(() => {
@@ -253,6 +278,54 @@ export default function SettingsPage() {
           >
             Sign Out
           </Button>
+
+          <form onSubmit={handleChangePassword} className="space-y-3 border-t border-border pt-4">
+            <p className="text-xs font-semibold text-text-primary">Change password</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label htmlFor="current-password" className="block text-xs font-medium text-text-secondary">
+                  Current password
+                </label>
+                <input
+                  id="current-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-surface-elevated border border-border text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-blue"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="new-password" className="block text-xs font-medium text-text-secondary">
+                  New password
+                </label>
+                <input
+                  id="new-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-surface-elevated border border-border text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-blue"
+                />
+              </div>
+            </div>
+            {pwError && (
+              <p className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2" role="alert">
+                {pwError}
+              </p>
+            )}
+            {pwMessage && (
+              <p className="text-sm text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2" role="status">
+                {pwMessage}
+              </p>
+            )}
+            <Button type="submit" size="sm" disabled={pwBusy || !currentPassword || !newPassword}>
+              {pwBusy ? "Changing…" : "Change Password"}
+            </Button>
+          </form>
         </CardContent>
       </Card>
 

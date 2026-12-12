@@ -17,6 +17,8 @@ import { SmoothScroll } from "@/components/ui/smooth-scroll";
 import { PageLoader } from "@/components/ui/page-loader";
 import { ScrollProgress } from "@/components/ui/scroll-progress";
 import { ScrollRevealSection } from "@/components/ui/scroll-reveal-section";
+import { InternalLanding } from "@/components/internal/internal-landing";
+import { isInternalMode } from "@/lib/internal-mode";
 
 const marqueeItems = [
   "Wilson 95% Confidence Intervals",
@@ -30,6 +32,12 @@ const marqueeItems = [
 ];
 
 export default function LandingPage() {
+  // Internal deployment (FirstMileDev): no public SaaS marketing — teams land
+  // on a short internal entrance with a single sign-in action.
+  if (isInternalMode()) {
+    return <InternalLanding />;
+  }
+
   return (
     <div className="landing-theme min-h-screen bg-[#F8F0E3] text-[#1F1E1B] antialiased">
       <SmoothScroll>

@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { PRICING_TIERS } from "@/lib/constants";
+import { isInternalMode } from "@/lib/internal-mode";
 
 export default function PricingPage() {
   const router = useRouter();
@@ -17,7 +18,10 @@ export default function PricingPage() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, []);
+    // Internal deployment has no public plans — send visitors back to the
+    // internal landing instead of showing SaaS pricing.
+    if (isInternalMode()) router.replace("/");
+  }, [router]);
 
   const checkout = async (tier: (typeof PRICING_TIERS)[number]) => {
     const plan = tier.planKey;

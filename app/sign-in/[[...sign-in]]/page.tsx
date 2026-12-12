@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { BRAND } from "@/lib/constants";
 import { authClient } from "@/lib/auth-client";
 import { isInternalMode } from "@/lib/internal-mode";
@@ -45,6 +46,14 @@ export default function SignInPage() {
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-blue/5 rounded-full blur-3xl" />
       </div>
+
+      <Link
+        href="/"
+        className="absolute top-6 left-6 z-20 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Back
+      </Link>
 
       <div className="text-center mb-6 relative z-10">
         <Link href="/" className="inline-flex items-center gap-2">

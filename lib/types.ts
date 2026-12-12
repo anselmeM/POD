@@ -18,11 +18,11 @@
  *
  * 3. Pillar 3 — Behavioral Telemetry & Intent Capture:
  *    Models fake-door clicks, micro-surveys, qualified leads, and Stripe card reservations
- *    (`SignalEvent`, `Lead`, `MicroSurveyResponse`, `ChannelAttribution`).
+ *    (`SignalEvent`, `Lead`, `ChannelAttribution`).
  *
- * 4. Pillar 4 — AI Verdict, Stage-Gate Matrix & Portfolio:
- *    Models automated go/no-go verdicts, willingness-to-pay elasticity, capital preserved,
- *    and weekly sprint digests (`ValidationVerdict`, `PoDScore`, `StudioConcept`, `SprintDigestSummary`).
+ * 4. Pillar 4 — AI Verdicts & Scoring:
+ *    Verdicts/scores are computed at read time in `lib/scoring.ts` (single source of
+ *    truth); this module intentionally does not model verdict DTOs.
  */
 
 // ============================================================================
@@ -92,20 +92,6 @@ export interface Project {
   confidence: number;
   createdAt: string;
   updatedAt: string;
-}
-
-/**
- * Falsifiable startup hypothesis tested during a validation sprint.
- */
-export interface Hypothesis {
-  id: string;
-  projectId: string;
-  audience: string;
-  problem: string;
-  valueProposition: string;
-  pricingAssumption: string;
-  confidence: number;
-  selected: boolean;
 }
 
 // ============================================================================
@@ -183,30 +169,6 @@ export type EventType =
   | "preorder_placed"
   | "survey_response";
 
-/**
- * 2-Step qualitative feedback response captured during fake-door CTA clicks.
- */
-export interface MicroSurveyResponse {
-  problem: string;
-  willingPrice: string;
-  customNotes?: string;
-  email?: string;
-  name?: string;
-}
-
-/**
- * Immutable time-series telemetry event for funnel and statistical analysis.
- */
-export interface ExperimentEvent {
-  id: string;
-  experimentId: string;
-  visitorId: string;
-  eventType: EventType;
-  timestamp: string;
-  variantId: string;
-  metadata?: Record<string, unknown>;
-}
-
 export type LeadStatus =
   | "new"
   | "contacted"
@@ -264,50 +226,11 @@ export interface AIInsight {
 
 export type Verdict = "strong" | "promising" | "needs_iteration" | "weak";
 
-export interface ValidationVerdict {
-  verdict: Verdict;
-  label: string;
-  description: string;
-  color: "green" | "blue" | "amber" | "red";
-}
-
-/**
- * Multi-dimensional Proof of Demand score breakdown across key validation vectors.
- */
-export interface PoDScore {
-  overall: number;
-  problemStrength: number;
-  audienceFit: number;
-  messageResonance: number;
-  behavioralIntent: number;
-  willingnessToPay: number;
-  acquisitionEfficiency: number;
-}
-
 export interface FunnelStage {
   label: string;
   count: number;
   percentage: number;
   signalStrength: "none" | "weak" | "moderate" | "strong" | "very_strong";
-}
-
-export interface AudienceConfig {
-  jobTitle: string;
-  industry: string;
-  companySize: string;
-  geography: string;
-  seniority: string;
-  interests: string[];
-  painPoints: string[];
-  estimatedReach: { min: number; max: number };
-  primarySegment: string;
-  secondarySegment: string;
-}
-
-export interface ReportSection {
-  title: string;
-  content: string;
-  data?: Record<string, unknown>;
 }
 
 // ============================================================================
@@ -375,15 +298,6 @@ export interface HistoryItem {
 // 8. Traffic attribution & UTM tracking
 // ============================================================================
 
-export interface UtmCampaignPreset {
-  platform: string;
-  source: string;
-  medium: string;
-  campaign: string;
-  term?: string;
-  content?: string;
-}
-
 /**
  * First-party multi-channel traffic attribution row.
  */
@@ -398,110 +312,3 @@ export interface ChannelAttribution {
   isWinner?: boolean;
 }
 
-// ============================================================================
-// 9. Startup Studio Portfolio & Leaderboard
-// ============================================================================
-
-export type StageGateVerdict = "BUILD" | "ITERATE" | "KILL" | "TESTING";
-
-/**
- * Portfolio concept evaluated under the Stage-Gate Decision Matrix.
- */
-export interface StudioConcept {
-  id: string;
-  projectId: string;
-  name: string;
-  slug?: string;
-  status: string;
-  stage: string;
-  podScore: number;
-  confidence: number;
-  visitors: number;
-  leads: number;
-  preorders: number;
-  cvr: number;
-  pir: number;
-  verdict: StageGateVerdict;
-  verdictReason: string;
-  topVariant?: string;
-  capitalSaved: number;
-  updatedAt: string;
-  partnerNotes?: string;
-}
-
-/**
- * Studio-wide aggregated performance and capital preservation summary.
- */
-export interface PortfolioSummary {
-  totalConcepts: number;
-  greenlitCount: number;
-  iteratingCount: number;
-  killedCount: number;
-  testingCount: number;
-  avgPodScore: number;
-  avgPir: number;
-  totalCapitalSaved: number;
-}
-
-// ============================================================================
-// 10. Automated Slack & Email Sprint Digests
-// ============================================================================
-
-export interface SprintDigestMetrics {
-  totalVisitors: number;
-  visitorsGrowth: number; // WoW % change
-  totalLeads: number;
-  leadsGrowth: number;    // WoW % change
-  conversionRate: number; // %
-  paidIntentRate: number; // %
-  totalPreorders: number;
-  totalDepositHeld: number; // in USD
-  capitalPreserved: number; // in USD
-  avgPodScore: number;
-}
-
-export interface SprintTopVariant {
-  experimentId: string;
-  experimentName: string;
-  variantId: string;
-  variantName: string;
-  headline: string;
-  conversionRate: number;
-  visitors: number;
-  leads: number;
-  preorders: number;
-  isSignificant: boolean;
-  pValue: number;
-}
-
-export interface SprintStageGateChange {
-  projectId: string;
-  projectName: string;
-  verdict: StageGateVerdict;
-  podScore: number;
-  reason: string;
-  capitalSaved: number;
-}
-
-export interface SprintDigestSummary {
-  workspaceId: string;
-  workspaceName: string;
-  periodStart: string; // ISO string
-  periodEnd: string;   // ISO string
-  sprintNumber: number;
-  sprintDay: number;   // e.g. 7 of 7
-  metrics: SprintDigestMetrics;
-  topVariant: SprintTopVariant | null;
-  stageGateChanges: SprintStageGateChange[];
-  aiExecutiveTakeaway: string;
-  generatedAt: string;
-}
-
-export interface DigestDeliveryConfig {
-  slackWebhookUrl?: string | null;
-  emailRecipients: string[];
-  sendSlack: boolean;
-  sendEmail: boolean;
-  frequency: "weekly" | "daily_sprint";
-  active: boolean;
-}

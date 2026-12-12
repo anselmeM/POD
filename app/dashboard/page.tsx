@@ -145,6 +145,26 @@ export default function DashboardPage() {
     }
   };
 
+  const [reportLinkBusy, setReportLinkBusy] = useState(false);
+  const [reportLinkCopied, setReportLinkCopied] = useState(false);
+  const handleCopyReportLink = async () => {
+    if (!project?.id) return;
+    setReportLinkBusy(true);
+    try {
+      const res = await fetch(`/api/internal/report-link?projectId=${encodeURIComponent(project.id)}`);
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.url) {
+        await navigator.clipboard.writeText(json.url);
+        setReportLinkCopied(true);
+        setTimeout(() => setReportLinkCopied(false), 2500);
+      }
+    } catch {
+      // non-critical convenience action; ignore failures
+    } finally {
+      setReportLinkBusy(false);
+    }
+  };
+
   // Single-source PoD score/verdict from real aggregates (lib/scoring) —
   // identical inputs produce identical verdicts here and in AI Analyst.
   const aggTraffic = safeExperiments.reduce((s, e) => s + (e.traffic || 0), 0);
@@ -340,6 +360,18 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex items-center justify-between pt-1 border-t border-border/50 text-[11px]">
+              {project?.id && (
+                <button
+                  type="button"
+                  onClick={handleCopyReportLink}
+                  disabled={reportLinkBusy}
+                  className="text-text-tertiary hover:text-text-primary flex items-center gap-1 transition-colors disabled:opacity-50"
+                  title="Copy a client-safe report link (aggregates only, no lead PII)"
+                >
+                  <Share2 className="w-3 h-3" />
+                  {reportLinkCopied ? "Report link copied" : reportLinkBusy ? "Creating…" : "Client report"}
+                </button>
+              )}
               {primarySlug ? (
                 <Link
                   href={`/p/${primarySlug}`}

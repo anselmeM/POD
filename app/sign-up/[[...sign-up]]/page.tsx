@@ -1,4 +1,4 @@
-import { SignUp } from "@clerk/nextjs";
+import { SignUpForm } from "./SignUpForm";
 import Link from "next/link";
 import { BRAND } from "@/lib/constants";
 import { isInternalMode } from "@/lib/internal-mode";
@@ -53,29 +53,7 @@ export default function SignUpPage() {
       </div>
 
       <div className="relative z-10 flex justify-center w-full min-h-[520px]">
-        <SignUp
-          fallbackRedirectUrl="/onboarding"
-          appearance={{
-            elements: {
-              card: "bg-surface border border-border shadow-2xl rounded-2xl",
-              headerTitle: "text-text-primary",
-              headerSubtitle: "text-text-secondary",
-              socialButtonsBlockButton: "bg-surface-elevated border border-border text-text-primary hover:bg-surface",
-              formButtonPrimary: "bg-blue hover:bg-blue-bright text-white",
-              footerActionLink: "text-blue hover:underline",
-            },
-          }}
-          fallback={
-            <div className="w-full max-w-[400px] bg-surface border border-border rounded-2xl p-8 space-y-5 animate-pulse">
-              <div className="h-6 bg-surface-elevated rounded w-1/2 mx-auto" />
-              <div className="h-4 bg-surface-elevated rounded w-3/4 mx-auto" />
-              <div className="h-10 bg-surface-elevated rounded-lg mt-6" />
-              <div className="h-10 bg-surface-elevated rounded-lg" />
-              <div className="h-px bg-border my-4" />
-              <div className="h-10 bg-surface-elevated rounded-lg" />
-            </div>
-          }
-        />
+        <SignUpForm />
       </div>
     </div>
   );

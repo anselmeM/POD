@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useUser } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,8 @@ interface Member {
 export const dynamic = "force-dynamic";
 
 export default function TeamPage() {
-  const { user } = useUser();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const [workspace, setWorkspace] = useState<any>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
@@ -209,7 +210,7 @@ export default function TeamPage() {
           ) : (
             <div className="space-y-3">
               {(Array.isArray(members) ? members : []).map((m) => {
-                const isCurrent = user?.primaryEmailAddress?.emailAddress === m.email;
+                const isCurrent = user?.email === m.email;
                 return (
                   <div
                     key={m.id}

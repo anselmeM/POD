@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useWizardStore, type WizardState } from "@/lib/store";
 import { BRAND } from "@/lib/constants";
-import { useUser } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 import { isInternalMode } from "@/lib/internal-mode";
 
 const steps = [
@@ -26,7 +26,8 @@ const steps = [
 export default function OnboardingPage() {
   const w = useWizardStore();
   const router = useRouter();
-  const { user, isLoaded } = useUser();
+  const { data: session, isPending } = authClient.useSession();
+  const user = session?.user;
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
 
@@ -45,7 +46,7 @@ export default function OnboardingPage() {
 
   // Internal deployment: signed-out visitors get a clear notice instead of
   // a wizard that can only fail later at submit time.
-  if (isInternalMode() && isLoaded && !user) {
+  if (isInternalMode() && !isPending && !user) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md bg-surface border border-border shadow-2xl rounded-2xl p-8 text-center space-y-4">

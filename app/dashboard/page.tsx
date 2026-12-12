@@ -8,7 +8,7 @@ import {
   AlertCircle, RefreshCw, Sparkles, Share2, Copy, Check,
   ExternalLink, CreditCard, Zap, DollarSign, ArrowRight
 } from "lucide-react";
-import { useUser } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 import { useExperimentStore } from "@/lib/store";
 import { computePodScore, verdictFromScore } from "@/lib/scoring";
 import type { Project, ChannelAttribution } from "@/lib/types";
@@ -45,7 +45,8 @@ function timeAgo(dateStr?: string | null) {
 export const dynamic = "force-dynamic";
 
 export default function DashboardPage() {
-  const { user } = useUser();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
   const { experiments, error, fetchExperiments } = useExperimentStore();
   const [project, setProject] = useState<Project | null>(null);
   const [loadingDemo, setLoadingDemo] = useState(false);
@@ -166,9 +167,8 @@ export default function DashboardPage() {
   })();
 
   const displayName =
-    user?.firstName ||
-    user?.fullName?.split(" ")[0] ||
-    user?.primaryEmailAddress?.emailAddress?.split("@")[0] ||
+    user?.name?.split(" ")[0] ||
+    user?.email?.split("@")[0] ||
     "there";
 
   // Preset fallbacks for top channels if none recorded yet

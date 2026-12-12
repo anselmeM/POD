@@ -1,44 +1,61 @@
 import "@testing-library/jest-dom/vitest";
-import React from "react";
 import { vi } from "vitest";
 
-vi.mock("@clerk/nextjs", () => ({
-  ClerkProvider: ({ children }: { children: React.ReactNode }) => children,
-  useUser: () => ({
-    user: {
-      id: "usr-demo",
-      firstName: "Alex",
-      lastName: "Morgan",
-      fullName: "Alex Morgan",
-      primaryEmailAddress: { emailAddress: "alex@example.com" },
-      imageUrl: null,
+// Better Auth client mock (replaced the Clerk mocks in the auth migration).
+// Shape mirrors what components consume: useSession() → { data: { user }, isPending }.
+vi.mock("better-auth/react", () => ({
+  createAuthClient: () => ({
+    useSession: () => ({
+      data: {
+        user: {
+          id: "usr-demo",
+          name: "Alex Morgan",
+          email: "alex@example.com",
+          image: null,
+          emailVerified: true,
+        },
+        session: {
+          id: "sess-demo",
+          userId: "usr-demo",
+          token: "test-token",
+          expiresAt: new Date(Date.now() + 60_000),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      },
+      isPending: false,
+      error: null,
+    }),
+    signIn: {
+      email: vi.fn().mockResolvedValue({ data: {}, error: null }),
     },
-    isLoaded: true,
-    isSignedIn: true,
+    signUp: {
+      email: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    },
+    signOut: vi.fn().mockResolvedValue({ data: {}, error: null }),
   }),
-  useClerk: () => ({
-    signOut: vi.fn(),
-  }),
-  SignIn: () => React.createElement("div", { "data-testid": "clerk-sign-in" }, "Sign In"),
-  SignUp: () => React.createElement("div", { "data-testid": "clerk-sign-up" }, "Sign Up"),
-  UserButton: () => React.createElement("button", { "data-testid": "clerk-user-button" }, "User"),
-  SignedIn: ({ children }: { children: React.ReactNode }) => children,
-  SignedOut: ({ children }: { children: React.ReactNode }) => null,
-  SignInButton: ({ children }: { children: React.ReactNode }) => children || React.createElement("button", null, "Sign In"),
-  SignUpButton: ({ children }: { children: React.ReactNode }) => children || React.createElement("button", null, "Sign Up"),
-  Show: ({ when, children }: { when?: string; children: React.ReactNode }) =>
-    when === "signed-in" ? children : null,
 }));
 
-vi.mock("@clerk/nextjs/server", () => ({
-  auth: vi.fn().mockResolvedValue({ userId: "usr-demo" }),
-  currentUser: vi.fn().mockResolvedValue({
-    id: "usr-demo",
-    firstName: "Alex",
-    lastName: "Morgan",
-    emailAddresses: [{ emailAddress: "alex@example.com" }],
-  }),
-  clerkMiddleware: vi.fn(() => vi.fn()),
-  createRouteMatcher: vi.fn(() => vi.fn()),
+// Proxy cookie check: pretend a session cookie is always present in tests.
+vi.mock("better-auth/cookies", () => ({
+  getSessionCookie: () => "test-session-cookie",
+  getCookieCache: () => null,
 }));
 
+// Server instance mock for any module graph that pulls in lib/auth-server.
+vi.mock("better-auth", () => ({
+  betterAuth: vi.fn(() => ({
+    api: {
+      getSession: vi.fn().mockResolvedValue({
+        user: { id: "usr-demo", name: "Alex Morgan", email: "alex@example.com", image: null },
+        session: { id: "sess-demo", userId: "usr-demo", token: "test-token", expiresAt: new Date(Date.now() + 60_000), createdAt: new Date(), updatedAt: new Date() },
+      }),
+    },
+    handler: vi.fn(),
+  })),
+}));
+
+vi.mock("better-auth/next-js", () => ({
+  toNextJsHandler: () => ({ GET: vi.fn(), POST: vi.fn() }),
+  nextCookies: () => ({}),
+}));

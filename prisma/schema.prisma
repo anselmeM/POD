@@ -14,7 +14,12 @@ model User {
   id            String    @id @default(cuid())
   name          String?
   email         String    @unique
+  // Legacy Clerk-era column (unused since Better Auth migration).
   emailVerified DateTime?
+  // Better Auth maps its boolean `emailVerified` core field to this column
+  // (see user.fields.emailVerified in lib/auth-server.ts) — avoids recreating
+  // the User table on SQLite just to change the legacy column's type.
+  emailVerifiedStatus Boolean @default(false)
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -24,6 +29,58 @@ model User {
   notifications Notification[]
   activityLogs ActivityLog[]
   aiConversations AIConversation[]
+  sessions      AuthSession[]
+  accounts      AuthAccount[]
+}
+
+// Better Auth core tables (see lib/auth-server.ts modelName mappings).
+// Named auth_* to avoid colliding with the legacy NextAuth-era
+// Session/Account/VerificationToken tables left by the init migration.
+model AuthSession {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_session")
+}
+
+model AuthAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("auth_account")
+}
+
+model AuthVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("auth_verification")
 }
 
 // ---------------------------------------------------------------------------

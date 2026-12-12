@@ -154,20 +154,20 @@ Scripted, on the **staging URL with test-mode money**, then repeated in prod wit
 |---|---|---|---|
 | `TURSO_DATABASE_URL` / `DATABASE_URL` | `libsql://pod-staging-…` | `libsql://pod-production-…` | Separate DBs per env — non-negotiable |
 | `TURSO_AUTH_TOKEN` | staging token | prod token | Rotate if ever committed/logged |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | test instance | **live** instance | Redirect URLs set in Clerk dashboard per env |
+| `BETTER_AUTH_SECRET` | staging secret | **production secret** (set via Vercel MCP 2026-12-11) | Clerk replaced by Better Auth (self-hosted, no custom-domain requirement); generate `openssl rand -base64 32`, never commit |
+| `BETTER_AUTH_URL` | staging origin | `https://pod-blue-nine.vercel.app` (set via MCP) | Cookie/redirect origin; session validation server-side in `lib/auth.ts` |
 | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `sk_test_…` | `sk_live_…` | Never mix test keys into prod env |
 | `STRIPE_WEBHOOK_SECRET` | staging endpoint secret | prod endpoint secret | One endpoint per env/domain |
 | `STRIPE_PRICE_ID_*` | test prices | live prices | Set explicitly for paid launch (Phase 3) |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | set, low cap | set, capped + alert | Fallback exists but must be a choice, not an accident |
 | `NEXT_PUBLIC_APP_URL` | staging URL | prod domain | Drives Stripe return URLs + links |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_URL` / `SIGN_UP_URL` / `AFTER_*` | `/sign-in` etc. | same | Per `.env.example` |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` / `SIGN_IN_FALLBACK_REDIRECT_URL` | `/onboarding` / `/dashboard` | same | **Clerk v7 uses fallback vars over legacy `AFTER_*`** — omission lands new users on `/` (walkthrough W2). Set explicitly per env; also set `forceRedirectUrl` in code |
+| `INTERNAL_MODE` + `NEXT_PUBLIC_INTERNAL_MODE` | unset (external SaaS) | unset (external) / `1` (internal deployment) | Internal switch — see `FIRSTMILEDEV_INTERNAL_PLAN.md` |
 | `ALLOW_LOCAL_DB` | unset | **unset** | Prod local-SQLite boot must keep throwing |
 
 ## P1 — Fast Follows (first 2 weeks post-launch, not blockers)
 
 - Canonicalize experiment statuses everywhere (`running` only); remove `active/testing` legacy strings + dead dashboard types
-- Migrate deprecated `middleware.ts` → Next 16 `proxy.ts` convention (build warning observed 2026-12-09; verify Clerk `clerkMiddleware` compatibility/runtime first — do not blind-codemod auth)
+- ~~Migrate deprecated `middleware.ts` → Next 16 `proxy.ts`~~ ✅ Done during Better Auth migration (proxy.ts with cookie check + server-side session validation)
 - SSRF residual: DNS-rebinding on webhook fetches (validator blocks literal private IPs/hostnames; resolution-aware fetching is the complete fix)
 - Preorder semantics: `IntentModal` fires `preorder_placed` tracking (intent-98 lead) *before* Stripe redirect, so checkouts abandoned on Stripe still count as preorders in-dashboard until webhook reconciliation — move definitive capture to the `preorder_success` return and treat the pre-redirect event as `checkout_initiate`-grade signal
 - Remove duplicate font loading (layout `<link>` vs CSS `@import`); lazy-load Recharts/`jspdf`; code-split the 600–730-line dashboard pages (`leads`, `ai-analyst`, `page`, `billing`)

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useUser, useClerk } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,8 +44,8 @@ function ConfirmDialog({
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user } = useUser();
-  const { openUserProfile } = useClerk();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
 
   const [workspace, setWorkspace] = useState<any>(null);
   const [workspaceName, setWorkspaceName] = useState("");
@@ -112,8 +112,8 @@ export default function SettingsPage() {
     }
   };
 
-  const fullName = user?.fullName || `${user?.firstName || ""} ${user?.lastName || ""}`.trim() || "User";
-  const primaryEmail = user?.primaryEmailAddress?.emailAddress || "user@example.com";
+  const fullName = user?.name || "User";
+  const primaryEmail = user?.email || "user@example.com";
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -226,12 +226,12 @@ export default function SettingsPage() {
             <User className="w-5 h-5 text-blue" />
             <CardTitle>Account</CardTitle>
           </div>
-          <CardDescription>Your personal credentials authenticated via Clerk.</CardDescription>
+          <CardDescription>Your personal credentials authenticated via Better Auth.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4 p-3 rounded-xl bg-surface-elevated border border-border">
-            {user?.imageUrl ? (
-              <img src={user.imageUrl} alt={fullName} className="w-12 h-12 rounded-full border border-border" />
+            {user?.image ? (
+              <img src={user.image} alt={fullName} className="w-12 h-12 rounded-full border border-border" />
             ) : (
               <div className="w-12 h-12 rounded-full bg-blue/20 text-blue font-bold flex items-center justify-center text-lg">
                 {fullName.charAt(0).toUpperCase()}
@@ -246,8 +246,12 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
-          <Button variant="secondary" size="sm" onClick={() => openUserProfile?.()}>
-            Manage Profile & Security in Clerk
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => authClient.signOut({ fetchOptions: { onSuccess: () => router.push("/") } })}
+          >
+            Sign Out
           </Button>
         </CardContent>
       </Card>

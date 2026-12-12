@@ -1,6 +1,12 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import SignUpPage from "@/app/sign-up/[[...sign-up]]/page";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/sign-up",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 function setEnv(key: string, value: string | undefined) {
   const env = process.env as Record<string, string | undefined>;
@@ -17,11 +23,11 @@ describe("Sign-up page internal-mode guard (Phase 0)", () => {
     setEnv("NEXT_PUBLIC_INTERNAL_MODE", originalPublic);
   });
 
-  it("renders the Clerk sign-up form in external mode", () => {
+  it("renders the sign-up form in external mode", () => {
     setEnv("INTERNAL_MODE", undefined);
     setEnv("NEXT_PUBLIC_INTERNAL_MODE", undefined);
     render(<SignUpPage />);
-    expect(screen.getByTestId("clerk-sign-up")).toBeTruthy();
+    expect(screen.getByLabelText(/Email address/i)).toBeTruthy();
     expect(screen.queryByText(/Internal tool/i)).toBeNull();
   });
 
@@ -32,6 +38,6 @@ describe("Sign-up page internal-mode guard (Phase 0)", () => {
     expect(screen.getByText(/Internal tool/i)).toBeTruthy();
     expect(screen.getByText(/public sign-up is disabled/i)).toBeTruthy();
     expect(screen.getByText(/Team Sign In/i)).toBeTruthy();
-    expect(screen.queryByTestId("clerk-sign-up")).toBeNull();
+    expect(screen.queryByLabelText(/Email address/i)).toBeNull();
   });
 });

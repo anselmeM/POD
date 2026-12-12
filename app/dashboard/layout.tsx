@@ -57,7 +57,7 @@ import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ShortcutHelp } from "@/components/ui/shortcut-help";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
-import { useUser, useClerk } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 
 /**
  * 3 Core Primary Validation Pillars displayed directly in the desktop header.
@@ -141,10 +141,10 @@ function getNotificationIcon(type?: string) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useUser();
-  const { signOut } = useClerk();
-  const userName = user?.fullName || user?.firstName || user?.primaryEmailAddress?.emailAddress?.split("@")[0] || "Founder";
-  const userEmail = user?.primaryEmailAddress?.emailAddress || "";
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const userName = user?.name || user?.email?.split("@")[0] || "Founder";
+  const userEmail = user?.email || "";
   const userInitial = (userName[0] || "F").toUpperCase();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -521,7 +521,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
                       <div className="border-t border-border mt-1 pt-1">
                         <button
-                          onClick={() => signOut({ redirectUrl: "/" })}
+                          onClick={() => authClient.signOut({ fetchOptions: { onSuccess: () => router.push("/") } })}
                           className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red hover:bg-red/10 transition-colors text-left cursor-pointer"
                         >
                           <LogOut className="w-4 h-4" /> Log out

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, ArrowRight, LayoutDashboard } from "lucide-react";
-import { Show, UserButton } from "@clerk/nextjs";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import { BRAND, NAV_ITEMS } from "@/lib/constants";
@@ -12,6 +12,9 @@ import { isInternalMode } from "@/lib/internal-mode";
 
 export function MarketingNav() {
   const internalMode = isInternalMode();
+  const { data: session } = authClient.useSession();
+  const navUser = session?.user;
+  const navInitial = (navUser?.name || navUser?.email || "U").charAt(0).toUpperCase();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -62,30 +65,39 @@ export function MarketingNav() {
 
         {/* Desktop actions */}
         <div className="hidden md:flex items-center gap-2 lg:gap-3 shrink-0">
-          <Show when="signed-out">
-            <Link href="/sign-in">
-              <Button variant="ghost" size="sm">
-                Sign In
-              </Button>
-            </Link>
-            <MagneticButton strength={0.2}>
-              <Link href={internalMode ? "/sign-in" : "/sign-up"}>
-                <Button size="sm" className="group">
-                  {internalMode ? "Team Sign In" : "Start Validation"}
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          {navUser ? (
+            <>
+              <Link href="/dashboard">
+                <Button size="sm" variant="ghost" className="gap-2">
+                  <LayoutDashboard className="w-4 h-4" />
+                  Dashboard
                 </Button>
               </Link>
-            </MagneticButton>
-          </Show>
-          <Show when="signed-in">
-            <Link href="/dashboard">
-              <Button size="sm" variant="ghost" className="gap-2">
-                <LayoutDashboard className="w-4 h-4" />
-                Dashboard
-              </Button>
-            </Link>
-            <UserButton />
-          </Show>
+              <Link
+                href="/dashboard/settings"
+                aria-label="Account settings"
+                className="w-8 h-8 rounded-full bg-blue/20 text-blue flex items-center justify-center text-sm font-bold border border-border"
+              >
+                {navInitial}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href="/sign-in">
+                <Button variant="ghost" size="sm">
+                  Sign In
+                </Button>
+              </Link>
+              <MagneticButton strength={0.2}>
+                <Link href={internalMode ? "/sign-in" : "/sign-up"}>
+                  <Button size="sm" className="group">
+                    {internalMode ? "Team Sign In" : "Start Validation"}
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </Button>
+                </Link>
+              </MagneticButton>
+            </>
+          )}
         </div>
 
         {/* Mobile toggle */}
@@ -126,31 +138,36 @@ export function MarketingNav() {
                 </motion.div>
               ))}
               <div className="pt-4 border-t border-white/[0.06] flex flex-col gap-2">
-                <Show when="signed-out">
-                  <Link href="/sign-in" onClick={() => setOpen(false)}>
-                    <Button variant="ghost" className="w-full">
-                      Sign In
-                    </Button>
-                  </Link>
-                  <Link href={internalMode ? "/sign-in" : "/sign-up"} onClick={() => setOpen(false)}>
-                    <Button className="w-full">
-                      {internalMode ? "Team Sign In" : "Start Validation"}
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </Link>
-                </Show>
-                <Show when="signed-in">
-                  <Link href="/dashboard" onClick={() => setOpen(false)}>
-                    <Button className="w-full gap-2">
-                      <LayoutDashboard className="w-4 h-4" />
-                      Open Dashboard
-                    </Button>
-                  </Link>
-                  <div className="flex items-center gap-2 pt-2 px-2">
-                    <UserButton />
-                    <span className="text-sm text-text-secondary">My Account</span>
-                  </div>
-                </Show>
+                {navUser ? (
+                  <>
+                    <Link href="/dashboard" onClick={() => setOpen(false)}>
+                      <Button className="w-full gap-2">
+                        <LayoutDashboard className="w-4 h-4" />
+                        Open Dashboard
+                      </Button>
+                    </Link>
+                    <div className="flex items-center gap-2 pt-2 px-2">
+                      <span className="w-8 h-8 rounded-full bg-blue/20 text-blue flex items-center justify-center text-sm font-bold border border-border">
+                        {navInitial}
+                      </span>
+                      <span className="text-sm text-text-secondary">My Account</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/sign-in" onClick={() => setOpen(false)}>
+                      <Button variant="ghost" className="w-full">
+                        Sign In
+                      </Button>
+                    </Link>
+                    <Link href={internalMode ? "/sign-in" : "/sign-up"} onClick={() => setOpen(false)}>
+                      <Button className="w-full">
+                        {internalMode ? "Team Sign In" : "Start Validation"}
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </motion.div>

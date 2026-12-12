@@ -467,7 +467,7 @@ export default function PortfolioPage() {
         {[
           { label: "Paid revenue", value: `$${toDollars(counts.paidRevenue)}` },
           { label: "Pipeline value", value: `$${toDollars(counts.pipelineValue)}` },
-          { label: "Ad spend", value: `$${toDollars(counts.adSpend)}` },
+          { label: "Ad spend (media)", value: `$${toDollars(counts.adSpend)}` },
           {
             label: "Blended cost / lead",
             value:
@@ -697,14 +697,16 @@ export default function PortfolioPage() {
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-text-secondary">Service fee (USD)</label>
                 <input type="number" min="0" className={inputClass} value={editor.amount} onChange={(e) => setEditor({ ...editor, amount: e.target.value })} placeholder="2000" />
+                <p className="text-[11px] text-text-tertiary">What the client pays FirstMileDev — your revenue.</p>
               </div>
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-text-secondary">Ad spend (USD)</label>
+                <label className="block text-xs font-semibold text-text-secondary">Ad spend — media (USD)</label>
                 <input type="number" min="0" className={inputClass} value={editor.adSpend} onChange={(e) => setEditor({ ...editor, adSpend: e.target.value })} placeholder="0" />
                 <p className="text-[11px] text-text-tertiary">
+                  Traffic cost, separate from your fee
                   {editorCostPerLeadCents === null
-                    ? "Cost per lead appears once there is spend and at least one lead."
-                    : `≈ $${(editorCostPerLeadCents / 100).toFixed(2)} per lead (${editor.leads} lead${editor.leads === 1 ? "" : "s"})`}
+                    ? " — CPL appears once there is spend and a lead."
+                    : ` · ≈ $${(editorCostPerLeadCents / 100).toFixed(2)} per lead (${editor.leads} lead${editor.leads === 1 ? "" : "s"})`}
                 </p>
               </div>
               <div className="space-y-1.5">

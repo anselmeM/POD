@@ -110,10 +110,12 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
         {totals.adSpend > 0 && (
           <section className="rounded-2xl border border-border bg-surface p-5">
             <h2 className="text-sm font-bold text-text-primary">Traffic investment</h2>
-            <p className="text-xs text-text-tertiary">Ad spend and acquisition efficiency for this validation sprint.</p>
+            <p className="text-xs text-text-tertiary">
+              Media budget used to drive traffic — separate from FirstMileDev&apos;s service fee.
+            </p>
             <div className="grid grid-cols-3 gap-3 mt-4">
               {[
-                { label: "Ad spend", value: `$${totals.adSpend.toLocaleString()}` },
+                { label: "Ad spend (media)", value: `$${totals.adSpend.toLocaleString()}` },
                 {
                   label: "Cost per lead",
                   value: totals.costPerLead === null ? "—" : `$${totals.costPerLead.toFixed(2)}`,

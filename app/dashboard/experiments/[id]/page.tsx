@@ -52,6 +52,31 @@ export default function ExperimentDetailPage() {
   const [activeTab, setActiveTab] = useState<"performance" | "variants" | "traffic">("performance");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [publishingPage, setPublishingPage] = useState(false);
+  const [reportLinkBusy, setReportLinkBusy] = useState(false);
+  const [reportLinkCopied, setReportLinkCopied] = useState(false);
+  const [reportLinkError, setReportLinkError] = useState<string | null>(null);
+
+  const handleCopyReportLink = async () => {
+    const projectId = (experiment as any)?.projectId || (experiment as any)?.project?.id;
+    if (!projectId) return;
+    setReportLinkBusy(true);
+    setReportLinkError(null);
+    try {
+      const res = await fetch(`/api/internal/report-link?projectId=${encodeURIComponent(projectId)}`);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.url) {
+        setReportLinkError(json.error || "Client report links are not configured.");
+        return;
+      }
+      await navigator.clipboard.writeText(json.url);
+      setReportLinkCopied(true);
+      setTimeout(() => setReportLinkCopied(false), 2000);
+    } catch {
+      setReportLinkError("Could not create the report link. Try again.");
+    } finally {
+      setReportLinkBusy(false);
+    }
+  };
 
   const handlePublishPrimaryPage = async (pageId: string) => {
     setPublishingPage(true);
@@ -205,7 +230,18 @@ export default function ExperimentDetailPage() {
           <h1 className="text-2xl font-bold">{experiment.name}</h1>
           <StatusBadge status={experiment.status} />
         </div>
+        <div className="flex flex-col items-end gap-1">
         <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            onClick={handleCopyReportLink}
+            disabled={reportLinkBusy}
+            className="gap-2 text-xs cursor-pointer"
+            title="Copy a client-safe report link (aggregates only, no lead PII)"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>{reportLinkCopied ? "Link copied!" : reportLinkBusy ? "Creating…" : "Client Report Link"}</span>
+          </Button>
           {primarySlug && primaryLandingPage?.status !== "live" && (
             <Button
               onClick={() => primaryLandingPage?.id && handlePublishPrimaryPage(primaryLandingPage.id)}
@@ -232,6 +268,10 @@ export default function ExperimentDetailPage() {
               </Button>
             </Link>
           )}
+        </div>
+        {reportLinkError && (
+          <p className="text-[11px] text-amber-500 max-w-[280px] text-right">{reportLinkError}</p>
+        )}
         </div>
       </div>
 

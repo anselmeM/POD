@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { hasRole, type WorkspaceRole } from "@/lib/rbac";
+import { FOLLOW_UP_OUTCOMES } from "@/lib/engagement";
 
 const STAGES = ["intake", "proposal", "paid", "sprint", "report_due", "delivered", "archived"] as const;
 
@@ -76,6 +77,17 @@ export async function PATCH(
   if (body.clientEmail !== undefined) data.clientEmail = String(body.clientEmail).trim().toLowerCase();
   if (body.contractRef !== undefined) data.contractRef = String(body.contractRef).trim();
 
+  if (body.followUpOutcome !== undefined) {
+    const outcome = String(body.followUpOutcome).trim();
+    if (!FOLLOW_UP_OUTCOMES.includes(outcome as (typeof FOLLOW_UP_OUTCOMES)[number])) {
+      return NextResponse.json(
+        { error: `followUpOutcome must be one of: ${FOLLOW_UP_OUTCOMES.map((o) => o || "(empty)").join(", ")}` },
+        { status: 400 }
+      );
+    }
+    data.followUpOutcome = outcome;
+  }
+
   const amount = parseCents(body.amountCents);
   if (body.amountCents !== undefined) {
     if (amount === undefined) return NextResponse.json({ error: "amountCents must be a non-negative integer" }, { status: 400 });
@@ -87,7 +99,7 @@ export async function PATCH(
     data.adSpendCents = adSpend;
   }
 
-  for (const key of ["paidAt", "sprintStart", "sprintEnd", "retentionDeleteAfter"] as const) {
+  for (const key of ["paidAt", "sprintStart", "sprintEnd", "retentionDeleteAfter", "reportSentAt"] as const) {
     if (body[key] !== undefined) {
       const parsed = parseDate(body[key]);
       if (parsed === undefined) {

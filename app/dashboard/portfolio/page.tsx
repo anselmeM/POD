@@ -3,10 +3,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Search, ArrowUpRight, RefreshCw, AlertCircle, Layers, Trash2, Pencil } from "lucide-react";
+import { Search, ArrowUpRight, RefreshCw, AlertCircle, Layers, Trash2, Pencil, Check } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+interface DeliverableStatus {
+  intake: boolean;
+  pageLive: boolean;
+  evidence: boolean;
+  reportSent: boolean;
+  followUpDecided: boolean;
+  completed: number;
+  total: number;
+}
 
 interface PortfolioRow {
   projectId: string;
@@ -23,6 +33,9 @@ interface PortfolioRow {
   sprintEnd: string | null;
   adSpendCents: number;
   retentionDeleteAfter: string | null;
+  reportSentAt: string | null;
+  followUpOutcome: string;
+  deliverables: DeliverableStatus;
   experiments: number;
   traffic: number;
   conversions: number;
@@ -125,7 +138,24 @@ interface EditorState {
   sprintEnd: string;
   adSpend: string;
   retention: string;
+  reportSent: boolean;
+  reportSentDate: string;
+  followUpOutcome: string;
+  deliverables: DeliverableStatus;
 }
+
+const followUpLabels: Record<string, string> = {
+  "": "Not decided",
+  mvp: "MVP proposal",
+  iterate: "Iterate",
+  kill: "Kill",
+};
+
+const followUpBadgeVariant: Record<string, "green" | "amber" | "red" | "default"> = {
+  mvp: "green",
+  iterate: "amber",
+  kill: "red",
+};
 
 export default function PortfolioPage() {
   const [rows, setRows] = useState<PortfolioRow[]>([]);
@@ -206,6 +236,10 @@ export default function PortfolioPage() {
       sprintEnd: dateInputValue(row.sprintEnd),
       adSpend: row.adSpendCents ? String(row.adSpendCents / 100) : "",
       retention: dateInputValue(row.retentionDeleteAfter),
+      reportSent: Boolean(row.reportSentAt),
+      reportSentDate: dateInputValue(row.reportSentAt) || new Date().toISOString().slice(0, 10),
+      followUpOutcome: row.followUpOutcome || "",
+      deliverables: row.deliverables,
     });
   };
 
@@ -229,6 +263,8 @@ export default function PortfolioPage() {
           sprintEnd: editor.sprintEnd || null,
           adSpendCents: toCents(editor.adSpend),
           retentionDeleteAfter: editor.retention || null,
+          reportSentAt: editor.reportSent ? editor.reportSentDate || new Date().toISOString() : null,
+          followUpOutcome: editor.followUpOutcome,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -267,6 +303,32 @@ export default function PortfolioPage() {
 
   const inputClass =
     "w-full px-3 py-2 rounded-lg bg-surface-elevated border border-border text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-blue";
+
+  const editorChecklist = editor
+    ? [
+        {
+          key: "intake",
+          label: "Client & concept identified",
+          done: editor.clientName.trim().length > 0,
+          derived: true,
+        },
+        {
+          key: "page",
+          label: "Landing page live and collecting signals",
+          done: editor.deliverables.pageLive,
+          derived: true,
+        },
+        {
+          key: "evidence",
+          label: "Evidence: ≥1 lead or ≥100 visitors",
+          done: editor.deliverables.evidence,
+          derived: true,
+        },
+        { key: "report", label: "Client report link sent", done: editor.reportSent, derived: false },
+        { key: "followup", label: "Follow-up decided", done: editor.followUpOutcome !== "", derived: false },
+      ]
+    : [];
+  const editorChecklistDone = editorChecklist.filter((item) => item.done).length;
 
   return (
     <div className="space-y-6">
@@ -361,6 +423,7 @@ export default function PortfolioPage() {
                 <th className="px-3 py-3 font-medium text-right">Tests</th>
                 <th className="px-3 py-3 font-medium text-right">Visitors</th>
                 <th className="px-3 py-3 font-medium text-right">Leads</th>
+                <th className="px-3 py-3 font-medium text-right" title="Engagement deliverables completed">Done</th>
                 <th className="px-3 py-3 font-medium text-right">Score</th>
                 <th className="px-3 py-3 font-medium">Verdict</th>
                 <th className="px-4 py-3 font-medium text-right">Activity</th>
@@ -407,11 +470,38 @@ export default function PortfolioPage() {
                   <td className="px-3 py-3 text-right font-mono text-text-secondary">{row.experiments}</td>
                   <td className="px-3 py-3 text-right font-mono text-text-secondary">{row.traffic.toLocaleString()}</td>
                   <td className="px-3 py-3 text-right font-mono text-text-secondary">{row.leads.toLocaleString()}</td>
+                  <td className="px-3 py-3 text-right font-mono">
+                    <span
+                      className={
+                        row.deliverables.completed === row.deliverables.total
+                          ? "text-emerald-500"
+                          : "text-text-tertiary"
+                      }
+                      title={
+                        row.deliverables.completed === row.deliverables.total
+                          ? "All deliverables complete"
+                          : "Open the engagement editor to see the checklist"
+                      }
+                    >
+                      {row.deliverables.completed}/{row.deliverables.total}
+                    </span>
+                  </td>
                   <td className="px-3 py-3 text-right font-mono text-text-primary font-semibold">{row.score}</td>
                   <td className="px-3 py-3">
-                    <Badge variant={verdictBadgeVariant(row.verdictStatus)} className="text-[10px]">
-                      {row.verdict}
-                    </Badge>
+                    <div className="flex flex-col items-start gap-1">
+                      <Badge variant={verdictBadgeVariant(row.verdictStatus)} className="text-[10px]">
+                        {row.verdict}
+                      </Badge>
+                      {row.followUpOutcome && (
+                        <Badge
+                          variant={followUpBadgeVariant[row.followUpOutcome] || "default"}
+                          className="text-[10px]"
+                          title="Follow-up decided"
+                        >
+                          {followUpLabels[row.followUpOutcome] || row.followUpOutcome}
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-right text-xs text-text-tertiary">
                     <div className="flex items-center justify-end gap-2">
@@ -438,7 +528,7 @@ export default function PortfolioPage() {
               ))}
               {!loading && visible.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-12 text-center">
+                  <td colSpan={11} className="px-4 py-12 text-center">
                     <Layers className="w-7 h-7 text-text-tertiary mx-auto mb-2" />
                     <p className="text-sm text-text-secondary">
                       {rows.length === 0
@@ -514,6 +604,73 @@ export default function PortfolioPage() {
                   <input type="date" className={inputClass} value={editor.paidDate} onChange={(e) => setEditor({ ...editor, paidDate: e.target.value })} />
                 )}
               </div>
+            </div>
+
+            <div className="space-y-2 border-t border-border pt-4">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-text-primary">Deliverables</h4>
+                <span
+                  className={`text-xs font-mono ${
+                    editorChecklistDone === editorChecklist.length ? "text-emerald-500" : "text-text-tertiary"
+                  }`}
+                >
+                  {editorChecklistDone}/{editorChecklist.length}
+                </span>
+              </div>
+              {editorChecklist.map((item) => (
+                <div key={item.key} className="flex items-start gap-2.5">
+                  <span
+                    className={`mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border ${
+                      item.done
+                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-500"
+                        : "border-border text-transparent"
+                    }`}
+                  >
+                    <Check className="h-3 w-3" />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm ${item.done ? "text-text-secondary" : "text-text-primary"}`}>
+                      {item.label}
+                      {item.derived && (
+                        <span className="ml-2 text-[10px] uppercase tracking-wider text-text-tertiary">auto</span>
+                      )}
+                    </p>
+                    {item.key === "report" && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <label className="flex items-center gap-2 text-xs text-text-tertiary">
+                          <input
+                            type="checkbox"
+                            checked={editor.reportSent}
+                            onChange={(e) => setEditor({ ...editor, reportSent: e.target.checked })}
+                          />
+                          Sent
+                        </label>
+                        {editor.reportSent && (
+                          <input
+                            type="date"
+                            className={`${inputClass} !w-auto`}
+                            value={editor.reportSentDate}
+                            onChange={(e) => setEditor({ ...editor, reportSentDate: e.target.value })}
+                          />
+                        )}
+                      </div>
+                    )}
+                    {item.key === "followup" && (
+                      <select
+                        className={`${inputClass} mt-1.5`}
+                        value={editor.followUpOutcome}
+                        onChange={(e) => setEditor({ ...editor, followUpOutcome: e.target.value })}
+                      >
+                        {Object.entries(followUpLabels).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
 
             {saveError && (

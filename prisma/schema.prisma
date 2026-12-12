@@ -201,6 +201,10 @@ model Project {
   adSpendCents   Int       @default(0)
   /** When the client's data should be purged (retention policy) */
   retentionDeleteAfter DateTime?
+  /** Deliverables checklist: when the client report link was sent */
+  reportSentAt   DateTime?
+  /** Follow-up decision after the verdict: "" | "mvp" | "iterate" | "kill" */
+  followUpOutcome String   @default("")
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

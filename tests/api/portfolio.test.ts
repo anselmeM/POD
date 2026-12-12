@@ -20,6 +20,19 @@ function project(overrides: Record<string, unknown> = {}) {
     name: "Acme — Copilot",
     description: "Client: Acme Robotics\nContact: Jane <jane@acme.example>",
     status: "idea",
+    stage: "sprint",
+    clientName: "Acme Robotics",
+    clientEmail: "jane@acme.example",
+    contractRef: "PO-1",
+    amountCents: 200000,
+    paidAt: new Date("2026-12-01T10:00:00Z"),
+    sprintStart: new Date("2026-12-02T10:00:00Z"),
+    sprintEnd: null,
+    adSpendCents: 25000,
+    retentionDeleteAfter: null,
+    reportSentAt: null,
+    followUpOutcome: "",
+    landingPages: [{ status: "live" }],
     updatedAt: new Date("2026-12-10T10:00:00Z"),
     experiments: [
       {
@@ -80,6 +93,27 @@ describe("GET /api/portfolio — stage-gate rows", () => {
     expect(row.latestExperimentId).toBe("exp-1");
     expect(row.lastActivity).toBe("2026-12-11T10:00:00.000Z");
     expect(["Strong Demand", "Promising", "Needs Iteration", "Weak Demand", "Insufficient Data"]).toContain(row.verdict);
+    expect(row.stage).toBe("sprint");
+    expect(row.clientName).toBe("Acme Robotics");
+    expect(row.deliverables).toMatchObject({
+      intake: true,
+      pageLive: true,
+      evidence: true,
+      reportSent: false,
+      followUpDecided: false,
+      completed: 3,
+      total: 5,
+    });
+  });
+
+  it("counts report sent + follow-up as the two manual checklist items", async () => {
+    (prisma.project.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      project({ reportSentAt: new Date("2026-12-12T09:00:00Z"), followUpOutcome: "mvp" }),
+    ]);
+    const res = await portfolioGet(req());
+    const json = await res.json();
+    expect(json.data[0].deliverables.completed).toBe(5);
+    expect(json.data[0].followUpOutcome).toBe("mvp");
   });
 
   it("marks projects with no data as insufficient_data", async () => {

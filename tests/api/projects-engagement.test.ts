@@ -69,6 +69,8 @@ describe("PATCH /api/projects/[id] — engagement fields", () => {
         sprintEnd: null,
         adSpendCents: 25000,
         retentionDeleteAfter: "2027-03-12",
+        reportSentAt: "2026-12-12",
+        followUpOutcome: "mvp",
       }),
       params("proj-1")
     );
@@ -82,10 +84,13 @@ describe("PATCH /api/projects/[id] — engagement fields", () => {
     expect(data.sprintStart).toBeInstanceOf(Date);
     expect(data.sprintEnd).toBeNull();
     expect(data.retentionDeleteAfter).toBeInstanceOf(Date);
+    expect(data.reportSentAt).toBeInstanceOf(Date);
+    expect(data.followUpOutcome).toBe("mvp");
   });
 
-  it("rejects negative fees and invalid dates", async () => {
+  it("rejects negative fees, invalid dates and unknown follow-up outcomes", async () => {
     expect((await patchProject(req({ amountCents: -5 }), params("proj-1"))).status).toBe(400);
     expect((await patchProject(req({ paidAt: "not-a-date" }), params("proj-1"))).status).toBe(400);
+    expect((await patchProject(req({ followUpOutcome: "won" }), params("proj-1"))).status).toBe(400);
   });
 });

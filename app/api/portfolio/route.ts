@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { computePodScore, verdictFromScore } from "@/lib/scoring";
+import { computeDeliverables, type DeliverableStatus } from "@/lib/engagement";
 
 interface PortfolioRow {
   projectId: string;
@@ -26,6 +27,9 @@ interface PortfolioRow {
   sprintEnd: string | null;
   adSpendCents: number;
   retentionDeleteAfter: string | null;
+  reportSentAt: string | null;
+  followUpOutcome: string;
+  deliverables: DeliverableStatus;
   experiments: number;
   traffic: number;
   conversions: number;
@@ -64,7 +68,10 @@ export async function GET(request: NextRequest) {
         sprintEnd: true,
         adSpendCents: true,
         retentionDeleteAfter: true,
+        reportSentAt: true,
+        followUpOutcome: true,
         updatedAt: true,
+        landingPages: { select: { status: true } },
         experiments: {
           select: {
             id: true,
@@ -126,6 +133,16 @@ export async function GET(request: NextRequest) {
         sprintEnd: p.sprintEnd ? p.sprintEnd.toISOString() : null,
         adSpendCents: p.adSpendCents,
         retentionDeleteAfter: p.retentionDeleteAfter ? p.retentionDeleteAfter.toISOString() : null,
+        reportSentAt: p.reportSentAt ? p.reportSentAt.toISOString() : null,
+        followUpOutcome: p.followUpOutcome,
+        deliverables: computeDeliverables({
+          clientName: p.clientName,
+          livePages: p.landingPages.filter((page) => page.status === "live").length,
+          traffic: totals.traffic,
+          leads: totals.leads,
+          reportSentAt: p.reportSentAt,
+          followUpOutcome: p.followUpOutcome,
+        }),
         experiments: p.experiments.length,
         traffic: totals.traffic,
         conversions: totals.conversions,

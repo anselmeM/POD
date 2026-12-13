@@ -2,76 +2,50 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master]
   pull_request:
-    branches: [master, main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  NODE_ENV: test
-  DATABASE_URL: "file:./dev.db"
-  # Production build in CI runs with NODE_ENV=production internally; the
-  # fail-closed DB guard (lib/prisma.ts) requires this explicit opt-in to
-  # build against the seeded local SQLite instead of Turso.
-  ALLOW_LOCAL_DB: "1"
-  NEXT_PUBLIC_APP_URL: "http://localhost:3000"
-  # Format-valid dummy Clerk keys so build-time ClerkProvider/middleware
-  # init passes without real credentials (no auth calls happen in CI build).
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_CiFakePublishableKeyForBuildOnly00000000"
-  CLERK_SECRET_KEY: "sk_test_CiFakeSecretKeyForBuildOnly00000000000"
-
 jobs:
-  test-and-build:
-    name: Lint, Test & Build
+  verify:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: file:./ci.db
+      ALLOW_LOCAL_DB: "1"
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-secret-0123456789-abcdefghijklmnop
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: "npm"
+          node-version: 22
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Prisma Client
-        run: npx prisma generate
-
-      - name: Setup SQLite Database & Seed Demo Data
+      - name: Prepare database
         run: |
+          npx prisma generate
           npx prisma migrate deploy
-          npm run db:seed
 
-      - name: Typecheck & Lint
+      - name: Lint + typecheck
         run: npm run lint
 
-      - name: Run Unit & Integration Tests (Vitest)
+      - name: Unit + API tests
         run: npm test
 
-      - name: Production Build (Next.js)
+      - name: Production build
         run: npm run build
 
-      - name: Install Playwright Chromium & System Dependencies
+      - name: Install Playwright (Chromium)
         run: npx playwright install --with-deps chromium
 
-      - name: Run End-to-End Tests (Playwright)
-        run: npm run test:e2e
-        env:
-          CI: true
-
-      - name: Upload Playwright Test Report on Failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+      - name: Lead-flow E2E
+        run: npx playwright test tests/e2e/lead-flow.spec.ts

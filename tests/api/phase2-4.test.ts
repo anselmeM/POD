@@ -18,7 +18,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 describe("phase 2-4 API — auth guards", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (prisma.workspaceMember.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+  });
 
   it("GET /api/workspaces 401 when unauthed", async () => {
     (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);

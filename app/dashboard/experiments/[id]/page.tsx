@@ -14,6 +14,30 @@ import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart
 import type { Experiment, AIInsight, FunnelStage } from "@/lib/types";
 import { wilsonCI, significance, formatPValue, sampleSize } from "@/lib/stats";
 
+interface ExperimentLead {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  source: string;
+  isPreorder: boolean;
+  depositAmount: number;
+  intentScore: number;
+  status: string;
+}
+
+interface ExperimentLandingPage {
+  id: string;
+  slug: string;
+  status: string;
+}
+
+interface ExperimentDetail extends Experiment {
+  project?: { id: string; name: string };
+  leads?: ExperimentLead[];
+  landingPages?: ExperimentLandingPage[];
+}
+
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { variant: "green" | "blue" | "amber" | "default"; label: string }> = {
     running: { variant: "blue", label: "RUNNING" }, completed: { variant: "green", label: "COMPLETED" },
@@ -44,7 +68,7 @@ export default function ExperimentDetailPage() {
   const params = useParams();
   const id = params.id as string;
 
-  const [experiment, setExperiment] = useState<Experiment | null>(null);
+  const [experiment, setExperiment] = useState<ExperimentDetail | null>(null);
   const [insights, setInsights] = useState<AIInsight[]>([]);
   const [funnel, setFunnel] = useState<FunnelStage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +82,7 @@ export default function ExperimentDetailPage() {
   const [reportLinkError, setReportLinkError] = useState<string | null>(null);
 
   const handleCopyReportLink = async () => {
-    const projectId = (experiment as any)?.projectId || (experiment as any)?.project?.id;
+    const projectId = experiment?.projectId || experiment?.project?.id;
     if (!projectId) return;
     setReportLinkBusy(true);
     setReportLinkError(null);
@@ -80,7 +104,7 @@ export default function ExperimentDetailPage() {
   };
 
   const handleRotateReportLink = async () => {
-    const projectId = (experiment as any)?.projectId || (experiment as any)?.project?.id;
+    const projectId = experiment?.projectId || experiment?.project?.id;
     if (!projectId) return;
     if (
       !window.confirm(
@@ -128,7 +152,7 @@ export default function ExperimentDetailPage() {
 
   const copyUrl = (variantId: string) => {
     if (typeof window !== "undefined") {
-      const primarySlug = (experiment as any)?.landingPages?.[0]?.slug as string | undefined;
+      const primarySlug = experiment?.landingPages?.[0]?.slug;
       if (!primarySlug) return;
       const url = `${window.location.origin}/p/${primarySlug}`;
       navigator.clipboard.writeText(url);
@@ -145,9 +169,9 @@ export default function ExperimentDetailPage() {
       // 1. Primary experiment record fetch
       const expRes = await fetch(`/api/experiments/${id}`);
       const expText = await expRes.text();
-      let expJson: any = null;
+      let expJson: { data?: ExperimentDetail; error?: string } | null = null;
       try {
-        expJson = expText ? JSON.parse(expText) : null;
+        expJson = expText ? (JSON.parse(expText) as { data?: ExperimentDetail; error?: string }) : null;
       } catch (err) {
         console.error("Failed to parse experiment JSON:", err, expText);
       }
@@ -243,15 +267,15 @@ export default function ExperimentDetailPage() {
     ? safeVariants.reduce((best, v, i, arr) => (v?.conversionRate || 0) > (arr[best]?.conversionRate || 0) ? i : best, 0)
     : 0;
   const safeFunnel = Array.isArray(funnel) ? funnel : [];
-  const safeLeads = Array.isArray((experiment as any)?.leads) ? (experiment as any).leads : [];
-  const payingLeads = safeLeads.filter((l: any) => l.isPreorder || (l.depositAmount && l.depositAmount > 0));
-  const waitlistLeads = safeLeads.filter((l: any) => !l.isPreorder && (!l.depositAmount || l.depositAmount === 0));
-  const preorderRevenueCents = payingLeads.reduce((sum: number, l: any) => sum + (l.depositAmount || 0), 0);
+  const safeLeads = experiment.leads ?? [];
+  const payingLeads = safeLeads.filter((l) => l.isPreorder || (l.depositAmount && l.depositAmount > 0));
+  const waitlistLeads = safeLeads.filter((l) => !l.isPreorder && (!l.depositAmount || l.depositAmount === 0));
+  const preorderRevenueCents = payingLeads.reduce((sum, l) => sum + (l.depositAmount || 0), 0);
   const preorderRevenueDollars = (preorderRevenueCents / 100).toFixed(2);
   const totalBackers = safeLeads.length;
   const wtpRatio = totalBackers > 0 ? Math.round((payingLeads.length / totalBackers) * 100) : 0;
 
-  const primaryLandingPage = (experiment as any)?.landingPages?.[0] ?? null;
+  const primaryLandingPage = experiment.landingPages?.[0] ?? null;
   const primarySlug: string | null = primaryLandingPage?.slug ?? null;
 
   return (
@@ -517,7 +541,7 @@ export default function ExperimentDetailPage() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-border/60">
-                {safeLeads.slice(0, 8).map((lead: any) => (
+                {safeLeads.slice(0, 8).map((lead) => (
                   <div key={lead.id} className="p-3 sm:px-4 flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className={`w-2 h-2 rounded-full ${lead.isPreorder ? "bg-emerald-400 animate-pulse" : "bg-blue"}`} />

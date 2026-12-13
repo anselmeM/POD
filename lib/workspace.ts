@@ -27,8 +27,23 @@
  */
 
 import { NextRequest } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import type { WorkspaceRole } from "@/lib/rbac";
+
+type UserWithMemberships = Prisma.UserGetPayload<{
+  include: { memberships: { include: { workspace: true } } };
+}>;
+
+const WORKSPACE_ROLES: readonly WorkspaceRole[] = ["owner", "admin", "member"];
+
+/** Unknown/missing roles fail closed to the least-privileged role. */
+function toWorkspaceRole(value: string | null | undefined): WorkspaceRole {
+  return WORKSPACE_ROLES.includes(value as WorkspaceRole)
+    ? (value as WorkspaceRole)
+    : "member";
+}
 
 /**
  * The verified user and active workspace context for an authenticated request.
@@ -49,7 +64,7 @@ export interface AuthenticatedWorkspaceContext {
     stripeSubscriptionId?: string | null;
   };
   /** Role in the resolved workspace: "owner" | "admin" | "member" */
-  role: string;
+  role: WorkspaceRole;
 }
 
 /**
@@ -88,7 +103,7 @@ export async function getAuthenticatedWorkspace(
   }
 
   const email = session.user.email.toLowerCase().trim();
-  let dbUser: any = null;
+  let dbUser: UserWithMemberships | null = null;
 
   // Step 2: Query database user & workspace memberships
   try {
@@ -113,9 +128,7 @@ export async function getAuthenticatedWorkspace(
   }
 
   // Step 3: Extract membership list
-  const memberships = Array.isArray((dbUser as any).memberships)
-    ? (dbUser as any).memberships
-    : [];
+  const memberships = dbUser.memberships;
   let membership = memberships[0];
 
   // Step 4: Check if client explicitly requested a specific workspace
@@ -151,9 +164,7 @@ export async function getAuthenticatedWorkspace(
 
   // Step 5: Verify the caller belongs to the requested workspace (anti-IDOR guard)
   if (requestedWorkspaceId) {
-    const match = memberships.find(
-      (m: any) => m.workspaceId === requestedWorkspaceId
-    );
+    const match = memberships.find((m) => m.workspaceId === requestedWorkspaceId);
     if (match) {
       membership = match;
     }
@@ -182,7 +193,7 @@ export async function getAuthenticatedWorkspace(
     membership = newMember;
   }
 
-  if (!membership?.workspace && !membership?.workspaceId) {
+  if (!membership?.workspace) {
     return null;
   }
 
@@ -193,12 +204,7 @@ export async function getAuthenticatedWorkspace(
       name: dbUser.name,
       image: dbUser.image,
     },
-    workspace: membership.workspace || {
-      id: membership.workspaceId,
-      name: "Default Workspace",
-      plan: "trial",
-      ownerId: dbUser.id,
-    },
-    role: membership.role || "owner",
+    workspace: membership.workspace,
+    role: toWorkspaceRole(membership.role),
   };
 }

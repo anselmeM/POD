@@ -53,8 +53,23 @@ export async function GET() {
       console.warn("Could not seed starter notifications:", seedErr);
     }
 
+    const memberships = await prisma.workspaceMember.findMany({
+      where: { userId: user.id },
+      select: { workspaceId: true },
+    });
+    const workspaceIds = memberships.map((m) => m.workspaceId);
+
     const data = await prisma.notification.findMany({
-      where: { OR: [{ userId: user.id }, { userId: null }] },
+      where: {
+        OR: [
+          { userId: user.id },
+          // Workspace notices addressed to "everyone" (userId null) are only
+          // visible to members of that workspace, never across tenants.
+          { userId: null, workspaceId: { in: workspaceIds } },
+          // True platform-wide system notices have no workspace at all.
+          { userId: null, workspaceId: null, type: "system" },
+        ],
+      },
       orderBy: { createdAt: "desc" },
       take: 40,
     });

@@ -4,6 +4,7 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn() },
+    workspaceMember: { findMany: vi.fn() },
     notification: {
       count: vi.fn(),
       createMany: vi.fn(),
@@ -24,7 +25,12 @@ import { GET, POST, PATCH, DELETE } from "@/app/api/notifications/route";
 import { createNotification } from "@/lib/notifications";
 
 describe("Notifications API & Dispatcher", { timeout: 15000 }, () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (prisma.workspaceMember.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { workspaceId: "ws-1" },
+    ]);
+  });
 
   it("GET /api/notifications returns 401 when unauthorized", async () => {
     (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
@@ -70,6 +76,10 @@ describe("Notifications API & Dispatcher", { timeout: 15000 }, () => {
     expect(body.unread).toBe(1);
     expect(body.data).toHaveLength(2);
     expect(prisma.notification.createMany).toHaveBeenCalled();
+
+    const where = (prisma.notification.findMany as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0].where;
+    expect(where.OR).toContainEqual({ userId: null, workspaceId: { in: ["ws-1"] } });
+    expect(where.OR).toContainEqual({ userId: null, workspaceId: null, type: "system" });
   });
 
   it("POST /api/notifications creates a new notification", async () => {

@@ -10,7 +10,6 @@
  */
 
 export const FOLLOW_UP_OUTCOMES = ["", "mvp", "iterate", "kill"] as const;
-export type FollowUpOutcome = (typeof FOLLOW_UP_OUTCOMES)[number];
 
 export interface DeliverableInput {
   clientName: string;

@@ -11,7 +11,7 @@
 import { prisma } from "@/lib/prisma";
 import { computePodScore, verdictFromScore, type PodScoreInputs } from "@/lib/scoring";
 
-export interface ReportExperimentRow {
+interface ReportExperimentRow {
   id: string;
   name: string;
   status: string;

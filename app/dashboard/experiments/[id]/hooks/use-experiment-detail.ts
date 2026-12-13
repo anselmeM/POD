@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiGet, ApiError } from "@/lib/api-client";
 import type { Experiment, AIInsight, FunnelStage } from "@/lib/types";
 
-export interface ExperimentLead {
+interface ExperimentLead {
   id: string;
   name: string;
   email: string;
@@ -16,7 +16,7 @@ export interface ExperimentLead {
   status: string;
 }
 
-export interface ExperimentLandingPage {
+interface ExperimentLandingPage {
   id: string;
   slug: string;
   status: string;

@@ -12,7 +12,7 @@
 import { prisma } from "@/lib/prisma";
 import { checkWorkspaceLimit } from "@/lib/plan-limits";
 
-export function slugify(value: string): string {
+function slugify(value: string): string {
   return (
     value
       .toLowerCase()

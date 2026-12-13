@@ -18,7 +18,7 @@ const colorMap = {
   green: "radial-gradient(circle, rgba(63, 185, 80, 0.08) 0%, transparent 70%)",
 };
 
-export function AnimatedOrb({
+function AnimatedOrb({
   className = "",
   color = "blue",
   size = 600,

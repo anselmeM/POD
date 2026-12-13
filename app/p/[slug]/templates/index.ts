@@ -1,14 +1,6 @@
 import React from "react";
 import type { LandingPage } from "@/lib/types";
 
-export { IntentModal } from "./IntentModal";
-export { HeroTemplate } from "./HeroTemplate";
-export { ProblemTemplate } from "./ProblemTemplate";
-export { SocialProofTemplate } from "./SocialProofTemplate";
-export { PricingTemplate } from "./PricingTemplate";
-export { MinimalTemplate } from "./MinimalTemplate";
-export { getStoredTrackingParams, fadeIn, stagger } from "./shared";
-
 import { HeroTemplate } from "./HeroTemplate";
 import { ProblemTemplate } from "./ProblemTemplate";
 import { SocialProofTemplate } from "./SocialProofTemplate";

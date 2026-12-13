@@ -1,4 +1,4 @@
-export interface DeliverableStatus {
+interface DeliverableStatus {
   intake: boolean;
   pageLive: boolean;
   evidence: boolean;
@@ -124,7 +124,7 @@ export function toDollars(cents: number): string {
   return (cents / 100).toLocaleString(undefined, { maximumFractionDigits: 0 });
 }
 
-export function dateInputValue(iso: string | null): string {
+function dateInputValue(iso: string | null): string {
   if (!iso) return "";
   return new Date(iso).toISOString().slice(0, 10);
 }

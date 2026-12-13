@@ -25,7 +25,7 @@ export interface PodScoreInputs {
   preorders: number;
 }
 
-export type PodVerdictStatus =
+type PodVerdictStatus =
   | "strong"
   | "promising"
   | "needs_iteration"

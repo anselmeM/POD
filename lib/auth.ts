@@ -91,11 +91,3 @@ export async function auth(): Promise<AppSession | null> {
     return null;
   }
 }
-
-/**
- * Convenience helper returning the current authenticated user object or null.
- */
-export async function getCurrentUser() {
-  const session = await auth();
-  return session?.user || null;
-}

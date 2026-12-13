@@ -32,12 +32,12 @@
 /**
  * Subscription plan tiers controlling quotas for active tests, AI generations, and team seats.
  */
-export type Plan = "sprint" | "self-serve" | "studio" | "trial";
+type Plan = "sprint" | "self-serve" | "studio" | "trial";
 
 /**
  * Multi-tenant organization workspace container.
  */
-export interface Workspace {
+interface Workspace {
   id: string;
   name: string;
   plan: Plan;
@@ -54,7 +54,7 @@ export interface Workspace {
 /**
  * Collaborator membership within a workspace.
  */
-export interface Member {
+interface Member {
   id: string;
   name: string;
   email: string;
@@ -69,7 +69,7 @@ export interface Member {
 /**
  * Lifecycle state of a startup validation concept.
  */
-export type ProjectStatus =
+type ProjectStatus =
   | "idea"
   | "hypothesis"
   | "testing"
@@ -105,7 +105,7 @@ export type ExperimentStatus =
   | "completed"
   | "winner";
 
-export type Channel = "linkedin" | "meta" | "google" | "twitter";
+type Channel = "linkedin" | "meta" | "google" | "twitter";
 
 /**
  * A/B or multi-variant smoke test testing competing value propositions.
@@ -133,7 +133,7 @@ export interface Experiment {
 /**
  * A single positioning or copy variant within an experiment.
  */
-export interface Variant {
+interface Variant {
   id: string;
   experimentId: string;
   name: string;
@@ -156,7 +156,7 @@ export interface Variant {
 /**
  * Categorical events emitted by landing page visitors.
  */
-export type EventType =
+type EventType =
   | "page_view"
   | "scroll"
   | "cta_click"
@@ -205,7 +205,7 @@ export interface Lead {
 // 5. AI Verdicts & Scoring Engine (Pillar 4)
 // ============================================================================
 
-export type InsightType =
+type InsightType =
   | "demand"
   | "audience"
   | "variant"
@@ -224,7 +224,7 @@ export interface AIInsight {
   createdAt: string;
 }
 
-export type Verdict = "strong" | "promising" | "needs_iteration" | "weak";
+type Verdict = "strong" | "promising" | "needs_iteration" | "weak";
 
 export interface FunnelStage {
   label: string;

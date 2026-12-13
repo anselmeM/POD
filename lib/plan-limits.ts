@@ -15,13 +15,13 @@ export interface PlanLimits {
  * values still present in seed/demo data and older rows, so they must count
  * too — otherwise quotas silently never trigger for real experiments.
  */
-export const ACTIVE_EXPERIMENT_STATUSES = ["running", "testing", "active"] as const;
+const ACTIVE_EXPERIMENT_STATUSES = ["running", "testing", "active"] as const;
 
 export function isActiveExperimentStatus(status?: string | null): boolean {
   return !!status && (ACTIVE_EXPERIMENT_STATUSES as readonly string[]).includes(status);
 }
 
-export const PLAN_LIMITS: Record<string, PlanLimits> = {
+const PLAN_LIMITS: Record<string, PlanLimits> = {
   trial: {
     name: "Free Trial",
     maxActiveExperiments: 1,
@@ -76,7 +76,7 @@ export interface QuotaCheckResult {
   message?: string;
 }
 
-export interface ResourceQuotaUsage {
+interface ResourceQuotaUsage {
   current: number;
   limit: number;
   percent: number;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -8,36 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart3, ExternalLink, Copy, Check, Megaphone, Share2, Sparkles, Globe, CreditCard, Rocket, RotateCcw } from "lucide-react";
+import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart3, ExternalLink, Copy, Check, Megaphone, Share2, Sparkles, Globe, CreditCard, Rocket } from "lucide-react";
 
 
-import type { Experiment, AIInsight, FunnelStage } from "@/lib/types";
 import { wilsonCI, significance, formatPValue, sampleSize } from "@/lib/stats";
-import { apiGet, apiSend, ApiError } from "@/lib/api-client";
+import { apiSend } from "@/lib/api-client";
+import { copyText } from "@/lib/clipboard";
+import { useExperimentDetail } from "./hooks/use-experiment-detail";
+import { ReportLinkActions } from "./components/report-link-actions";
 
-interface ExperimentLead {
-  id: string;
-  name: string;
-  email: string;
-  company: string;
-  source: string;
-  isPreorder: boolean;
-  depositAmount: number;
-  intentScore: number;
-  status: string;
-}
-
-interface ExperimentLandingPage {
-  id: string;
-  slug: string;
-  status: string;
-}
-
-interface ExperimentDetail extends Experiment {
-  project?: { id: string; name: string };
-  leads?: ExperimentLead[];
-  landingPages?: ExperimentLandingPage[];
-}
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { variant: "green" | "blue" | "amber" | "default"; label: string }> = {
@@ -69,69 +48,10 @@ export default function ExperimentDetailPage() {
   const params = useParams();
   const id = params.id as string;
 
-  const [experiment, setExperiment] = useState<ExperimentDetail | null>(null);
-  const [insights, setInsights] = useState<AIInsight[]>([]);
-  const [funnel, setFunnel] = useState<FunnelStage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { experiment, insights, funnel, loading, error, fetchData } = useExperimentDetail(id);
   const [activeTab, setActiveTab] = useState<"performance" | "variants" | "traffic">("performance");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [publishingPage, setPublishingPage] = useState(false);
-  const [reportLinkBusy, setReportLinkBusy] = useState(false);
-  const [reportRevoking, setReportRevoking] = useState(false);
-  const [reportLinkCopied, setReportLinkCopied] = useState(false);
-  const [reportLinkError, setReportLinkError] = useState<string | null>(null);
-
-  const handleCopyReportLink = async () => {
-    const projectId = experiment?.projectId || experiment?.project?.id;
-    if (!projectId) return;
-    setReportLinkBusy(true);
-    setReportLinkError(null);
-    try {
-      const json = await apiGet<{ url?: string }>(
-        `/api/internal/report-link?projectId=${encodeURIComponent(projectId)}`
-      );
-      if (!json.url) throw new Error("Client report links are not configured.");
-      await navigator.clipboard.writeText(json.url);
-      setReportLinkCopied(true);
-      setTimeout(() => setReportLinkCopied(false), 2000);
-    } catch (e) {
-      setReportLinkError(
-        e instanceof ApiError ? e.message : "Could not create the report link. Try again."
-      );
-    } finally {
-      setReportLinkBusy(false);
-    }
-  };
-
-  const handleRotateReportLink = async () => {
-    const projectId = experiment?.projectId || experiment?.project?.id;
-    if (!projectId) return;
-    if (
-      !window.confirm(
-        "Revoke the current client report link? Anyone with the old link will lose access immediately."
-      )
-    ) {
-      return;
-    }
-    setReportRevoking(true);
-    setReportLinkError(null);
-    try {
-      const json = await apiSend<{ url?: string }>("/api/internal/report-link", "POST", {
-        projectId,
-      });
-      if (!json.url) throw new Error("Could not revoke the report link.");
-      await navigator.clipboard.writeText(json.url);
-      setReportLinkCopied(true);
-      setTimeout(() => setReportLinkCopied(false), 2000);
-    } catch (e) {
-      setReportLinkError(
-        e instanceof ApiError ? e.message : "Could not revoke the report link. Try again."
-      );
-    } finally {
-      setReportRevoking(false);
-    }
-  };
 
   const handlePublishPrimaryPage = async (pageId: string) => {
     setPublishingPage(true);
@@ -148,57 +68,11 @@ export default function ExperimentDetailPage() {
       const primarySlug = experiment?.landingPages?.[0]?.slug;
       if (!primarySlug) return;
       const url = `${window.location.origin}/p/${primarySlug}`;
-      navigator.clipboard.writeText(url);
+      void copyText(url);
       setCopiedId(variantId);
       setTimeout(() => setCopiedId(null), 2000);
     }
   };
-
-  const fetchData = async () => {
-    if (!id || id === "undefined") return;
-    setLoading(true);
-    setError(null);
-    try {
-      // 1. Primary experiment record fetch
-      const expJson = await apiGet<{ data?: ExperimentDetail }>(`/api/experiments/${id}`);
-      if (expJson.data) {
-        setExperiment(expJson.data);
-      }
-
-      // 2. Non-blocking secondary metrics (insights & funnel stages)
-      Promise.allSettled([
-        apiGet<{ data?: AIInsight[] }>(`/api/insights?experimentId=${id}`),
-        apiGet<{ data?: FunnelStage[] | { stages?: FunnelStage[] } }>(
-          `/api/funnel?experimentId=${id}`
-        ),
-      ]).then(([insResult, funnelResult]) => {
-        if (insResult.status === "fulfilled" && insResult.value?.data) {
-          setInsights(insResult.value.data);
-        }
-        if (funnelResult.status === "fulfilled" && funnelResult.value?.data) {
-          const raw = funnelResult.value.data;
-          const list = Array.isArray(raw)
-            ? raw
-            : Array.isArray(raw?.stages)
-            ? raw.stages
-            : [];
-          setFunnel(list);
-        }
-      }).catch((auxErr) => {
-        console.warn("Secondary metrics fetch error (non-fatal):", auxErr);
-      });
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : (e as Error).message || "Failed to fetch experiment");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (id && id !== "undefined") {
-      fetchData();
-    }
-  }, [id]);
 
   if (loading) {
     return (
@@ -256,25 +130,7 @@ export default function ExperimentDetailPage() {
         </div>
         <div className="flex flex-col items-end gap-1">
         <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            onClick={handleCopyReportLink}
-            disabled={reportLinkBusy || reportRevoking}
-            className="gap-2 text-xs cursor-pointer"
-            title="Copy a client-safe report link (aggregates only, no lead PII)"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>{reportLinkCopied ? "Link copied!" : reportLinkBusy ? "Creating…" : "Client Report Link"}</span>
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={handleRotateReportLink}
-            disabled={reportLinkBusy || reportRevoking}
-            className="text-xs cursor-pointer px-2"
-            title="Revoke old report links and copy a fresh one"
-          >
-            <RotateCcw className={`w-3.5 h-3.5 ${reportRevoking ? "animate-spin" : ""}`} />
-          </Button>
+          <ReportLinkActions projectId={experiment.projectId || experiment.project?.id} />
           {primarySlug && primaryLandingPage?.status !== "live" && (
             <Button
               onClick={() => primaryLandingPage?.id && handlePublishPrimaryPage(primaryLandingPage.id)}
@@ -302,9 +158,6 @@ export default function ExperimentDetailPage() {
             </Link>
           )}
         </div>
-        {reportLinkError && (
-          <p className="text-[11px] text-amber-500 max-w-[280px] text-right">{reportLinkError}</p>
-        )}
         </div>
       </div>
 

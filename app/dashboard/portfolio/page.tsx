@@ -7,6 +7,7 @@ import { Search, ArrowUpRight, RefreshCw, AlertCircle, Layers, Trash2, Pencil, C
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { apiGet, apiSend, ApiError } from "@/lib/api-client";
 
 interface DeliverableStatus {
   intake: boolean;
@@ -183,17 +184,12 @@ export default function PortfolioPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/portfolio");
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(json.error || "Failed to load portfolio");
-        setRows([]);
-        return;
-      }
+      const json = await apiGet<{ data?: PortfolioRow[] }>("/api/portfolio");
       setRows(Array.isArray(json.data) ? json.data : []);
       setNowMs(Date.now());
-    } catch {
-      setError("Failed to load portfolio");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Failed to load portfolio");
+      setRows([]);
     } finally {
       setLoading(false);
     }
@@ -316,33 +312,24 @@ export default function PortfolioPage() {
     setSaveError(null);
     const toCents = (v: string) => (v.trim() === "" ? 0 : Math.round(Number(v) * 100));
     try {
-      const res = await fetch(`/api/projects/${editor.projectId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          stage: editor.stage,
-          clientName: editor.clientName,
-          clientEmail: editor.clientEmail,
-          contractRef: editor.contractRef,
-          amountCents: toCents(editor.amount),
-          paidAt: editor.paid ? editor.paidDate || new Date().toISOString() : null,
-          sprintStart: editor.sprintStart || null,
-          sprintEnd: editor.sprintEnd || null,
-          adSpendCents: toCents(editor.adSpend),
-          retentionDeleteAfter: editor.retention || null,
-          reportSentAt: editor.reportSent ? editor.reportSentDate || new Date().toISOString() : null,
-          followUpOutcome: editor.followUpOutcome,
-        }),
+      await apiSend(`/api/projects/${editor.projectId}`, "PATCH", {
+        stage: editor.stage,
+        clientName: editor.clientName,
+        clientEmail: editor.clientEmail,
+        contractRef: editor.contractRef,
+        amountCents: toCents(editor.amount),
+        paidAt: editor.paid ? editor.paidDate || new Date().toISOString() : null,
+        sprintStart: editor.sprintStart || null,
+        sprintEnd: editor.sprintEnd || null,
+        adSpendCents: toCents(editor.adSpend),
+        retentionDeleteAfter: editor.retention || null,
+        reportSentAt: editor.reportSent ? editor.reportSentDate || new Date().toISOString() : null,
+        followUpOutcome: editor.followUpOutcome,
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setSaveError(json.error || "Failed to save engagement");
-        return;
-      }
       setEditor(null);
       await load();
-    } catch {
-      setSaveError("Failed to save engagement");
+    } catch (e) {
+      setSaveError(e instanceof ApiError ? e.message : "Failed to save engagement");
     } finally {
       setSaving(false);
     }
@@ -353,16 +340,11 @@ export default function PortfolioPage() {
     setDeleting(true);
     setDeleteError(null);
     try {
-      const res = await fetch(`/api/projects/${confirmDelete.projectId}`, { method: "DELETE" });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setDeleteError(json.error || "Failed to delete project");
-        return;
-      }
+      await apiSend(`/api/projects/${confirmDelete.projectId}`, "DELETE");
       setConfirmDelete(null);
       await load();
-    } catch {
-      setDeleteError("Failed to delete project");
+    } catch (e) {
+      setDeleteError(e instanceof ApiError ? e.message : "Failed to delete project");
     } finally {
       setDeleting(false);
     }

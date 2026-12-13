@@ -13,6 +13,7 @@ import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart
 
 import type { Experiment, AIInsight, FunnelStage } from "@/lib/types";
 import { wilsonCI, significance, formatPValue, sampleSize } from "@/lib/stats";
+import { apiGet, apiSend, ApiError } from "@/lib/api-client";
 
 interface ExperimentLead {
   id: string;
@@ -87,17 +88,17 @@ export default function ExperimentDetailPage() {
     setReportLinkBusy(true);
     setReportLinkError(null);
     try {
-      const res = await fetch(`/api/internal/report-link?projectId=${encodeURIComponent(projectId)}`);
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.url) {
-        setReportLinkError(json.error || "Client report links are not configured.");
-        return;
-      }
+      const json = await apiGet<{ url?: string }>(
+        `/api/internal/report-link?projectId=${encodeURIComponent(projectId)}`
+      );
+      if (!json.url) throw new Error("Client report links are not configured.");
       await navigator.clipboard.writeText(json.url);
       setReportLinkCopied(true);
       setTimeout(() => setReportLinkCopied(false), 2000);
-    } catch {
-      setReportLinkError("Could not create the report link. Try again.");
+    } catch (e) {
+      setReportLinkError(
+        e instanceof ApiError ? e.message : "Could not create the report link. Try again."
+      );
     } finally {
       setReportLinkBusy(false);
     }
@@ -116,21 +117,17 @@ export default function ExperimentDetailPage() {
     setReportRevoking(true);
     setReportLinkError(null);
     try {
-      const res = await fetch("/api/internal/report-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId }),
+      const json = await apiSend<{ url?: string }>("/api/internal/report-link", "POST", {
+        projectId,
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.url) {
-        setReportLinkError(json.error || "Could not revoke the report link.");
-        return;
-      }
+      if (!json.url) throw new Error("Could not revoke the report link.");
       await navigator.clipboard.writeText(json.url);
       setReportLinkCopied(true);
       setTimeout(() => setReportLinkCopied(false), 2000);
-    } catch {
-      setReportLinkError("Could not revoke the report link. Try again.");
+    } catch (e) {
+      setReportLinkError(
+        e instanceof ApiError ? e.message : "Could not revoke the report link. Try again."
+      );
     } finally {
       setReportRevoking(false);
     }
@@ -139,12 +136,8 @@ export default function ExperimentDetailPage() {
   const handlePublishPrimaryPage = async (pageId: string) => {
     setPublishingPage(true);
     try {
-      const res = await fetch(`/api/landing-pages/${pageId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "live" }),
-      });
-      if (res.ok) await fetchData();
+      await apiSend(`/api/landing-pages/${pageId}`, "PATCH", { status: "live" });
+      await fetchData();
     } finally {
       setPublishingPage(false);
     }
@@ -167,44 +160,17 @@ export default function ExperimentDetailPage() {
     setError(null);
     try {
       // 1. Primary experiment record fetch
-      const expRes = await fetch(`/api/experiments/${id}`);
-      const expText = await expRes.text();
-      let expJson: { data?: ExperimentDetail; error?: string } | null = null;
-      try {
-        expJson = expText ? (JSON.parse(expText) as { data?: ExperimentDetail; error?: string }) : null;
-      } catch (err) {
-        console.error("Failed to parse experiment JSON:", err, expText);
-      }
-
-      if (!expRes.ok) {
-        if (expRes.status === 404) {
-          setError("Experiment not found");
-        } else {
-          setError(expJson?.error || "Failed to fetch experiment");
-        }
-        return;
-      }
-
-      if (expJson?.data) {
+      const expJson = await apiGet<{ data?: ExperimentDetail }>(`/api/experiments/${id}`);
+      if (expJson.data) {
         setExperiment(expJson.data);
       }
 
       // 2. Non-blocking secondary metrics (insights & funnel stages)
       Promise.allSettled([
-        fetch(`/api/insights?experimentId=${id}`).then(async (res) => {
-          if (res.ok) {
-            const txt = await res.text();
-            return txt ? JSON.parse(txt) : null;
-          }
-          return null;
-        }),
-        fetch(`/api/funnel?experimentId=${id}`).then(async (res) => {
-          if (res.ok) {
-            const txt = await res.text();
-            return txt ? JSON.parse(txt) : null;
-          }
-          return null;
-        }),
+        apiGet<{ data?: AIInsight[] }>(`/api/insights?experimentId=${id}`),
+        apiGet<{ data?: FunnelStage[] | { stages?: FunnelStage[] } }>(
+          `/api/funnel?experimentId=${id}`
+        ),
       ]).then(([insResult, funnelResult]) => {
         if (insResult.status === "fulfilled" && insResult.value?.data) {
           setInsights(insResult.value.data);
@@ -222,7 +188,7 @@ export default function ExperimentDetailPage() {
         console.warn("Secondary metrics fetch error (non-fatal):", auxErr);
       });
     } catch (e) {
-      setError((e as Error).message || "Failed to fetch experiment");
+      setError(e instanceof ApiError ? e.message : (e as Error).message || "Failed to fetch experiment");
     } finally {
       setLoading(false);
     }

@@ -330,21 +330,5 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
       );
     });
 
-    it("returns 402 and creates nothing when the active-experiments quota is reached", async () => {
-      (prisma.workspace.findUnique as any).mockResolvedValue({ id: "ws-test", plan: "trial" });
-      (prisma.experiment.count as any).mockResolvedValue(1);
-
-      const req = new NextRequest("http://localhost:3000/api/ai/smoke-test", {
-        method: "POST",
-        body: JSON.stringify({ prompt: "Loom for code reviews" }),
-      });
-
-      const res = await aiSmokeTestPost(req);
-      expect(res.status).toBe(402);
-      const json = await res.json();
-      expect(json.upgradeRequired).toBe(true);
-      expect(prisma.experiment.create).not.toHaveBeenCalled();
-      expect(prisma.landingPage.create).not.toHaveBeenCalled();
-    });
   });
 });

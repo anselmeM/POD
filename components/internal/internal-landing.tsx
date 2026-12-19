@@ -3,9 +3,8 @@ import { ArrowRight, FlaskConical, Globe2, ShieldCheck, FileCheck2, Users } from
 import { BRAND } from "@/lib/constants";
 
 /**
- * Internal landing page (INTERNAL_MODE=1) — replaces the public SaaS
- * marketing page with a team entrance: what the tool does for FirstMileDev,
- * and a single sign-in action. No pricing, no sign-up, no marketing sections.
+ * Internal landing page — team entrance: what the tool does for
+ * FirstMileDev, and a single sign-in action.
  */
 export function InternalLanding() {
   const steps = [

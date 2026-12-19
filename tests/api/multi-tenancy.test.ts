@@ -139,7 +139,7 @@ describe("Phase 1: Multi-Tenancy & Workspace Data Isolation", () => {
     );
   });
 
-  it("POST /api/projects still succeeds without a landing page when the landing-pages quota is exhausted (W1)", async () => {
+  it("POST /api/projects still succeeds without a landing page when landing page creation fails (W1)", async () => {
     (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       user: { email: "founderA@example.com" },
     });
@@ -150,17 +150,16 @@ describe("Phase 1: Multi-Tenancy & Workspace Data Isolation", () => {
         { workspaceId: "ws-A", role: "owner", workspace: { id: "ws-A", name: "Workspace A", plan: "trial" } },
       ],
     });
-    (prisma.workspace.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-      id: "ws-A",
-      plan: "trial",
-    });
     (prisma.project.create as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async ({ data }: { data: Record<string, unknown> }) => ({ id: "proj-new2", ...data })
     );
     (prisma.experiment.create as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async ({ data }: { data: Record<string, unknown> }) => ({ id: data.id, ...data })
     );
-    (prisma.landingPage.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(2);
+    (prisma.landingPage.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    (prisma.landingPage.create as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error("landing page write failed")
+    );
 
     const { POST } = await import("@/app/api/projects/route");
     const { NextRequest } = await import("next/server");
@@ -172,7 +171,7 @@ describe("Phase 1: Multi-Tenancy & Workspace Data Isolation", () => {
     expect(res.status).toBe(201);
     const body = await res.json();
     expect(body.landingPage).toBeNull();
-    expect(prisma.landingPage.create).not.toHaveBeenCalled();
+    expect(prisma.landingPage.create).toHaveBeenCalled();
   });
 
   it("POST /api/experiments rejects with 403 if project does not belong to caller's workspace", async () => {

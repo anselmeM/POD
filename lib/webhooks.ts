@@ -251,6 +251,9 @@ export function buildAdConversionPayload(data: AdConversionData) {
   };
 }
 
+/** Full unified conversion payload dispatched to webhooks and ad networks. */
+export type AdConversionPayload = ReturnType<typeof buildAdConversionPayload>;
+
 /**
  * Asynchronously fans out conversion payloads to all active webhooks for a workspace.
  */

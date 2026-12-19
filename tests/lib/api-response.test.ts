@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  parseApiResponse,
-  requireApiData,
-  QuotaExceededError,
-} from "@/lib/api-response";
+import { parseApiResponse, requireApiData } from "@/lib/api-response";
 
 describe("lib/api-response", () => {
   it("returns parsed JSON for a successful response", async () => {
@@ -33,24 +29,13 @@ describe("lib/api-response", () => {
     }
   });
 
-  it("surfaces quota metadata from 402 responses", async () => {
-    const res = new Response(
-      JSON.stringify({
-        error: "Limit reached",
-        upgradeRequired: true,
-        current: 3,
-        limit: 3,
-      }),
-      { status: 402 }
-    );
+  it("surfaces the server error message from JSON error responses", async () => {
+    const res = new Response(JSON.stringify({ error: "Limit reached" }), { status: 402 });
     const result = await parseApiResponse(res, "create experiment");
-    expect(result).toMatchObject({
+    expect(result).toEqual({
       ok: false,
       status: 402,
       error: "Limit reached",
-      upgradeRequired: true,
-      current: 3,
-      limit: 3,
     });
   });
 
@@ -63,35 +48,9 @@ describe("lib/api-response", () => {
     expect(result).toMatchObject({ ok: false, status: 0, error: expect.stringContaining("Network error") });
   });
 
-  it("requireApiData throws QuotaExceededError with the resource for 402s", () => {
-    const result = {
-      ok: false as const,
-      status: 402,
-      error: "Limit reached",
-      current: 2,
-      limit: 2,
-    };
-    expect(() => requireApiData(result, "landingPages")).toThrow(QuotaExceededError);
-    try {
-      requireApiData(result, "landingPages");
-    } catch (err) {
-      expect((err as QuotaExceededError).detail).toEqual({
-        current: 2,
-        limit: 2,
-        message: "Limit reached",
-        resource: "landingPages",
-      });
-    }
-  });
-
-  it("requireApiData throws a plain Error when no quota resource is relevant", () => {
-    const result = { ok: false as const, status: 402, error: "Limit reached" };
-    expect(() => requireApiData(result)).toThrowError("Limit reached");
-    try {
-      requireApiData(result);
-    } catch (err) {
-      expect(err).not.toBeInstanceOf(QuotaExceededError);
-    }
+  it("requireApiData throws the returned error message", () => {
+    const result = { ok: false as const, status: 500, error: "Something failed" };
+    expect(() => requireApiData(result)).toThrowError("Something failed");
   });
 
   it("requireApiData returns the payload on success", () => {

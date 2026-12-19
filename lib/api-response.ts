@@ -1,5 +1,3 @@
-import type { QuotaDetail, QuotaResource } from "@/lib/quota";
-
 export interface ApiSuccess<T> {
   ok: true;
   status: number;
@@ -10,23 +8,9 @@ export interface ApiFailure {
   ok: false;
   status: number;
   error: string;
-  upgradeRequired?: boolean;
-  current?: number;
-  limit?: number;
 }
 
 export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
-
-/** Raised when a request fails because the workspace hit a plan quota. */
-export class QuotaExceededError extends Error {
-  readonly detail: QuotaDetail;
-
-  constructor(detail: QuotaDetail) {
-    super(detail.message || "Quota exceeded");
-    this.name = "QuotaExceededError";
-    this.detail = detail;
-  }
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -87,32 +71,14 @@ export async function parseApiResponse<T>(
         body.error,
         textOrFallback(body.message, `Failed to ${actionName} (HTTP ${res.status})`)
       ),
-      upgradeRequired: Boolean(body.upgradeRequired || res.status === 402),
-      current: typeof body.current === "number" ? body.current : undefined,
-      limit: typeof body.limit === "number" ? body.limit : undefined,
     };
   }
 
   return { ok: true, status: res.status, data: json as T };
 }
 
-/**
- * Unwraps a successful result or throws the appropriate domain error.
- * When a quota resource is supplied, HTTP 402/upgrade-required responses become
- * a QuotaExceededError so UI callers can open the quota modal in one place.
- */
-export function requireApiData<T>(
-  result: ApiResult<T>,
-  quotaResource?: QuotaResource
-): T {
+/** Unwraps a successful result or throws the returned error message. */
+export function requireApiData<T>(result: ApiResult<T>): T {
   if (result.ok) return result.data;
-  if (quotaResource && (result.status === 402 || result.upgradeRequired)) {
-    throw new QuotaExceededError({
-      current: result.current,
-      limit: result.limit,
-      message: result.error,
-      resource: quotaResource,
-    });
-  }
   throw new Error(result.error);
 }

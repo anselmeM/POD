@@ -6,16 +6,16 @@
  * - Model mapping: BA `user` → existing `User` model, with its boolean
  *   `emailVerified` field mapped to the `emailVerifiedStatus` column
  *   (the legacy DATETIME `emailVerified` column is retained unused).
- * - Internal mode (`INTERNAL_MODE=1`): email sign-up disabled at the
- *   auth layer itself — accounts are provisioned by an administrator
- *   (e.g. via BA admin creation or direct DB insert + workspace setup via
- *   the existing JIT auto-heal in lib/workspace.ts).
+ * - Production deployments: public email sign-up is disabled at the auth
+ *   layer itself — accounts are provisioned by an administrator (e.g. via
+ *   scripts/create-user.mts or direct DB insert + workspace setup via the
+ *   existing JIT auto-heal in lib/workspace.ts). Local development keeps the
+ *   endpoint available for E2E provisioning.
  */
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/prisma";
-import { isInternalMode } from "@/lib/internal-mode";
 import { sendEmail, resetPasswordEmail } from "@/lib/email";
 
 export const auth = betterAuth({
@@ -26,7 +26,7 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL,
   emailAndPassword: {
     enabled: true,
-    disableSignUp: isInternalMode(),
+    disableSignUp: process.env.NODE_ENV === "production",
     // "Forgot password" flow: Better Auth emails a one-time link that
     // redirects to /reset-password?token=… where the user sets a new
     // password. Requires RESEND_API_KEY + EMAIL_FROM in the environment.

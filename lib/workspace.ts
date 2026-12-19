@@ -60,8 +60,6 @@ export interface AuthenticatedWorkspaceContext {
     name: string;
     plan: string;
     ownerId: string | null;
-    stripeCustomerId?: string | null;
-    stripeSubscriptionId?: string | null;
   };
   /** Role in the resolved workspace: "owner" | "admin" | "member" */
   role: WorkspaceRole;

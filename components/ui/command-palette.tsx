@@ -6,10 +6,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, LayoutDashboard, FlaskConical, Activity, Users,
   Contact, Brain, Layout, FileText, Settings, HelpCircle,
-  ArrowRight, Command, Trophy, Megaphone, CreditCard,
+  ArrowRight, Command, Trophy, Megaphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { isInternalMode } from "@/lib/internal-mode";
 
 interface CommandItem { label: string; href: string; icon: React.ElementType; section: string; keywords?: string[]; }
 
@@ -20,7 +19,6 @@ const commands: CommandItem[] = [
   { label: "AI Verdict & Executive Brief", href: "/dashboard/ai-analyst", icon: Brain, section: "Solo Validation", keywords: ["verdict", "go", "pivot", "kill", "pdf", "export", "report", "brief"] },
   { label: "Traffic & Ad Webhooks Studio", href: "/dashboard/traffic", icon: Megaphone, section: "Solo Growth & Ads", keywords: ["traffic", "ads", "utm", "campaign", "meta", "capi", "linkedin", "google", "webhooks"] },
   { label: "Ad Pixels & Outbound Webhooks", href: "/dashboard/settings/integrations", icon: Settings, section: "Operations", keywords: ["pixel", "meta", "google", "linkedin", "webhook", "zapier"] },
-  { label: "Billing & Plans", href: "/dashboard/billing", icon: CreditCard, section: "Operations", keywords: ["billing", "subscription", "plans", "stripe", "invoices"] },
   { label: "Audit & Activity Log", href: "/dashboard/history/activity", icon: Activity, section: "Operations", keywords: ["audit", "history", "logs", "events"] },
   { label: "Workspace Settings", href: "/dashboard/settings", icon: Settings, section: "Operations", keywords: ["workspace", "account", "keys"] },
   { label: "Help & Shortcuts", href: "/dashboard/help", icon: HelpCircle, section: "Operations", keywords: ["docs", "support", "keys"] },
@@ -50,11 +48,7 @@ export function CommandPalette() {
     });
   }, [open]);
 
-  const allCommands = [
-    // Internal deployment: the dormant SaaS billing surface stays hidden.
-    ...(isInternalMode() ? commands.filter((cmd) => cmd.href !== "/dashboard/billing") : commands),
-    ...dynamic,
-  ];
+  const allCommands = [...commands, ...dynamic];
 
   const filtered = allCommands.filter((cmd) => {
     const q = query.toLowerCase();

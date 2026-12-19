@@ -8,6 +8,15 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
+vi.mock("@/lib/auth-client", () => ({
+  authClient: {
+    useSession: () => ({
+      data: { user: { name: "Test User", email: "test@example.com" } },
+      isPending: false,
+    }),
+  },
+}));
+
 describe("OnboardingPage", () => {
   beforeEach(() => {
     useWizardStore.getState().reset();

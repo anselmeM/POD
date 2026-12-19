@@ -22,7 +22,6 @@
  *      to keep the primary desktop navbar uncluttered:
  *      • Traffic & Ads (`/dashboard/traffic`)
  *      • Team & Roles (`/dashboard/team`)
- *      • Billing & Plans (`/dashboard/billing`)
  *      • Workspace Settings (`/dashboard/settings`)
  * 
  * 3. Global Notification Center:
@@ -46,7 +45,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell, ChevronDown, Menu, X,
-  LogOut, Settings, User, CreditCard,
+  LogOut, Settings, User,
   LayoutDashboard, FlaskConical, Layout, Activity, Brain,
   Users, Contact, FileText, Zap, History, Check, Megaphone, Trophy, HelpCircle,
 } from "lucide-react";
@@ -58,7 +57,6 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ShortcutHelp } from "@/components/ui/shortcut-help";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { authClient } from "@/lib/auth-client";
-import { isInternalMode } from "@/lib/internal-mode";
 
 /**
  * 3 Core Primary Validation Pillars displayed directly in the desktop header.
@@ -77,7 +75,6 @@ const ALL_MOBILE_NAV = [
   { label: "Portfolio", href: "/dashboard/portfolio", icon: Trophy },
   { label: "Traffic & Attribution", href: "/dashboard/traffic", icon: Megaphone },
   { label: "AI Verdict Brief", href: "/dashboard/ai-analyst", icon: Brain },
-  { label: "Billing & Plans", href: "/dashboard/billing", icon: CreditCard },
   { label: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
@@ -154,12 +151,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [helpOpen, setHelpOpen] = useState(false);
   const [notifications, setNotifications] = useState<DashboardNotification[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
-
-  // Internal deployment: hide the dormant SaaS billing surface from the UI.
-  const internal = isInternalMode();
-  const mobileNav = internal
-    ? ALL_MOBILE_NAV.filter((item) => item.href !== "/dashboard/billing")
-    : ALL_MOBILE_NAV;
 
   const unread = notifications.filter((n) => !n.read).length;
   const notifRef = useRef<HTMLDivElement>(null);
@@ -519,15 +510,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       >
                         <Megaphone className="w-4 h-4 text-pink-400" /> Traffic & Ads
                       </Link>
-                      {!internal && (
-                        <Link
-                          href="/dashboard/billing"
-                          onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--dash-text-secondary)] hover:bg-surface-elevated hover:text-[var(--dash-text-primary)] transition-colors"
-                        >
-                          <CreditCard className="w-4 h-4 text-blue" /> Billing & Plans
-                        </Link>
-                      )}
                       <Link
                         href="/dashboard/help"
                         onClick={() => setUserMenuOpen(false)}
@@ -572,7 +554,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               className="lg:hidden overflow-hidden glass border-b border-border px-4 py-4"
             >
               <div className="grid grid-cols-2 gap-1.5">
-                {mobileNav.map((item) => {
+                {ALL_MOBILE_NAV.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.href);
                   return (

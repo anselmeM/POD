@@ -37,7 +37,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { checkWorkspaceLimit } from "@/lib/plan-limits";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
 
 /**
@@ -224,37 +223,6 @@ export async function POST(request: NextRequest) {
     });
     if (!rateLimitResult.success) {
       return createRateLimitResponse(rateLimitResult);
-    }
-
-    // Step 1c: The generated experiment is created in "running" state, so it
-    // must pass the active-experiments quota gate like POST /api/experiments
-    // (otherwise this endpoint is a free quota bypass).
-    const quota = await checkWorkspaceLimit(workspaceId, "activeExperiments");
-    if (!quota.allowed) {
-      return NextResponse.json(
-        {
-          error: quota.message,
-          upgradeRequired: true,
-          current: quota.current,
-          limit: quota.limit,
-        },
-        { status: 402 }
-      );
-    }
-
-    // Step 1d: One landing page is published per variant (2 total), so the
-    // landing-pages quota must have room for both before generating anything.
-    const landingQuota = await checkWorkspaceLimit(workspaceId, "landingPages");
-    if (landingQuota.current + 2 > landingQuota.limit) {
-      return NextResponse.json(
-        {
-          error: `This smoke test publishes 2 landing pages (one per variant) and would exceed your ${landingQuota.planName} landing-pages limit (${landingQuota.limit}). Please upgrade or free up pages first.`,
-          upgradeRequired: true,
-          current: landingQuota.current,
-          limit: landingQuota.limit,
-        },
-        { status: 402 }
-      );
     }
 
     // Step 2: Resolve or auto-create project container (an explicitly passed

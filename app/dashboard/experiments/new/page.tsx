@@ -18,18 +18,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { QuotaGuardModal } from "@/components/billing/quota-guard-modal";
 import { SurveyBuilder } from "@/components/wizard/survey-builder";
 import { AccentColorField } from "@/components/wizard/accent-color-field";
 import { LaunchSuccess } from "@/components/wizard/launch-success";
 import { PreviewPanel } from "@/components/wizard/preview-panel";
 import { apiGet } from "@/lib/api-client";
-import {
-  parseApiResponse,
-  requireApiData,
-  QuotaExceededError,
-} from "@/lib/api-response";
-import type { QuotaDetail } from "@/lib/quota";
+import { parseApiResponse, requireApiData } from "@/lib/api-response";
 import { slugify } from "@/lib/slug";
 import {
   buildDefaultCta,
@@ -186,11 +180,9 @@ export default function NewExperimentPage() {
   // Projects & Workspace context
   const [projects, setProjects] = useState<Project[]>([]);
 
-  // Submitting & Quota State
+  // Submitting State
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [quotaModalOpen, setQuotaModalOpen] = useState(false);
-  const [quotaDetail, setQuotaDetail] = useState<QuotaDetail>({});
   const [launchSuccess, setLaunchSuccess] = useState<LaunchedSmokeTest | null>(null);
   const [copiedLink, setCopiedLink] = useState<"A" | "B" | null>(null);
 
@@ -371,7 +363,7 @@ export default function NewExperimentPage() {
     const result = await parseApiResponse<{
       data?: { id?: string; variants?: { id?: string }[] };
     }>(res, "create experiment");
-    const experiment = requireApiData(result, "activeExperiments").data;
+    const experiment = requireApiData(result).data;
     if (!experiment?.id) throw new Error("Experiment creation returned no id");
 
     const variantIds = (experiment.variants ?? [])
@@ -440,7 +432,7 @@ export default function NewExperimentPage() {
         res,
         `create landing page ${variant.key}`
       );
-      const page = requireApiData(result, "landingPages").data;
+      const page = requireApiData(result).data;
       publishedSlugs.push(page?.slug || variant.slug);
     }
 
@@ -477,12 +469,7 @@ export default function NewExperimentPage() {
         name: productName.trim(),
       });
     } catch (err) {
-      if (err instanceof QuotaExceededError) {
-        setQuotaDetail(err.detail);
-        setQuotaModalOpen(true);
-      } else {
-        setError((err as Error).message);
-      }
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -972,16 +959,6 @@ export default function NewExperimentPage() {
         </div>
       </div>
       )}
-
-      {/* Quota Limit Guard Modal */}
-      <QuotaGuardModal
-        open={quotaModalOpen}
-        onClose={() => setQuotaModalOpen(false)}
-        resource={quotaDetail.resource || "activeExperiments"}
-        current={quotaDetail.current}
-        limit={quotaDetail.limit}
-        description={quotaDetail.message}
-      />
     </div>
   );
 }

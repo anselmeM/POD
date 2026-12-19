@@ -3,7 +3,16 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { Target, Share2, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { ChannelAttribution as ChannelAttributionType } from "@/lib/types";
+import { apiGet, apiSend } from "@/lib/api-client";
+import type { AdConversionPayload } from "@/lib/webhooks";
+import type {
+  ChannelAttribution as ChannelAttributionType,
+  Experiment,
+  LandingPage,
+  TrafficAttributionResponse,
+  WebhookRecord,
+  WebhookTestResult,
+} from "@/lib/types";
 
 import { UtmLinkGenerator } from "./components/UtmLinkGenerator";
 import { ChannelAttribution } from "./components/ChannelAttribution";
@@ -13,8 +22,8 @@ export default function TrafficCampaignPage() {
   const [activeTab, setActiveTab] = useState<"utm-builder" | "attribution" | "ad-webhooks">("utm-builder");
 
   // Selection & Context
-  const [, setExperiments] = useState<any[]>([]);
-  const [landingPages, setLandingPages] = useState<any[]>([]);
+  const [, setExperiments] = useState<Experiment[]>([]);
+  const [landingPages, setLandingPages] = useState<LandingPage[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string>("");
   const [selectedTitle, setSelectedTitle] = useState<string>("B2B Workflow Automation");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -41,12 +50,12 @@ export default function TrafficCampaignPage() {
   const [expectedCvr, setExpectedCvr] = useState(6.5);
 
   // Webhooks State
-  const [registeredWebhooks, setRegisteredWebhooks] = useState<any[]>([]);
+  const [registeredWebhooks, setRegisteredWebhooks] = useState<WebhookRecord[]>([]);
   const [webhookTestUrl, setWebhookTestUrl] = useState("");
   const [testIsPreorder, setTestIsPreorder] = useState(true);
   const [testingWebhook, setTestingWebhook] = useState(false);
-  const [webhookTestResult, setWebhookTestResult] = useState<any>(null);
-  const [samplePayload, setSamplePayload] = useState<any>(null);
+  const [webhookTestResult, setWebhookTestResult] = useState<WebhookTestResult | null>(null);
+  const [samplePayload, setSamplePayload] = useState<AdConversionPayload | null>(null);
   const [payloadTab, setPayloadTab] = useState<"full" | "meta" | "google" | "linkedin">("full");
 
   const copyToClipboard = useCallback((text: string, key: string) => {
@@ -58,10 +67,9 @@ export default function TrafficCampaignPage() {
   }, []);
 
   const fetchWebhooks = useCallback(() => {
-    fetch("/api/webhooks")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        const list = j?.data || [];
+    apiGet<{ data?: WebhookRecord[] }>("/api/webhooks")
+      .then((json) => {
+        const list = json.data || [];
         setRegisteredWebhooks(list);
         if (list.length > 0) {
           setWebhookTestUrl((prev) => prev || list[0].url);
@@ -72,41 +80,39 @@ export default function TrafficCampaignPage() {
 
   // Initial Data Fetching
   useEffect(() => {
-    Promise.all([fetch("/api/experiments"), fetch("/api/landing-pages")])
-      .then(async ([expRes, pageRes]) => {
-        let defaultSlug = "smoke-test";
+    Promise.all([
+      apiGet<{ data?: Experiment[] }>("/api/experiments").catch(() => null),
+      apiGet<{ data?: LandingPage[] }>("/api/landing-pages").catch(() => null),
+    ]).then(([experimentsBody, pagesBody]) => {
+      let defaultSlug = "smoke-test";
 
-        if (expRes.ok) {
-          const expData = await expRes.json();
-          const list = Array.isArray(expData.data) ? expData.data : [];
-          setExperiments(list);
-          if (list.length > 0) {
-            setSelectedTitle(list[0].name);
-          }
+      if (experimentsBody) {
+        const list = Array.isArray(experimentsBody.data) ? experimentsBody.data : [];
+        setExperiments(list);
+        if (list.length > 0) {
+          setSelectedTitle(list[0].name);
         }
-        if (pageRes.ok) {
-          const pageData = await pageRes.json();
-          const pages = Array.isArray(pageData.data) ? pageData.data : [];
-          setLandingPages(pages);
-          if (pages.length > 0) {
-            defaultSlug = pages[0].slug;
-            setSelectedSlug(pages[0].slug);
-          }
+      }
+      if (pagesBody) {
+        const pages = Array.isArray(pagesBody.data) ? pagesBody.data : [];
+        setLandingPages(pages);
+        if (pages.length > 0) {
+          defaultSlug = pages[0].slug;
+          setSelectedSlug(pages[0].slug);
         }
+      }
 
-        if (typeof window !== "undefined") {
-          setBaseUrl(`${window.location.origin}/p/${defaultSlug}`);
-        }
-      })
-      .catch(() => {});
+      if (typeof window !== "undefined") {
+        setBaseUrl(`${window.location.origin}/p/${defaultSlug}`);
+      }
+    });
 
     fetchWebhooks();
 
-    fetch("/api/webhooks/test")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (j?.samplePayload) {
-          setSamplePayload(j.samplePayload);
+    apiGet<{ success?: boolean; samplePayload?: AdConversionPayload }>("/api/webhooks/test")
+      .then((json) => {
+        if (json?.samplePayload) {
+          setSamplePayload(json.samplePayload);
         }
       })
       .catch(() => {});
@@ -116,9 +122,8 @@ export default function TrafficCampaignPage() {
   useEffect(() => {
     if (activeTab === "attribution" && attribution.length === 0) {
       setAttributionLoading(true);
-      fetch("/api/traffic/attribution")
-        .then(async (r) => (r.ok ? r.json() : {}))
-        .then((json: any) => {
+      apiGet<TrafficAttributionResponse>("/api/traffic/attribution")
+        .then((json) => {
           if (json?.data) {
             setAttribution(json.data.channels || []);
             setTotalVisitors(json.data.totalVisitors || 0);
@@ -187,23 +192,18 @@ export default function TrafficCampaignPage() {
     setTestingWebhook(true);
     setWebhookTestResult(null);
     try {
-      const res = await fetch("/api/webhooks/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: webhookTestUrl,
-          isPreorder: testIsPreorder,
-        }),
+      const data = await apiSend<WebhookTestResult>("/api/webhooks/test", "POST", {
+        url: webhookTestUrl,
+        isPreorder: testIsPreorder,
       });
-      const data = await res.json();
       setWebhookTestResult(data);
       if (data.payload) {
         setSamplePayload(data.payload);
       }
-    } catch (err: any) {
+    } catch (err) {
       setWebhookTestResult({
         success: false,
-        error: err?.message || "Failed to reach test server",
+        error: err instanceof Error ? err.message : "Failed to reach test server",
       });
     } finally {
       setTestingWebhook(false);
@@ -211,21 +211,18 @@ export default function TrafficCampaignPage() {
   };
 
   const handleAddWebhook = async (url: string, events: string[]) => {
-    const res = await fetch("/api/webhooks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, events }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || "Failed to add webhook");
-    }
+    await apiSend<{ data: WebhookRecord }>("/api/webhooks", "POST", { url, events });
     fetchWebhooks();
   };
 
   const handleDeleteWebhook = async (id: string) => {
-    await fetch(`/api/webhooks?id=${id}`, { method: "DELETE" });
-    fetchWebhooks();
+    try {
+      await apiSend<{ success: boolean }>(`/api/webhooks?id=${id}`, "DELETE");
+    } catch {
+      // Keep the list in sync even if the delete fails.
+    } finally {
+      fetchWebhooks();
+    }
   };
 
   return (

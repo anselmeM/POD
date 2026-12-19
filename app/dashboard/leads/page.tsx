@@ -6,7 +6,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLeadStore } from "@/lib/store";
-import type { LeadStatus, FunnelStage } from "@/lib/types";
+import { apiGet } from "@/lib/api-client";
+import type {
+  AudiencesResponse,
+  AudienceProfile,
+  AudienceSegment,
+  FunnelResponse,
+  FunnelStage,
+  LeadStatus,
+  SignalEventRecord,
+  SurveyAnalytics,
+  SurveyAnalyticsResponse,
+} from "@/lib/types";
 import {
   Users, Target, TrendingUp, Search, Filter, AlertCircle, RefreshCw,
   Globe, Building2, Briefcase, Activity, Zap, ExternalLink, ArrowRight,
@@ -73,29 +84,15 @@ export default function LeadsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
 
   // Attribution & Audience State
-  const [audience, setAudience] = useState<any>(null);
-  const [segments, setSegments] = useState<any[]>([]);
+  const [audience, setAudience] = useState<AudienceProfile | null>(null);
+  const [segments, setSegments] = useState<AudienceSegment[]>([]);
   const [audienceLoading, setAudienceLoading] = useState(false);
 
   // Signals State
   const [funnel, setFunnel] = useState<FunnelStage[]>([]);
-  const [signalEvents, setSignalEvents] = useState<any[]>([]);
+  const [, setSignalEvents] = useState<SignalEventRecord[]>([]);
   const [signalsLoading, setSignalsLoading] = useState(false);
-  const [surveyAnalytics, setSurveyAnalytics] = useState<{
-    totalResponses: number;
-    avgAcceptablePrice: number;
-    problemDistribution: Array<{ label: string; count: number; percentage: number }>;
-    priceElasticity: Array<{ tier: string; count: number; percentage: number }>;
-    recentResponses: Array<{
-      id: string;
-      timestamp: string;
-      problem: string;
-      willingPrice: string;
-      customNotes?: string;
-      email?: string;
-      name?: string;
-    }>;
-  } | null>(null);
+  const [surveyAnalytics, setSurveyAnalytics] = useState<SurveyAnalytics | null>(null);
 
   useEffect(() => {
     fetchLeads();
@@ -115,13 +112,11 @@ export default function LeadsPage() {
   useEffect(() => {
     if (activeTab === "attribution" && segments.length === 0) {
       setAudienceLoading(true);
-      fetch("/api/audiences")
-        .then((r) => (r.ok ? r.json() : {}))
-        .then((data: any) => {
+      apiGet<AudiencesResponse>("/api/audiences")
+        .then((data) => {
           setAudience(data?.audience || null);
           setSegments(Array.isArray(data?.segments) ? data.segments : []);
         })
-
         .catch(() => {})
         .finally(() => setAudienceLoading(false));
     }
@@ -132,25 +127,20 @@ export default function LeadsPage() {
     if (activeTab === "signals") {
       setSignalsLoading(true);
       Promise.all([
-        fetch("/api/funnel"),
-        fetch("/api/signals"),
-        fetch("/api/signals/survey"),
+        apiGet<FunnelResponse>("/api/funnel").catch(() => null),
+        apiGet<{ data?: SignalEventRecord[] }>("/api/signals").catch(() => null),
+        apiGet<SurveyAnalyticsResponse>("/api/signals/survey").catch(() => null),
       ])
-        .then(async ([fRes, sRes, surRes]) => {
-          if (fRes.ok) {
-            const fData = await fRes.json();
+        .then(([fData, sData, surData]) => {
+          if (fData) {
             const raw = fData.data;
             setFunnel(Array.isArray(raw) ? raw : Array.isArray(raw?.stages) ? raw.stages : []);
           }
-          if (sRes.ok) {
-            const sData = await sRes.json();
+          if (sData) {
             setSignalEvents(Array.isArray(sData.data) ? sData.data : []);
           }
-          if (surRes.ok) {
-            const surData = await surRes.json();
-            if (surData?.data) {
-              setSurveyAnalytics(surData.data);
-            }
+          if (surData?.data) {
+            setSurveyAnalytics(surData.data);
           }
         })
         .catch(() => {})
@@ -562,7 +552,7 @@ export default function LeadsPage() {
                     <div>
                       <p className="text-xs text-text-tertiary mb-2">Interests</p>
                       <div className="flex flex-wrap gap-2">
-                        {audience.interests?.map((i: string) => <Badge key={i} variant="blue">{i}</Badge>)}
+                        {audience.interests?.map((i) => <Badge key={i} variant="blue">{i}</Badge>)}
                       </div>
                     </div>
                   </>

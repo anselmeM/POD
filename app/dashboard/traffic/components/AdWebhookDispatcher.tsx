@@ -10,18 +10,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { AdConversionPayload } from "@/lib/webhooks";
+import type { WebhookRecord, WebhookTestResult } from "@/lib/types";
 
 interface AdWebhookDispatcherProps {
-  registeredWebhooks: any[];
+  registeredWebhooks: WebhookRecord[];
   onRefreshWebhooks: () => void;
   webhookTestUrl: string;
   setWebhookTestUrl: (url: string) => void;
   testIsPreorder: boolean;
   setTestIsPreorder: (val: boolean) => void;
   testingWebhook: boolean;
-  webhookTestResult: any;
+  webhookTestResult: WebhookTestResult | null;
   onTestWebhook: () => void;
-  samplePayload: any;
+  samplePayload: AdConversionPayload | null;
   payloadTab: "full" | "meta" | "google" | "linkedin";
   setPayloadTab: (tab: "full" | "meta" | "google" | "linkedin") => void;
   onDeleteWebhook: (id: string) => Promise<void>;
@@ -68,8 +70,8 @@ export function AdWebhookDispatcher({
       setNewUrl("");
       setShowAddForm(false);
       onRefreshWebhooks();
-    } catch (err: any) {
-      setAddError(err?.message || "Failed to create webhook");
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Failed to create webhook");
     } finally {
       setAddingWebhook(false);
     }
@@ -235,7 +237,7 @@ export function AdWebhookDispatcher({
                       <Badge variant="green" className="text-[9px] py-0">Active</Badge>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      {Array.isArray(wh.events) && wh.events.map((ev: string) => (
+                      {wh.events.map((ev) => (
                         <span key={ev} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface border border-border text-text-tertiary">
                           {ev}
                         </span>

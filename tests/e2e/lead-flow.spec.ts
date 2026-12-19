@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { provisionUser } from "./helpers";
 
 /**
  * End-to-end lead flow without UI fragility:
@@ -9,20 +10,9 @@ import { test, expect } from "@playwright/test";
  * so it exercises the same code path as a visitor's browser.
  */
 test("public lead capture reaches the portfolio", async ({ page }) => {
+  await provisionUser(page, "lead");
   const stamp = Date.now();
-  const email = `e2e-lead-${stamp}@example.com`;
-  const password = "e2e-password-123";
   const productName = `E2E Lead Flow ${stamp}`;
-
-  const signUp = await page.request.post("/api/auth/sign-up/email", {
-    data: { email, password, name: "E2E Lead Flow" },
-  });
-  if (!signUp.ok()) {
-    const signIn = await page.request.post("/api/auth/sign-in/email", {
-      data: { email, password },
-    });
-    expect(signIn.ok()).toBeTruthy();
-  }
 
   const createRes = await page.request.post("/api/projects", {
     data: {

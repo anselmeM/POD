@@ -6,11 +6,10 @@
  * - POST /api/internal/intake (FirstMileDev website lead intake)
  *
  * Keeping both on one helper guarantees the wizard and intake produce the
- * same shape (naming, slug rules, quota behaviour), so the dashboard and
+ * same shape (naming, slug rules, first-page setup), so the dashboard and
  * engagement conventions stay consistent.
  */
 import { prisma } from "@/lib/prisma";
-import { checkWorkspaceLimit } from "@/lib/plan-limits";
 import { slugify } from "@/lib/slug";
 
 export interface CreateInitialValidationInput {
@@ -70,39 +69,36 @@ export async function createInitialValidation(
   });
 
   // Initial smoke-test page so the flow ends with a usable page. Non-fatal:
-  // if the landing-pages quota is exhausted or creation fails, the project +
-  // experiment still succeed and a page can be created manually.
+  // if creation fails, the project + experiment still succeed and a page can
+  // be created manually.
   let landingPage: Record<string, unknown> | null = null;
   try {
-    const quota = await checkWorkspaceLimit(input.workspaceId, "landingPages");
-    if (quota.allowed) {
-      const priceMatch = String(input.expectedPrice || "").match(/\d+/);
-      const priceAnchor = priceMatch ? Number(priceMatch[0]) * 100 : 4900;
+    const priceMatch = String(input.expectedPrice || "").match(/\d+/);
+    const priceAnchor = priceMatch ? Number(priceMatch[0]) * 100 : 4900;
 
-      const baseSlug = slugify(productName) || "smoke-test";
-      let slug = baseSlug;
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const existing = await prisma.landingPage.findUnique({ where: { slug } });
-        if (!existing) break;
-        slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}${attempt || ""}`;
-      }
-
-      landingPage = (await prisma.landingPage.create({
-        data: {
-          projectId: project.id,
-          experimentId,
-          name: `${productName} Smoke Page`,
-          template: "hero",
-          headline: String(input.oneLiner || productName).trim(),
-          subheadline: String(input.description || "").trim(),
-          cta: "Reserve Early Access",
-          positioning: "",
-          status: "draft",
-          slug,
-          priceAnchor,
-        },
-      })) as unknown as Record<string, unknown>;
+    const baseSlug = slugify(productName) || "smoke-test";
+    let slug = baseSlug;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const existing = await prisma.landingPage.findUnique({ where: { slug } });
+      if (!existing) break;
+      slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}${attempt || ""}`;
     }
+
+    landingPage = (await prisma.landingPage.create({
+      data: {
+        projectId: project.id,
+        experimentId,
+        name: `${productName} Smoke Page`,
+        template: "hero",
+        headline: String(input.oneLiner || productName).trim(),
+        subheadline: String(input.description || "").trim(),
+        cta: "Reserve Early Access",
+        positioning: "",
+        status: "draft",
+        slug,
+        priceAnchor,
+      },
+    })) as unknown as Record<string, unknown>;
   } catch (landingErr) {
     console.warn("Initial landing page creation failed (non-fatal):", landingErr);
     landingPage = null;

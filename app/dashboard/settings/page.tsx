@@ -4,12 +4,10 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
-import { User, Shield, AlertCircle, Plug, Users, History, HelpCircle, ArrowRight, CreditCard, Megaphone, Layers } from "lucide-react";
-import { isInternalMode } from "@/lib/internal-mode";
+import { User, Shield, AlertCircle, Plug, Users, History, HelpCircle, ArrowRight, Megaphone, Layers } from "lucide-react";
 
 function ConfirmDialog({
   open,
@@ -47,8 +45,6 @@ export default function SettingsPage() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const user = session?.user;
-  // Internal deployment: no plans/billing surface in the UI.
-  const internal = isInternalMode();
 
   const [workspace, setWorkspace] = useState<any>(null);
   const [workspaceName, setWorkspaceName] = useState("");
@@ -163,22 +159,6 @@ export default function SettingsPage() {
 
       {/* Operations & Secondary Tools Hub */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        {!internal && (
-          <Link
-            href="/dashboard/billing"
-            className="p-3 rounded-xl bg-surface-elevated border border-border hover:border-blue/40 transition-colors group flex flex-col justify-between"
-          >
-            <div className="flex items-center justify-between text-text-tertiary mb-2">
-              <CreditCard className="w-4 h-4 text-blue" />
-              <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-text-primary">Billing</p>
-              <p className="text-[10px] text-text-tertiary">Plans & Quotas</p>
-            </div>
-          </Link>
-        )}
-
         <Link
           href="/dashboard/settings/integrations"
           className="p-3 rounded-xl bg-surface-elevated border border-border hover:border-blue/40 transition-colors group flex flex-col justify-between"
@@ -379,29 +359,10 @@ export default function SettingsPage() {
                 onChange={(e) => setWorkspaceName(e.target.value)}
                 placeholder="My Startup Workspace"
               />
-              {!internal && (
-                <div className="flex items-center justify-between pt-1">
-                  <div>
-                    <p className="text-sm font-medium">Current Plan</p>
-                    <p className="text-xs text-text-tertiary">Active tier</p>
-                  </div>
-                  <Badge variant="blue" className="capitalize">
-                    {workspace?.plan || "Trial"}
-                  </Badge>
-                </div>
-              )}
               <div className="flex items-center gap-3 pt-2">
                 <Button onClick={handleSaveWorkspace} disabled={saving || !workspaceName.trim()}>
                   {saving ? "Saving..." : "Save Changes"}
                 </Button>
-                {!internal && (
-                  <Link href="/dashboard/billing">
-                    <Button variant="secondary">
-                      View Quotas & Billing
-                    </Button>
-                  </Link>
-                )}
-
               </div>
               {saved && <p className="text-sm text-green font-medium">Workspace updated successfully.</p>}
             </>

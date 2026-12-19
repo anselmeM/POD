@@ -25,6 +25,8 @@
  *    truth); this module intentionally does not model verdict DTOs.
  */
 
+import type { AdConversionPayload } from "@/lib/webhooks";
+
 // ============================================================================
 // 1. Workspaces, Members & Subscriptions
 // ============================================================================
@@ -314,5 +316,139 @@ export interface ChannelAttribution {
   conversionRate: number;
   costPerLead?: number;
   isWinner?: boolean;
+}
+
+/** Per-campaign rollup returned alongside channel attribution. */
+export interface CampaignAttribution {
+  name: string;
+  visitors: number;
+  leads: number;
+  cvr: number;
+}
+
+/** Aggregated traffic & attribution payload for the workspace. */
+export interface TrafficAttribution {
+  channels: ChannelAttribution[];
+  totalVisitors: number;
+  totalLeads: number;
+  totalPreorders: number;
+  topPerformingChannel: string;
+  campaigns: CampaignAttribution[];
+}
+
+export interface TrafficAttributionResponse {
+  success: boolean;
+  data: TrafficAttribution;
+}
+
+// ============================================================================
+// 9. Webhooks, audiences, signals & survey analytics
+// ============================================================================
+
+/** Workspace-registered outbound ad conversion webhook. */
+export interface WebhookRecord {
+  id: string;
+  workspaceId: string;
+  url: string;
+  events: string[];
+  secret: string;
+  active: boolean;
+  createdAt: string;
+}
+
+/** Result of a live webhook ping from `POST /api/webhooks/test`. */
+export interface WebhookTestResult {
+  success: boolean;
+  statusCode?: number;
+  statusText?: string;
+  responseTimeMs?: number;
+  responseSnippet?: string;
+  payload?: AdConversionPayload;
+  error?: string;
+}
+
+/** Target persona blueprint for the workspace's active project. */
+export interface AudienceProfile {
+  id: string;
+  primarySegment: string;
+  jobTitle: string;
+  industry: string;
+  companySize: string;
+  geography: string;
+  seniority: string;
+  interests: string[];
+  painPoints: string[];
+}
+
+/** Reachable audience segment belonging to an audience profile. */
+export interface AudienceSegment {
+  id: string;
+  name: string;
+  description: string;
+  reach: number;
+  intentScore: number;
+  status: string;
+}
+
+export interface AudiencesResponse {
+  audience: AudienceProfile | null;
+  segments: AudienceSegment[];
+}
+
+/** Serialized behavioral telemetry event from `GET /api/signals`. */
+export interface SignalEventRecord {
+  id: string;
+  experimentId: string;
+  visitorId: string;
+  eventType: string;
+  variantId: string;
+  metadata: Record<string, unknown>;
+  timestamp: string;
+  createdAt: string;
+}
+
+export interface FunnelResponse {
+  data?: FunnelStage[] | { stages?: FunnelStage[] };
+  stages?: FunnelStage[];
+  totalEvents?: number;
+  experimentId?: string;
+}
+
+export interface SurveyProblemShare {
+  label: string;
+  count: number;
+  percentage: number;
+}
+
+export interface SurveyPriceTier {
+  tier: string;
+  count: number;
+  percentage: number;
+}
+
+export interface SurveyResponseRecord {
+  id: string;
+  timestamp: string;
+  experimentId: string;
+  variantId: string;
+  problem: string;
+  willingPrice: string;
+  customNotes: string;
+  email: string;
+  name: string;
+}
+
+/** Aggregated micro-survey analytics from `GET /api/signals/survey`. */
+export interface SurveyAnalytics {
+  totalResponses: number;
+  avgAcceptablePrice: number;
+  problemDistribution: SurveyProblemShare[];
+  priceElasticity: SurveyPriceTier[];
+  recentResponses: SurveyResponseRecord[];
+}
+
+export interface SurveyAnalyticsResponse {
+  success: boolean;
+  data: SurveyAnalytics;
 }
 

@@ -5,7 +5,6 @@
  *   $env:CREATE_USER_EMAIL = "you@firstmiledev.com"
  *   $env:CREATE_USER_PASSWORD = "<set-securely-in-this-shell-only>"
  *   $env:CREATE_USER_NAME = "Your Name"          # optional
- *   $env:INTERNAL_MODE = "0"                     # BA sign-up must be enabled for this run
  *   npx tsx scripts/create-user.mts
  *
  * Notes:
@@ -63,8 +62,8 @@ async function main() {
     });
   } catch (err) {
     console.error(
-      "Sign-up failed. In internal mode (INTERNAL_MODE=1) Better Auth has sign-up disabled — " +
-        "re-run with INTERNAL_MODE=0 for this provisioning shell only.",
+      "Sign-up failed. Better Auth disables sign-up when NODE_ENV=production — " +
+        "run this provisioning script with NODE_ENV unset/development.",
       err instanceof Error ? err.message : err
     );
     process.exit(1);

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { serializeExperiment } from "@/lib/serialize";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { checkWorkspaceLimit, isActiveExperimentStatus } from "@/lib/plan-limits";
 import { createNotification } from "@/lib/notifications";
 
 /** GET /api/experiments — list all experiments for caller's workspace */
@@ -67,23 +66,6 @@ export async function POST(request: NextRequest) {
 
     if (!project) {
       return NextResponse.json({ error: "Project not found in your workspace" }, { status: 403 });
-    }
-
-    // Enforce plan limit for active experiments
-    const isTargetActive = isActiveExperimentStatus(body.status);
-    if (isTargetActive) {
-      const quota = await checkWorkspaceLimit(ctx.workspace.id, "activeExperiments");
-      if (!quota.allowed) {
-        return NextResponse.json(
-          {
-            error: quota.message,
-            upgradeRequired: true,
-            current: quota.current,
-            limit: quota.limit,
-          },
-          { status: 402 }
-        );
-      }
     }
 
     const variantsInput = (Array.isArray(body.variants) ? body.variants : []) as Record<string, unknown>[];

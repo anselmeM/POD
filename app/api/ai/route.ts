@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
-import { getPlanLimits } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 
@@ -111,13 +110,6 @@ export async function POST(req: NextRequest) {
 
   if (!rateLimitResult.success) {
     return createRateLimitResponse(rateLimitResult);
-  }
-
-  if (!getPlanLimits(ctx.workspace.plan).canUseAIAnalyst) {
-    return NextResponse.json(
-      { error: "AI Analyst is not available on your current plan. Please upgrade to continue.", upgradeRequired: true },
-      { status: 403 }
-    );
   }
 
   try {

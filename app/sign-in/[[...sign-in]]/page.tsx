@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { BRAND } from "@/lib/constants";
 import { authClient } from "@/lib/auth-client";
-import { isInternalMode } from "@/lib/internal-mode";
 
 function safeRedirectTarget(): string {
   if (typeof window === "undefined") return "/dashboard";
@@ -21,7 +20,6 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const internalMode = isInternalMode();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,15 +120,6 @@ export default function SignInPage() {
             Forgot password?
           </Link>
         </p>
-
-        {!internalMode && (
-          <p className="text-sm text-text-secondary text-center">
-            Don&apos;t have an account?{" "}
-            <Link href="/sign-up" className="text-blue hover:underline font-medium">
-              Sign up
-            </Link>
-          </p>
-        )}
       </div>
     </div>
   );

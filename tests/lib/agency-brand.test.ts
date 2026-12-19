@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { getReportBranding } from "@/lib/agency-brand";
 
-const KEYS = ["INTERNAL_MODE", "NEXT_PUBLIC_INTERNAL_MODE", "AGENCY_NAME", "AGENCY_CONTACT_EMAIL", "AGENCY_WEBSITE"] as const;
+const KEYS = ["AGENCY_NAME", "AGENCY_CONTACT_EMAIL", "AGENCY_WEBSITE"] as const;
 
 function setEnv(key: string, value: string | undefined) {
   const env = process.env as Record<string, string | undefined>;
@@ -9,19 +9,12 @@ function setEnv(key: string, value: string | undefined) {
   else env[key] = value;
 }
 
-describe("getReportBranding — agency vs public report branding", () => {
+describe("getReportBranding — agency report branding", () => {
   afterEach(() => {
     for (const key of KEYS) setEnv(key, undefined);
   });
 
-  it("keeps PoD branding in public SaaS mode", () => {
-    const b = getReportBranding();
-    expect(b.name).toBe("Proof of Demand");
-    expect(b.agency).toBe(false);
-  });
-
-  it("presents FirstMileDev in internal mode", () => {
-    setEnv("INTERNAL_MODE", "1");
+  it("presents FirstMileDev agency branding by default", () => {
     const b = getReportBranding();
     expect(b.name).toBe("FirstMileDev");
     expect(b.tagline).toBe("Market validation sprints");
@@ -29,7 +22,6 @@ describe("getReportBranding — agency vs public report branding", () => {
   });
 
   it("allows agency name and contact overrides via env", () => {
-    setEnv("NEXT_PUBLIC_INTERNAL_MODE", "1");
     setEnv("AGENCY_NAME", "Acme Studio");
     setEnv("AGENCY_CONTACT_EMAIL", "hello@acme.example");
     setEnv("AGENCY_WEBSITE", "https://acme.example");

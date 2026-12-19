@@ -31,8 +31,20 @@ export function ProblemTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-3xl mx-auto px-6 py-24"
       >
+        {page.brandName && (
+          <motion.div variants={fadeIn} className="mb-8 text-center text-sm font-semibold tracking-[0.2em] uppercase text-slate-400">
+            {page.brandName}
+          </motion.div>
+        )}
         <motion.div variants={fadeIn} className="text-center mb-16">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-red-500/10 text-red-400 text-sm font-medium border border-red-500/20 mb-6">
+          <span
+            className="inline-block px-4 py-1.5 rounded-full text-sm font-medium border mb-6"
+            style={{
+              color: page.accentColor || "#2563eb",
+              borderColor: `${page.accentColor || "#2563eb"}33`,
+              backgroundColor: `${page.accentColor || "#2563eb"}1a`,
+            }}
+          >
             {page.positioning || "Problem"}
           </span>
           <h1 className="text-4xl md:text-5xl font-bold mb-6">{page.headline}</h1>
@@ -56,7 +68,8 @@ export function ProblemTemplate({ page }: { page: LandingPage }) {
         <motion.div variants={fadeIn} className="text-center">
           <button
             onClick={handleCta}
-            className="px-8 py-4 bg-blue hover:bg-blue/90 text-white font-semibold rounded-xl text-lg transition-all cursor-pointer"
+            style={{ backgroundColor: page.accentColor || "#2563eb" }}
+            className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all cursor-pointer"
           >
             {page.cta}
             <ArrowRight className="inline-block ml-2 w-5 h-5" />

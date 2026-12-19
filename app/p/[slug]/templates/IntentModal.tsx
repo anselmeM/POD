@@ -7,6 +7,7 @@ import {
   Lock, MessageSquare, DollarSign, ChevronRight
 } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
+import { parseSurveyConfig } from "@/lib/survey";
 import { getStoredTrackingParams } from "./shared";
 
 interface IntentModalProps {
@@ -17,6 +18,9 @@ interface IntentModalProps {
 
 export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
   const surveyEnabled = page.surveyEnabled !== false;
+  // Per-client survey copy/options configured in the wizard, with a safe
+  // fallback for legacy or malformed values.
+  const survey = parseSurveyConfig(page.surveyQuestions);
   const [step, setStep] = useState<1 | 2 | 3>(surveyEnabled ? 1 : 3);
   const [selectedProblem, setSelectedProblem] = useState("");
   const [customProblem, setCustomProblem] = useState("");
@@ -289,20 +293,14 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                     <MessageSquare className="w-3.5 h-3.5" /> 30-Second Micro-Survey
                   </div>
                   <h2 className="text-xl font-bold text-white mb-1.5">
-                    What&apos;s the #1 frustration you need fixed?
+                    {survey.problem.label}
                   </h2>
                   <p className="text-xs text-slate-300 mb-5 leading-relaxed">
                     Help us tailor our upcoming release to solve your most critical bottleneck first.
                   </p>
 
                   <div className="space-y-2 mb-4">
-                    {[
-                      "Too much manual, repetitive workflow overhead",
-                      "Current tools are too slow, bloated, or overpriced",
-                      "Lack of real-time visibility & clear analytics",
-                      "Lost conversions and unpredictable customer churn",
-                      "Other",
-                    ].map((option) => (
+                    {survey.problem.options.map((option) => (
                       <button
                         key={option}
                         type="button"
@@ -365,34 +363,34 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                     <DollarSign className="w-3.5 h-3.5" /> Willingness to Pay
                   </div>
                   <h2 className="text-xl font-bold text-white mb-1.5">
-                    What monthly price feels like a total no-brainer?
+                    {survey.price.label}
                   </h2>
                   <p className="text-xs text-slate-300 mb-5 leading-relaxed">
                     Founding members lock in their selected tier for life upon release.
                   </p>
 
                   <div className="grid grid-cols-2 gap-2.5 mb-4">
-                    {[
-                      { price: "$19/mo", label: "Starter", desc: "Solopreneurs & indie hackers" },
-                      { price: "$49/mo", label: "Pro", desc: "Fast-moving startup teams" },
-                      { price: "$99/mo", label: "Growth", desc: "Scaleups needing automation" },
-                      { price: "$199/mo", label: "Enterprise", desc: "High-volume demand engines" },
-                    ].map((tier) => (
+                    {survey.price.options.map((price) => (
                       <button
-                        key={tier.price}
+                        key={price}
                         type="button"
-                        onClick={() => setSelectedPrice(tier.price)}
+                        onClick={() => setSelectedPrice(price)}
                         className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                          selectedPrice === tier.price
+                          selectedPrice === price
                             ? "bg-blue/15 border-blue text-white shadow-sm"
                             : "bg-slate-800/60 border-slate-700/80 text-slate-300 hover:bg-slate-800 hover:text-white"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="font-bold text-white">{tier.price}</span>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300">{tier.label}</span>
+                          <span className="font-bold text-white">{price}</span>
+                          <div
+                            className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                              selectedPrice === price ? "border-blue bg-blue" : "border-slate-500"
+                            }`}
+                          >
+                            {selectedPrice === price && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          </div>
                         </div>
-                        <p className="text-[11px] text-slate-400 leading-snug">{tier.desc}</p>
                       </button>
                     ))}
                   </div>

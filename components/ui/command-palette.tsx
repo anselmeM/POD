@@ -9,6 +9,7 @@ import {
   ArrowRight, Command, Trophy, Megaphone, CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isInternalMode } from "@/lib/internal-mode";
 
 interface CommandItem { label: string; href: string; icon: React.ElementType; section: string; keywords?: string[]; }
 
@@ -49,7 +50,11 @@ export function CommandPalette() {
     });
   }, [open]);
 
-  const allCommands = [...commands, ...dynamic];
+  const allCommands = [
+    // Internal deployment: the dormant SaaS billing surface stays hidden.
+    ...(isInternalMode() ? commands.filter((cmd) => cmd.href !== "/dashboard/billing") : commands),
+    ...dynamic,
+  ];
 
   const filtered = allCommands.filter((cmd) => {
     const q = query.toLowerCase();

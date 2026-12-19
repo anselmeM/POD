@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isInternalMode } from "@/lib/internal-mode";
 
 export interface PlanLimits {
   name: string;
@@ -103,6 +104,18 @@ export async function checkWorkspaceLimit(
   workspaceId: string,
   resource: ResourceType
 ): Promise<QuotaCheckResult> {
+  // Internal deployment (FirstMileDev): there is no plan to upgrade to, so
+  // quotas are advisory only. Never block work behind a 402 upgrade flow.
+  if (isInternalMode()) {
+    return {
+      allowed: true,
+      current: 0,
+      limit: Number.MAX_SAFE_INTEGER,
+      planName: "Internal",
+      resource,
+    };
+  }
+
   const workspace = await prisma.workspace.findUnique({
     where: { id: workspaceId },
   });

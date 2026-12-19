@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useLandingPageStore } from "@/lib/store";
 import { templateRenderers } from "@/app/p/[slug]/templates";
+import { SurveyBuilder } from "@/components/wizard/survey-builder";
+import { DEFAULT_SURVEY_CONFIG, parseSurveyConfig, serializeSurveyConfig, type SurveyConfig } from "@/lib/survey";
 import type { LandingPageTemplate } from "@/lib/types";
 
 const statusMap: Record<string, { variant: "green" | "blue" | "amber" | "default"; label: string }> = {
@@ -39,6 +41,9 @@ export default function LandingPageDetailPage() {
   const [depositAmount, setDepositAmount] = useState(100);
   const [priceAnchor, setPriceAnchor] = useState(4900);
   const [surveyEnabled, setSurveyEnabled] = useState(true);
+  const [brandName, setBrandName] = useState("");
+  const [accentColor, setAccentColor] = useState("#2563eb");
+  const [survey, setSurvey] = useState<SurveyConfig>(DEFAULT_SURVEY_CONFIG);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -52,6 +57,9 @@ export default function LandingPageDetailPage() {
       setDepositAmount(page.depositAmount ?? 100);
       setPriceAnchor(page.priceAnchor ?? 4900);
       setSurveyEnabled(page.surveyEnabled !== false);
+      setBrandName(page.brandName ?? "");
+      setAccentColor(page.accentColor ?? "#2563eb");
+      setSurvey(parseSurveyConfig(page.surveyQuestions));
     }
   }, [page]);
 
@@ -78,6 +86,9 @@ export default function LandingPageDetailPage() {
       depositAmount,
       priceAnchor,
       surveyEnabled,
+      brandName,
+      accentColor,
+      surveyQuestions: serializeSurveyConfig(survey),
     });
     setEditing(false);
   };
@@ -146,7 +157,7 @@ export default function LandingPageDetailPage() {
             {editing && (
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleSave}><Check className="w-3 h-3 mr-1" />Save</Button>
-                <Button variant="secondary" size="sm" onClick={() => { setEditing(false); setHeadline(page.headline); setSubheadline(page.subheadline); setCta(page.cta); setTemplate(page.template); setPositioning(page.positioning); }}>
+                <Button variant="secondary" size="sm" onClick={() => { setEditing(false); setHeadline(page.headline); setSubheadline(page.subheadline); setCta(page.cta); setTemplate(page.template); setPositioning(page.positioning); setBrandName(page.brandName ?? ""); setAccentColor(page.accentColor ?? "#2563eb"); }}>
                   <X className="w-3 h-3 mr-1" />Cancel
                 </Button>
               </div>
@@ -171,6 +182,24 @@ export default function LandingPageDetailPage() {
                   </select>
                 </div>
                 <Input label="Positioning" value={positioning} onChange={(e) => setPositioning(e.target.value)} />
+                <Input label="Brand Name (shown on page)" value={brandName} onChange={(e) => setBrandName(e.target.value)} />
+                <div>
+                  <label className="text-sm font-medium">Accent Color</label>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                      aria-label="Accent color"
+                      className="h-9 w-12 rounded-md border border-border bg-surface p-1 cursor-pointer"
+                    />
+                    <input
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                      className="w-32 h-9 px-2.5 rounded-lg border border-border bg-surface text-xs font-mono text-text-primary"
+                    />
+                  </div>
+                </div>
 
                 <div className="pt-2 border-t border-border space-y-3">
                   <div className="flex items-center justify-between">
@@ -238,6 +267,10 @@ export default function LandingPageDetailPage() {
                       />
                     </button>
                   </div>
+
+                  {surveyEnabled && (
+                    <SurveyBuilder value={survey} onChange={setSurvey} />
+                  )}
                 </div>
               </div>
               <div className="rounded-lg border border-border overflow-hidden">
@@ -245,7 +278,7 @@ export default function LandingPageDetailPage() {
                 <div className="max-h-[420px] overflow-auto bg-surface">
                   {(() => {
                     const Preview = templateRenderers[template] || templateRenderers.hero;
-                    const previewPage = { ...page, headline: headline || page.headline, subheadline: subheadline || page.subheadline, cta: cta || page.cta, template, positioning, preorderEnabled, depositAmount, priceAnchor, surveyEnabled };
+                    const previewPage = { ...page, headline: headline || page.headline, subheadline: subheadline || page.subheadline, cta: cta || page.cta, template, positioning, preorderEnabled, depositAmount, priceAnchor, surveyEnabled, brandName, accentColor };
                     return <div className="scale-[0.55] origin-top-left w-[182%] h-[380px] overflow-hidden"><Preview page={previewPage as never} /></div>;
                   })()}
                 </div>

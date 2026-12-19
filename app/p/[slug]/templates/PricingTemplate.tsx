@@ -31,8 +31,20 @@ export function PricingTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-2xl mx-auto px-6 py-24 text-center"
       >
+        {page.brandName && (
+          <motion.div variants={fadeIn} className="mb-8 text-sm font-semibold tracking-[0.2em] uppercase text-slate-400">
+            {page.brandName}
+          </motion.div>
+        )}
         <motion.div variants={fadeIn} className="mb-8">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-green-500/10 text-green-400 text-sm font-medium border border-green-500/20">
+          <span
+            className="inline-block px-4 py-1.5 rounded-full text-sm font-medium border"
+            style={{
+              color: page.accentColor || "#22c55e",
+              borderColor: `${page.accentColor || "#22c55e"}33`,
+              backgroundColor: `${page.accentColor || "#22c55e"}1a`,
+            }}
+          >
             {page.positioning || "Pricing Plan"}
           </span>
         </motion.div>
@@ -71,7 +83,8 @@ export function PricingTemplate({ page }: { page: LandingPage }) {
           </ul>
           <button
             onClick={() => handleCta("Starter")}
-            className="px-8 py-4 bg-blue hover:bg-blue/90 text-white font-semibold rounded-xl text-lg transition-all w-full cursor-pointer"
+            style={{ backgroundColor: page.accentColor || "#2563eb" }}
+            className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all w-full cursor-pointer"
           >
             {page.cta}
             <ArrowRight className="inline-block ml-2 w-5 h-5" />

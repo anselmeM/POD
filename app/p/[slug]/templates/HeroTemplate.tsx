@@ -31,8 +31,20 @@ export function HeroTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-4xl mx-auto px-6 py-24 text-center"
       >
+        {page.brandName && (
+          <motion.div variants={fadeIn} className="mb-8 text-sm font-semibold tracking-[0.2em] uppercase text-slate-400">
+            {page.brandName}
+          </motion.div>
+        )}
         <motion.div variants={fadeIn} className="mb-8">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-blue/10 text-blue text-sm font-medium border border-blue/20">
+          <span
+            className="inline-block px-4 py-1.5 rounded-full text-sm font-medium border"
+            style={{
+              color: page.accentColor || "#2563eb",
+              borderColor: `${page.accentColor || "#2563eb"}33`,
+              backgroundColor: `${page.accentColor || "#2563eb"}1a`,
+            }}
+          >
             {page.positioning}
           </span>
         </motion.div>
@@ -51,7 +63,8 @@ export function HeroTemplate({ page }: { page: LandingPage }) {
         <motion.div variants={fadeIn}>
           <button
             onClick={handleCta}
-            className="px-8 py-4 bg-blue hover:bg-blue/90 text-white font-semibold rounded-xl text-lg transition-all duration-200 shadow-lg shadow-blue/25 hover:shadow-blue/40 hover:-translate-y-0.5 cursor-pointer"
+            style={{ backgroundColor: page.accentColor || "#2563eb" }}
+            className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all duration-200 shadow-lg shadow-black/25 hover:-translate-y-0.5 cursor-pointer"
           >
             {page.cta}
             <ArrowRight className="inline-block ml-2 w-5 h-5" />

@@ -102,6 +102,24 @@ describe("Option 3: Stripe Monetization & Plan Quotas", () => {
       expect(resolvePlanConfig("enterprise")?.amount).toBe(99900);
       expect(resolvePlanConfig("sprint")?.mode).toBe("payment");
     });
+
+    it("treats quotas as advisory in internal mode (no upgrade flow)", async () => {
+      process.env.INTERNAL_MODE = "1";
+      try {
+        (prisma.workspace.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+          id: "ws-001",
+          plan: "trial",
+        });
+        (prisma.experiment.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(99);
+
+        const quota = await checkWorkspaceLimit("ws-001", "activeExperiments");
+
+        expect(quota.allowed).toBe(true);
+        expect(quota.planName).toBe("Internal");
+      } finally {
+        delete process.env.INTERNAL_MODE;
+      }
+    });
   });
 
   describe("Workspace Usage Calculation", () => {

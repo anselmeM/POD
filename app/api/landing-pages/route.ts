@@ -165,9 +165,11 @@ export async function POST(request: NextRequest) {
             variantId: validVariantId,
             preorderEnabled: Boolean(body.preorderEnabled),
             depositAmount: Math.round(Number(body.depositAmount) || 0),
-            priceAnchor: Math.round(Number(body.priceAnchor) || 49),
+            priceAnchor: Math.round(Number(body.priceAnchor) || 4900),
             surveyEnabled: body.surveyEnabled !== undefined ? Boolean(body.surveyEnabled) : true,
             surveyQuestions: typeof body.surveyQuestions === "string" ? body.surveyQuestions : JSON.stringify(body.surveyQuestions || []),
+            brandName: String(body.brandName || "").trim().slice(0, 60),
+            accentColor: String(body.accentColor || "#2563eb").trim(),
           },
         });
         return NextResponse.json({ data: updated }, { status: 200 });
@@ -199,9 +201,11 @@ export async function POST(request: NextRequest) {
         slug: finalSlug,
         preorderEnabled: Boolean(body.preorderEnabled),
         depositAmount: Math.round(Number(body.depositAmount) || 0),
-        priceAnchor: Math.round(Number(body.priceAnchor) || 49),
+        priceAnchor: Math.round(Number(body.priceAnchor) || 4900),
         surveyEnabled: body.surveyEnabled !== undefined ? Boolean(body.surveyEnabled) : true,
         surveyQuestions: typeof body.surveyQuestions === "string" ? body.surveyQuestions : JSON.stringify(body.surveyQuestions || []),
+        brandName: String(body.brandName || "").trim().slice(0, 60),
+        accentColor: String(body.accentColor || "#2563eb").trim(),
       },
     });
 

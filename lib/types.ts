@@ -265,6 +265,8 @@ export interface LandingPage {
   priceAnchor?: number;
   surveyEnabled?: boolean;
   surveyQuestions?: string;
+  brandName?: string;
+  accentColor?: string;
   visitors: number;
   conversions: number;
   bounceRate: number;

@@ -13,11 +13,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import type { Project } from "@/lib/types";
+import type { LandingPage, Project } from "@/lib/types";
 import { QuotaGuardModal } from "@/components/billing/quota-guard-modal";
+import { SurveyBuilder } from "@/components/wizard/survey-builder";
+import { LivePagePreview } from "@/components/wizard/live-page-preview";
+import { DEFAULT_SURVEY_CONFIG, serializeSurveyConfig, type SurveyConfig } from "@/lib/survey";
 
 type OfferType = "deposit" | "paid" | "waitlist";
-type TemplateType = "hero" | "problem" | "minimal" | "split";
+type TemplateType = "hero" | "problem" | "minimal" | "social-proof" | "pricing";
 
 const INSPIRATION_PITCHES = [
   { label: "B2B SaaS", name: "DocuFlow AI", pitch: "Reconcile vendor invoices and receipts automatically in 15 seconds" },
@@ -56,6 +59,21 @@ export default function NewExperimentPage() {
   // Step 3: Landing Page Template
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateType>("hero");
 
+  // Step 2 extras: page copy, branding and the intent survey
+  const [subheadline, setSubheadline] = useState("");
+  const [positioningText, setPositioningText] = useState("");
+  const [brandName, setBrandName] = useState("");
+  const [accentColor, setAccentColor] = useState("#2563eb");
+  const [surveyEnabled, setSurveyEnabled] = useState(true);
+  const [survey, setSurvey] = useState<SurveyConfig>(DEFAULT_SURVEY_CONFIG);
+
+  // Step 3 extras: per-variant copy and the preview tab
+  const [variantAHeadline, setVariantAHeadline] = useState("");
+  const [variantACta, setVariantACta] = useState("");
+  const [variantBHeadline, setVariantBHeadline] = useState("");
+  const [variantBCta, setVariantBCta] = useState("");
+  const [previewVariant, setPreviewVariant] = useState<"A" | "B">("A");
+
   // Projects & Workspace context
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState("");
@@ -64,20 +82,22 @@ export default function NewExperimentPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [quotaModalOpen, setQuotaModalOpen] = useState(false);
-  const [quotaDetail, setQuotaDetail] = useState<{ current?: number; limit?: number; message?: string }>({});
+  const [quotaDetail, setQuotaDetail] = useState<{ current?: number; limit?: number; message?: string; resource?: "activeExperiments" | "landingPages" | "teamMembers" }>({});
   const [launchSuccess, setLaunchSuccess] = useState<{
     slug: string;
+    slugB: string;
     experimentId: string;
     name: string;
   } | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedLink, setCopiedLink] = useState<"A" | "B" | null>(null);
 
-  const handleCopyLink = () => {
+  const handleCopyLink = (which: "A" | "B") => {
     if (launchSuccess && typeof window !== "undefined") {
-      const url = `${window.location.origin}/p/${launchSuccess.slug}`;
+      const slug = which === "A" ? launchSuccess.slug : launchSuccess.slugB;
+      const url = `${window.location.origin}/p/${slug}`;
       navigator.clipboard.writeText(url);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
+      setCopiedLink(which);
+      setTimeout(() => setCopiedLink(null), 2000);
     }
   };
 
@@ -86,6 +106,55 @@ export default function NewExperimentPage() {
     if (slugModified && customSlug.trim()) return slugify(customSlug);
     return slugify(productName) || "my-product-test";
   }, [productName, customSlug, slugModified]);
+
+  // Money fields are stored in cents everywhere else in the app (public page,
+  // intent modal, landing-page editor) while this wizard collects dollars.
+  const priceAnchorCents = Math.round((Number(priceAnchor) || 49) * 100);
+  const depositAmountCents = Math.round((Number(depositAmount) || 20) * 100);
+
+  const effectivePositioning =
+    positioningText.trim() ||
+    (offerType === "deposit" ? "Refundable Deposit" : offerType === "paid" ? "Paid Early Access" : "High-Intent Waitlist");
+  const effectiveSubheadline =
+    subheadline.trim() ||
+    `Join early adopters testing ${productName.trim() || "this product"} and lock in founder pricing.`;
+
+  const variantAHeadlineValue = variantAHeadline.trim() || oneLiner.trim();
+  const variantACtaValue = variantACta.trim() || ctaText.trim() || "Get Early Access";
+  const variantBHeadlineValue =
+    variantBHeadline.trim() || `Automate your workflow with ${productName.trim() || "your product"}`;
+  const variantBCtaValue = variantBCta.trim() || ctaText.trim() || "Get Early Access";
+
+  const previewHeadline = previewVariant === "A" ? variantAHeadlineValue : variantBHeadlineValue;
+  const previewCta = previewVariant === "A" ? variantACtaValue : variantBCtaValue;
+
+  // Full LandingPage shape so the real public template can render the preview.
+  const previewPage: LandingPage = {
+    id: "preview",
+    projectId: "preview",
+    name: `${productName.trim() || "Preview"} Smoke Page`,
+    template: selectedTemplate,
+    headline: previewHeadline || "Your headline will appear here",
+    subheadline: effectiveSubheadline,
+    cta: previewCta,
+    positioning: effectivePositioning,
+    status: "draft",
+    slug: activeSlug,
+    preorderEnabled: offerType === "deposit",
+    depositAmount: depositAmountCents,
+    priceAnchor: priceAnchorCents,
+    surveyEnabled,
+    surveyQuestions: serializeSurveyConfig(survey),
+    brandName: brandName.trim(),
+    accentColor,
+    visitors: 0,
+    conversions: 0,
+    bounceRate: 0,
+    avgTimeOnPage: 0,
+    conversionRate: 0,
+    createdAt: "",
+    updatedAt: "",
+  };
 
   // Load existing projects safely
   useEffect(() => {
@@ -244,15 +313,15 @@ export default function NewExperimentPage() {
           variants: [
             {
               name: "Variant A (Core Value)",
-              headline: oneLiner.trim(),
-              cta: ctaText.trim() || "Get Early Access",
-              positioning: offerType === "deposit" ? "Refundable Deposit Pre-order" : "Direct Value Focus",
+              headline: variantAHeadlineValue,
+              cta: variantACtaValue,
+              positioning: effectivePositioning,
               trafficAllocation: 50,
             },
             {
               name: "Variant B (Speed / ROI)",
-              headline: `Automate your workflow with ${productName.trim()}`,
-              cta: ctaText.trim() || "Get Early Access",
+              headline: variantBHeadlineValue,
+              cta: variantBCtaValue,
               positioning: "Time-savings and outcome focus",
               trafficAllocation: 50,
             },
@@ -260,10 +329,10 @@ export default function NewExperimentPage() {
         }),
       });
 
-      const expResult = await parseApiResponse<{ data: { id: string } }>(expRes, "create experiment");
+      const expResult = await parseApiResponse<{ data: { id: string; variants?: { id: string }[] } }>(expRes, "create experiment");
       if (!expResult.ok || !expResult.data?.data?.id) {
         if (expResult.status === 402 || expResult.upgradeRequired) {
-          setQuotaDetail({ current: expResult.current, limit: expResult.limit, message: expResult.error });
+          setQuotaDetail({ current: expResult.current, limit: expResult.limit, message: expResult.error, resource: "activeExperiments" });
           setQuotaModalOpen(true);
           setLoading(false);
           return;
@@ -272,45 +341,67 @@ export default function NewExperimentPage() {
       }
 
       const experimentId = expResult.data.data.id;
+      const createdVariants = expResult.data.data.variants || [];
 
-      // Step C: Create the Public Landing Page
-      const lpRes = await fetch("/api/landing-pages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: targetProjectId,
-          experimentId,
-          name: `${productName.trim()} — Smoke Test Page`,
-          template: selectedTemplate,
-          headline: oneLiner.trim(),
-          subheadline: `The automated solution built for modern founders and teams. Join early adopters testing ${productName.trim()}.`,
-          cta: ctaText.trim() || "Get Early Access",
-          positioning: offerType === "deposit" ? "Refundable Deposit" : offerType === "paid" ? "Paid Early Access" : "High-Intent Waitlist",
-          slug: activeSlug || slugify(productName) || "smoke-test",
-          status: "live",
-          preorderEnabled: offerType === "deposit",
-          depositAmount: offerType === "deposit" ? Math.round(Number(depositAmount) || 20) : 0,
-          priceAnchor: Math.round(Number(priceAnchor) || 49),
-          surveyEnabled: true,
-          surveyQuestions: JSON.stringify([
-            { id: "q1", question: "What is your current role?", type: "text" },
-            { id: "q2", question: "What would make this tool an absolute no-brainer for you?", type: "text" },
-          ]),
-        }),
-      });
+      // Step C: Publish one public landing page per variant so the A/B
+      // traffic split attributes to variant-level counters.
+      const sharedPage = {
+        projectId: targetProjectId,
+        experimentId,
+        template: selectedTemplate,
+        subheadline: effectiveSubheadline,
+        positioning: effectivePositioning,
+        status: "live",
+        preorderEnabled: offerType === "deposit",
+        depositAmount: offerType === "deposit" ? depositAmountCents : 0,
+        priceAnchor: priceAnchorCents,
+        surveyEnabled,
+        surveyQuestions: serializeSurveyConfig(survey),
+        brandName: brandName.trim(),
+        accentColor,
+      };
 
-      const lpResult = await parseApiResponse<{ data: { slug: string } }>(lpRes, "create landing page");
-      if (!lpResult.ok || !lpResult.data?.data) {
-        if (lpResult.status === 402 || lpResult.upgradeRequired) {
-          setQuotaDetail({ current: lpResult.current, limit: lpResult.limit, message: lpResult.error });
+      const createVariantPage = async (variant: "A" | "B", variantId?: string) => {
+        const isA = variant === "A";
+        const res = await fetch("/api/landing-pages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...sharedPage,
+            variantId,
+            name: `${productName.trim()} — Smoke Test Page${isA ? "" : " (Variant B)"}`,
+            headline: isA ? variantAHeadlineValue : variantBHeadlineValue,
+            cta: isA ? variantACtaValue : variantBCtaValue,
+            slug: isA ? activeSlug : `${activeSlug}-b`,
+          }),
+        });
+        return parseApiResponse<{ data: { slug: string } }>(res, `create landing page ${variant}`);
+      };
+
+      const lpA = await createVariantPage("A", createdVariants[0]?.id);
+      if (!lpA.ok || !lpA.data?.data) {
+        if (lpA.status === 402 || lpA.upgradeRequired) {
+          setQuotaDetail({ current: lpA.current, limit: lpA.limit, message: lpA.error, resource: "landingPages" });
           setQuotaModalOpen(true);
           setLoading(false);
           return;
         }
-        throw new Error(lpResult.error || "Failed to create landing page");
+        throw new Error(lpA.error || "Failed to create landing page A");
       }
 
-      const finalSlug = lpResult.data.data.slug || activeSlug;
+      const lpB = await createVariantPage("B", createdVariants[1]?.id);
+      if (!lpB.ok || !lpB.data?.data) {
+        if (lpB.status === 402 || lpB.upgradeRequired) {
+          setQuotaDetail({ current: lpB.current, limit: lpB.limit, message: lpB.error, resource: "landingPages" });
+          setQuotaModalOpen(true);
+          setLoading(false);
+          return;
+        }
+        throw new Error(lpB.error || "Failed to create landing page B");
+      }
+
+      const finalSlug = lpA.data.data.slug || activeSlug;
+      const finalSlugB = lpB.data.data.slug || `${activeSlug}-b`;
 
       // Attempt to immediately launch the live page in a new browser tab
       try {
@@ -322,6 +413,7 @@ export default function NewExperimentPage() {
       // Reveal the launch celebration screen with direct actions
       setLaunchSuccess({
         slug: finalSlug,
+        slugB: finalSlugB,
         experimentId,
         name: productName.trim(),
       });
@@ -416,38 +508,51 @@ export default function NewExperimentPage() {
               </p>
             </div>
 
-            {/* Live Link Callout */}
-            <div className="p-4 rounded-2xl bg-muted/40 border border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <Globe className="w-4 h-4 text-primary shrink-0" />
-                <div className="truncate font-mono text-xs text-foreground font-semibold">
-                  /p/{launchSuccess.slug}
+            {/* Live Link Callout — one page per variant */}
+            <div className="space-y-2">
+              {[
+                { key: "A" as const, label: "Variant A", slug: launchSuccess.slug },
+                { key: "B" as const, label: "Variant B", slug: launchSuccess.slugB },
+              ].map((item) => (
+                <div
+                  key={item.key}
+                  className="p-3 rounded-2xl bg-muted/40 border border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-left"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <Globe className="w-4 h-4 text-primary shrink-0" />
+                    <Badge variant="default" className="text-[10px] font-mono shrink-0">
+                      {item.label}
+                    </Badge>
+                    <div className="truncate font-mono text-xs text-foreground font-semibold">
+                      /p/{item.slug}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleCopyLink(item.key)}
+                      className="text-xs h-9 gap-1.5 flex-1 sm:flex-none cursor-pointer"
+                    >
+                      {copiedLink === item.key ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedLink === item.key ? "Copied" : "Copy Link"}</span>
+                    </Button>
+                    <Link
+                      href={`/p/${item.slug}`}
+                      target="_blank"
+                      className="flex-1 sm:flex-none"
+                    >
+                      <Button
+                        size="sm"
+                        className="bg-primary text-primary-foreground text-xs h-9 gap-1.5 w-full font-bold shadow-md cursor-pointer"
+                      >
+                        <span>Open Page</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={handleCopyLink}
-                  className="text-xs h-9 gap-1.5 flex-1 sm:flex-none cursor-pointer"
-                >
-                  {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedLink ? "Copied" : "Copy Link"}</span>
-                </Button>
-                <Link
-                  href={`/p/${launchSuccess.slug}`}
-                  target="_blank"
-                  className="flex-1 sm:flex-none"
-                >
-                  <Button
-                    size="sm"
-                    className="bg-primary text-primary-foreground text-xs h-9 gap-1.5 w-full font-bold shadow-md cursor-pointer"
-                  >
-                    <span>Open Live Landing Page</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Button>
-                </Link>
-              </div>
+              ))}
             </div>
 
             {/* Next Steps Buttons */}
@@ -708,6 +813,87 @@ export default function NewExperimentPage() {
                   </div>
                 </div>
 
+                {/* Page Copy & Branding */}
+                <div className="space-y-4 bg-muted/20 p-4 rounded-xl border border-border/60">
+                  <div className="text-xs font-semibold text-foreground flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-primary" /> Page Copy & Branding
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-foreground block mb-1">
+                      Subheadline
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={subheadline}
+                      onChange={(e) => setSubheadline(e.target.value)}
+                      placeholder={effectiveSubheadline}
+                      className="w-full text-sm rounded-md border border-input bg-card px-3 py-2 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-semibold text-foreground block mb-1">
+                        Badge / Positioning
+                      </label>
+                      <Input
+                        value={positioningText}
+                        onChange={(e) => setPositioningText(e.target.value)}
+                        placeholder={effectivePositioning}
+                        className="text-sm bg-card"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-foreground block mb-1">
+                        Brand Name (shown on page)
+                      </label>
+                      <Input
+                        value={brandName}
+                        onChange={(e) => setBrandName(e.target.value)}
+                        placeholder={productName || "Client brand"}
+                        className="text-sm bg-card"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-foreground block mb-1">
+                      Accent Color
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={accentColor}
+                        onChange={(e) => setAccentColor(e.target.value)}
+                        aria-label="Accent color"
+                        className="h-9 w-12 rounded-md border border-input bg-card p-1 cursor-pointer"
+                      />
+                      <Input
+                        value={accentColor}
+                        onChange={(e) => setAccentColor(e.target.value)}
+                        className="w-32 font-mono text-xs bg-card"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Intent Survey */}
+                <div className="space-y-3 bg-muted/20 p-4 rounded-xl border border-border/60">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-semibold text-foreground flex items-center gap-2">
+                      <HelpCircle className="w-3.5 h-3.5 text-primary" /> Intent Survey
+                    </div>
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={surveyEnabled}
+                        onChange={(e) => setSurveyEnabled(e.target.checked)}
+                        className="rounded border-border"
+                      />
+                      Ask before signup
+                    </label>
+                  </div>
+                  {surveyEnabled && <SurveyBuilder value={survey} onChange={setSurvey} />}
+                </div>
+
                 <div className="flex items-center justify-between pt-4">
                   <Button variant="ghost" onClick={() => setStep(1)} className="gap-2">
                     <ArrowLeft className="w-4 h-4" /> Back
@@ -745,7 +931,7 @@ export default function NewExperimentPage() {
                       id: "hero" as TemplateType,
                       name: "Hero Direct",
                       tag: "Recommended for SaaS",
-                      desc: "Clean centered layout focusing on the value proposition, social proof, and 1-click CTA.",
+                      desc: "Centered value proposition with a bold CTA and live proof stats.",
                     },
                     {
                       id: "problem" as TemplateType,
@@ -757,13 +943,19 @@ export default function NewExperimentPage() {
                       id: "minimal" as TemplateType,
                       name: "Minimalist Focus",
                       tag: "High Conversion",
-                      desc: "Ultra-fast loading, distraction-free hero with bulleted feature checklist.",
+                      desc: "Ultra-fast loading, distraction-free hero with a single CTA.",
                     },
                     {
-                      id: "split" as TemplateType,
-                      name: "Interactive Split",
-                      tag: "Showcase / AI",
-                      desc: "Left-side persuasive copy with a right-side simulated product showcase card.",
+                      id: "social-proof" as TemplateType,
+                      name: "Social Proof",
+                      tag: "Trust-First",
+                      desc: "Leads with ratings and testimonials before the call to action.",
+                    },
+                    {
+                      id: "pricing" as TemplateType,
+                      name: "Pricing Showcase",
+                      tag: "Monetization",
+                      desc: "Feature checklist and price framing for paid early access offers.",
                     },
                   ].map((t) => (
                     <div
@@ -787,6 +979,47 @@ export default function NewExperimentPage() {
                   ))}
                 </div>
 
+                {/* Per-variant copy */}
+                <div className="bg-muted/20 border border-border/60 rounded-xl p-4 space-y-3">
+                  <div className="text-xs font-semibold text-foreground flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-primary" /> Variant Copy (A/B)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {([
+                      { key: "A" as const, headline: variantAHeadline, setHeadline: setVariantAHeadline, cta: variantACta, setCta: setVariantACta, fallbackHeadline: oneLiner, fallbackCta: ctaText },
+                      { key: "B" as const, headline: variantBHeadline, setHeadline: setVariantBHeadline, cta: variantBCta, setCta: setVariantBCta, fallbackHeadline: `Automate your workflow with ${productName || "your product"}`, fallbackCta: ctaText },
+                    ]).map((v) => (
+                      <div key={v.key} className="space-y-2 rounded-lg border border-border/50 bg-card p-3">
+                        <Badge variant={v.key === "A" ? "blue" : "default"} className="text-[10px] font-mono">
+                          Variant {v.key}
+                        </Badge>
+                        <div>
+                          <label className="text-[11px] font-semibold text-foreground block mb-1">Headline</label>
+                          <Input
+                            value={v.headline}
+                            onChange={(e) => v.setHeadline(e.target.value)}
+                            placeholder={v.fallbackHeadline || "Variant headline"}
+                            className="text-xs bg-background"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-foreground block mb-1">CTA Text</label>
+                          <Input
+                            value={v.cta}
+                            onChange={(e) => v.setCta(e.target.value)}
+                            placeholder={v.fallbackCta || "Get Early Access"}
+                            className="text-xs bg-background"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <span className="text-[11px] text-muted-foreground block">
+                    Each variant gets its own public page (<span className="font-mono">/p/{activeSlug}</span> and{" "}
+                    <span className="font-mono">/p/{activeSlug}-b</span>) so traffic and conversions attribute per variant.
+                  </span>
+                </div>
+
                 {/* Automated 7-Day Sprint Defaults Info Box */}
                 <div className="bg-muted/30 border border-border/60 rounded-xl p-4 space-y-2 text-xs">
                   <div className="font-semibold text-foreground flex items-center gap-1.5">
@@ -795,7 +1028,7 @@ export default function NewExperimentPage() {
                   </div>
                   <ul className="text-muted-foreground space-y-1 pl-5 list-disc">
                     <li>Experiment status set to <strong className="text-foreground">Running</strong> for 7 days.</li>
-                    <li>2 A/B variant angles automatically generated for attribution.</li>
+                    <li>2 A/B variant pages published (one per variant) for attribution.</li>
                     <li>Meta, Google Ads, and LinkedIn conversion webhooks ready to receive traffic.</li>
                   </ul>
                 </div>
@@ -844,52 +1077,33 @@ export default function NewExperimentPage() {
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/40 text-xs font-mono text-muted-foreground">
                 <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span className="truncate">
-                  yourdomain.com/p/<span className="text-foreground font-semibold">{activeSlug}</span>
+                  yourdomain.com/p/<span className="text-foreground font-semibold">{previewVariant === "A" ? activeSlug : `${activeSlug}-b`}</span>
                 </span>
               </div>
 
-              {/* Simulated Landing Page Hero */}
-              <div className="rounded-xl border border-border/60 bg-background/80 p-5 space-y-4 text-center">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[11px] font-medium mx-auto">
-                  <Sparkles className="w-3 h-3" />
-                  {productName.trim() || "Your Product Name"}
-                </div>
-
-                <h3 className="text-base font-bold tracking-tight text-foreground leading-snug">
-                  {oneLiner.trim() || "Your irresistible one-line pitch will appear here."}
-                </h3>
-
-                <p className="text-xs text-muted-foreground">
-                  The fastest way to automate workflows, eliminate human error, and save 10+ hours every week.
-                </p>
-
-                {/* Offer Preview Banner */}
-                <div className="py-2 px-3 rounded-lg bg-muted/40 border border-border/40 text-xs">
-                  {offerType === "deposit" ? (
-                    <div className="text-foreground font-medium">
-                      🔒 <strong className="text-emerald-500">${depositAmount || "20"} Refundable Deposit</strong> to lock founder pricing ($49/mo retail)
-                    </div>
-                  ) : offerType === "paid" ? (
-                    <div className="text-foreground font-medium">
-                      💳 <strong className="text-blue-500">${priceAnchor || "49"}/month</strong> • Full Early Founder Access
-                    </div>
-                  ) : (
-                    <div className="text-foreground font-medium">
-                      📋 <strong>Free Founder Pilot</strong> • Verified Work Email Required
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2">
-                  <div className="w-full py-2.5 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5">
-                    {ctaText || "Get Early Access"}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="text-[10px] text-muted-foreground mt-1.5 block">
-                    No credit card required for waitlist • Instant receipt
-                  </span>
-                </div>
+              {/* Variant tabs */}
+              <div className="flex items-center gap-1.5">
+                {(["A", "B"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setPreviewVariant(v)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer ${
+                      previewVariant === v
+                        ? "bg-primary/10 border-primary/40 text-primary"
+                        : "border-border/60 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Variant {v}
+                  </button>
+                ))}
+                <span className="ml-auto text-[10px] text-muted-foreground capitalize">
+                  {selectedTemplate.replace("-", " ")} template
+                </span>
               </div>
+
+              {/* Real template render (scaled, non-interactive) */}
+              <LivePagePreview page={previewPage} />
 
               {/* Founder Checklist Summary */}
               <div className="space-y-2 pt-2 text-xs border-t border-border/40">
@@ -917,7 +1131,7 @@ export default function NewExperimentPage() {
       <QuotaGuardModal
         open={quotaModalOpen}
         onClose={() => setQuotaModalOpen(false)}
-        resource="activeExperiments"
+        resource={quotaDetail.resource || "activeExperiments"}
         current={quotaDetail.current}
         limit={quotaDetail.limit}
         description={quotaDetail.message}

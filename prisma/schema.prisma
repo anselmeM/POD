@@ -352,6 +352,8 @@ model LandingPage {
   priceAnchor     Int      @default(4900)
   surveyEnabled   Boolean  @default(true)
   surveyQuestions String   @default("[]") // JSON string of custom survey options
+  brandName       String   @default("")
+  accentColor     String   @default("#2563eb")
   visitors       Int      @default(0)
   conversions    Int      @default(0)
   conversionRate Float    @default(0)

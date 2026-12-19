@@ -1,8 +1,8 @@
 # PoD Engine
 
-**Proof of Demand** — AI-powered demand validation for founders.
+**Proof of Demand** — FirstMileDev's internal demand-validation engine.
 
-PoD Engine helps founders validate product ideas before writing a single line of code. Run experiments, collect behavioral signals, capture paying intent, and get AI-driven verdicts backed by real visitor data.
+PoD runs client validation sprints: create smoke-test landing pages, drive real traffic, capture behavioral signals and leads/preorders, and share evidence-backed verdicts and client-safe reports.
 
 ## Tech Stack
 
@@ -12,16 +12,16 @@ PoD Engine helps founders validate product ideas before writing a single line of
 | Language | TypeScript 5.9 (strict) |
 | Styling | Tailwind CSS 4 |
 | State | Zustand 5 (API-backed stores) |
-| Database | SQLite via Prisma 7 — local `better-sqlite3`, production Turso/LibSQL |
-| Auth | Clerk (multi-tenant workspaces, RBAC) |
-| Payments | Stripe (subscriptions, sprint one-time, visitor preorder deposits) |
+| Database | SQLite via Prisma 7 - local `better-sqlite3`, production Turso/LibSQL |
+| Auth | Better Auth (email/password, admin-provisioned accounts; production sign-up closed) |
+| Payments | Optional Stripe refundable preorder deposits for public smoke pages (waitlist fallback; no SaaS billing) |
 | AI | OpenAI-compatible endpoint with deterministic statistical fallback |
 | Charts | Recharts 3 |
 | Animation | Framer Motion 13 |
 | Icons | Lucide React |
 | Testing | Vitest + Testing Library, Playwright E2E |
 
-Requires **Node 20.19+ or 22** (see `.nvmrc` — native `better-sqlite3` prebuilds don't cover newer majors).
+Requires **Node 20.19+ or 22** (see `.nvmrc` - native `better-sqlite3` prebuilds don't cover newer majors).
 
 ## Getting Started
 
@@ -29,13 +29,19 @@ Requires **Node 20.19+ or 22** (see `.nvmrc` — native `better-sqlite3` prebuil
 git clone https://github.com/anselmeM/POD.git
 cd POD
 npm install                 # Node 20.19+ / 22 (nvm use)
-cp .env.example .env        # fill Clerk keys (or run: npx clerk@latest init for local test keys)
+cp .env.example .env        # configure local auth/database values
 npx prisma migrate deploy   # apply migrations to local ./dev.db
-npm run db:seed             # demo data
+npm run db:seed             # optional demo data
 npm run dev                 # http://localhost:3000
 ```
 
-Local dev with the placeholder keys in `.env.example` won't boot auth — Clerk keys must be format-valid (`pk_test_…`). `npx clerk@latest init` generates a local test Clerk app non-interactively.
+Production deployments disable public sign-up. Provision team accounts with:
+
+```bash
+npx tsx scripts/create-user.mts
+```
+
+See `scripts/create-user.mts` for the required environment variables and target-database warning. Local development keeps the Better Auth sign-up endpoint available for Playwright E2E provisioning.
 
 ## Scripts
 
@@ -56,55 +62,53 @@ Local dev with the placeholder keys in `.env.example` won't boot auth — Clerk 
 
 ```
 ├── app/
-│   ├── api/              # 32 route handlers (experiments, leads, signals, track, ai, stripe, workspaces…)
-│   ├── dashboard/        # Overview · Tests · Demand · Traffic · AI Analyst · Billing · Team · Settings
-│   ├── onboarding/       # 6-step wizard → project + experiment + draft smoke page
-│   ├── p/[slug]/         # Public smoke-test pages (5 templates + intent modal)
-│   ├── pricing/ · privacy/ · terms/
-│   └── sign-in/ · sign-up/  # Clerk catch-all auth pages
+│   ├── api/              # Route handlers (experiments, leads, signals, track, ai, preorder, workspaces, intake, reports)
+│   ├── dashboard/        # Overview · Tests · Demand · Traffic · Portfolio · AI Analyst · Team · Settings
+│   ├── onboarding/       # 6-step wizard: project + experiment + draft smoke page
+│   ├── p/[slug]/         # Public smoke-test pages (templates + intent modal)
+│   ├── r/[token]/        # Client-safe aggregate report view
+│   ├── sign-in/          # Better Auth sign-in screen
+│   └── forgot-password/  # Password reset request/flow
 ├── components/
-│   ├── marketing/        # Landing page sections, nav, footer
-│   ├── dashboard/ · billing/
-│   └── ui/               # Primitives (button, card, command palette…)
+│   ├── internal/         # Internal landing
+│   ├── dashboard/        # Dashboard widgets and editors
+│   └── ui/               # Primitives (button, card, command palette, etc.)
 ├── lib/
 │   ├── prisma.ts         # Dual-driver client (local SQLite / Turso), fail-closed in prod
-│   ├── auth.ts · workspace.ts · rbac.ts   # Clerk bridge, tenant resolution, roles
+│   ├── auth-server.ts    # Better Auth server (production sign-up disabled)
+│   ├── workspace.ts      # Tenant resolution and workspace context
+│   ├── rbac.ts           # Owner/admin/member roles
 │   ├── scoring.ts        # Single-source PoD score/verdict/confidence
-│   ├── plan-catalog.ts · plan-limits.ts · stripe.ts   # Pricing single source, quotas, Stripe
-│   ├── store.ts          # Zustand stores (wizard, experiments, leads, landing pages)
-│   └── types.ts · stats.ts · webhooks.ts · rate-limit.ts …
-├── prisma/               # schema.prisma (17 models), migrations, seed
-└── tests/                # Vitest (unit/api/pages/billing/features) + Playwright e2e
+│   ├── stripe.ts         # Optional preorder deposit client/guards
+│   ├── projects.ts       # Shared project + experiment + draft page creation
+│   ├── report-data.ts    # PII-free report aggregation
+│   └── store.ts          # Zustand stores (wizard, experiments, leads, landing pages)
+├── prisma/               # schema.prisma, migrations, seed
+├── scripts/              # Admin provisioning, DB backup/restore, Turso push
+└── tests/                # Vitest (unit/api/pages/features) + Playwright E2E
 ```
 
 ## Features
 
-- **Onboarding Wizard** — 6-step guided setup; creates project + experiment + draft smoke page
-- **AI Smoke-Test Generator** — one sentence → experiment, 2 variants, 2 live pages/formats
-- **Landing Pages** — 5 templates on public `/p/[slug]`, preorder deposits, micro-surveys
-- **Behavioral Telemetry** — page views, scroll, CTA/pricing interactions, UTM/click-ID attribution (`/api/track`)
-- **Leads & Preorders** — intent scoring (98 paid / 90 waitlist), CSV export, Stripe deposit holds
-- **AI Analyst** — grounded chat over workspace data (LLM with labelled statistical fallback), verdicts, PDF briefs
-- **Traffic & Attribution** — UTM builder, channel performance, Meta/Google/LinkedIn webhook dispatch (SSRF-guarded)
-- **Billing** — Stripe subscriptions/sprint with enforced plan quotas (402 + upgrade prompts)
-- **Multi-tenancy** — Clerk auth, workspace switcher (cookie-backed), owner/admin/member RBAC
-
-## Current Status
-
-Local launch hardening is complete; production deploy is the remaining step:
-
-- ✅ Baseline green: lint, **188 tests** (Vitest), production build, CI workflow
-- ✅ Release-hardening: quota enforcement (canonical active statuses), fail-closed DB/Stripe/AI paths, SSRF-guarded webhooks, tenant-isolation audit, workspace-plan self-assignment closed
-- ✅ Live user walkthrough + fixes W1–W8 (onboarding→live page, signup redirects, team UI, survey dedupe, verdict single-source, variant counter attribution, nav/legal pages, pricing single-source)
-- ⏳ Pending: Vercel + Turso provisioning, Clerk/Stripe production config, fresh-DB migration drill, staging golden-path re-run — see [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md) and [`DEPLOYMENT.md`](DEPLOYMENT.md)
+- **Internal Landing** - team entrance and sign-in for FirstMileDev
+- **Onboarding Wizard** - guided setup; creates project + experiment + draft smoke page
+- **AI Smoke-Test Generator** - one sentence -> experiment, 2 variants, 2 live pages
+- **Landing Pages** - public `/p/[slug]` templates, preorder/waitlist capture, micro-surveys
+- **Behavioral Telemetry** - page views, scroll, CTA/pricing interactions, UTM/click-ID attribution (`/api/track`)
+- **Leads & Preorders** - intent scoring (98 paid / 90 waitlist), CSV export, optional Stripe deposit holds
+- **Portfolio & Engagement Ops** - client pipeline, stage-gate checklist, fees/ad spend, retention purge, attention queue
+- **Client Reports** - revocable signed aggregate links at `/r/[token]`
+- **Website Intake** - `POST /api/internal/intake` converts FirstMileDev site leads into projects
+- **AI Analyst** - grounded chat over workspace data (LLM with labelled statistical fallback), verdicts, PDF briefs
+- **Traffic & Attribution** - UTM builder, channel performance, Meta/Google/LinkedIn webhook dispatch (SSRF-guarded)
+- **Workspace Access** - Better Auth sign-in, workspace switcher, owner/admin/member RBAC
 
 ## Documentation
 
-- [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md) — launch gates, env matrix, walkthrough findings
-- [`DEPLOYMENT.md`](DEPLOYMENT.md) — Vercel/Turso deployment, env reference, rollback
-- [`STREAMLINE_TASKS.md`](STREAMLINE_TASKS.md) — dashboard consolidation history
-- [`FEATURE_ROADMAP.md`](FEATURE_ROADMAP.md) — product roadmap
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) - Vercel/Turso deployment, env reference, backups, smoke-test checklist
+- [`FIRSTMILEDEV_INTERNAL_PLAN.md`](FIRSTMILEDEV_INTERNAL_PLAN.md) - internal rollout phases and pilot gates
+- [`docs/engagement-conventions.md`](docs/engagement-conventions.md) - how client engagements are run and timed
 
 ## License
 
-Private — All rights reserved.
+Private - All rights reserved.

@@ -120,19 +120,13 @@ Configure these variables in your Vercel / Railway / Docker environment:
 | `NODE_ENV` | Yes | Node execution mode. | `production` |
 | `PORT` | Optional | Port for Docker / Railway runner (defaults to 3000). | `3000` |
 
-### 2. Authentication (Clerk)
-| Variable | Required | Description | Where to Find |
+### 2. Authentication (Better Auth)
+| Variable | Required | Description | Example |
 | :--- | :---: | :--- | :--- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | **Yes** | Clerk Production Publishable Key. | [Clerk Dashboard](https://dashboard.clerk.com) -> API Keys |
-| `CLERK_SECRET_KEY` | **Yes** | Clerk Production Secret Key. | Clerk Dashboard -> API Keys |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | **Yes** | Authentication sign-in path. | `/sign-in` |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | **Yes** | Authentication sign-up path. | `/sign-up` |
-| `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL` | **Yes** | Post-auth landing path. | `/dashboard` |
-| `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL` | **Yes** | Post-signup onboarding path (legacy). | `/onboarding` |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | **Yes** | Clerk v7 fallback landing after sign-in when no `redirect_url` param. | `/dashboard` |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | **Yes** | Clerk v7 fallback landing after sign-up. | `/onboarding` |
+| `BETTER_AUTH_SECRET` | **Yes** | Signing secret for Better Auth sessions. Generate a long random value. | `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | **Yes** | Public base URL of the deployment. | `https://pod.yourdomain.com` |
 
-> 💡 **Production Clerk Domain**: In Clerk Dashboard -> **Domains**, add your custom production domain (`pod.yourdomain.com`) so user sessions cookie seamlessly.
+> Production deployments disable public email sign-up at the auth layer. Provision teammate accounts with `npx tsx scripts/create-user.mts` (run with `NODE_ENV` unset/development against the target database).
 
 ### 3. Database (Turso LibSQL or Local SQLite)
 | Variable | Required | Description | Example |
@@ -142,17 +136,14 @@ Configure these variables in your Vercel / Railway / Docker environment:
 | `TURSO_AUTH_TOKEN` | Only for Turso | Secret JWT token for Turso authentication. | `eyJhbGciOi...` |
 | `ALLOW_LOCAL_DB` | **Must be unset in prod** | Opt-in for self-hosted persistent-volume SQLite only. App refuses to boot against ephemeral local SQLite in production when unset. | — |
 
-### 4. Billing & Monetization (Stripe)
+### 4. Preorder Payments (Stripe, optional)
 | Variable | Required | Description | Where to Find |
 | :--- | :---: | :--- | :--- |
-| `STRIPE_SECRET_KEY` | **Yes** | Stripe Live Secret Key (`sk_live_...`). | [Stripe Dashboard](https://dashboard.stripe.com) -> API Keys |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | **Yes** | Stripe Live Publishable Key (`pk_live_...`). | Stripe Dashboard -> API Keys |
-| `STRIPE_WEBHOOK_SECRET` | **Yes** | Webhook endpoint secret for billing events (`whsec_...`). | Stripe Dashboard -> Webhooks -> Add Endpoint |
-| `STRIPE_PRICE_ID_SELF_SERVE` | Recommended (paid launch) | Stripe Price ID for Self-Serve ($99/mo). Falls back to dynamic `price_data` when unset — prefer explicit IDs in production for auditability. | Stripe Dashboard -> Products |
-| `STRIPE_PRICE_ID_STUDIO` | Recommended | Stripe Price ID for Startup Studio ($999/mo). | Stripe Dashboard -> Products |
-| `STRIPE_PRICE_ID_SPRINT` | Recommended | Stripe Price ID for Validation Sprint ($2,500 one-time). | Stripe Dashboard -> Products |
+| `STRIPE_SECRET_KEY` | Optional | Stripe secret key. Used only for refundable preorder deposits on public smoke pages. Production refuses test keys and falls back to waitlist copy. | [Stripe Dashboard](https://dashboard.stripe.com) -> API Keys |
+| `STRIPE_WEBHOOK_SECRET` | Optional | Signing secret for `/api/webhooks/stripe` (preorder reservation events). | Stripe Dashboard -> Webhooks -> Add Endpoint |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Optional | Publishable key for public smoke pages. | Stripe Dashboard -> API Keys |
 
-> 💡 *Note: The billing engine accepts both `STRIPE_PRICE_ID_*` and `STRIPE_PRICE_*` aliases.*
+There is no SaaS subscription billing, plan checkout, or customer portal in the internal app.
 
 ### 5. AI Reasoning & Generation
 | Variable | Required | Description | Where to Find |
@@ -161,7 +152,13 @@ Configure these variables in your Vercel / Railway / Docker environment:
 | `OPENAI_MODEL` | Optional | Model pinned server-side (clients cannot choose). Default `gpt-4o-mini`. | — |
 | `OPENAI_BASE_URL` | Optional | Custom OpenAI-compatible endpoint (OpenRouter, Groq, Together, Ollama). Defaults to `https://api.openai.com/v1`. | — |
 
-\* Paid launch should set a real key with a provider-side spend cap — see `LAUNCH_READINESS_PLAN.md` Phase 5.
+\* Configure a provider-side spend cap if using a paid LLM key.
+
+### 6. Email & Alerts (Resend, optional)
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `RESEND_API_KEY` | Optional | Enables lead-alert emails and password-reset emails. Without it, reset links are skipped and lead notifications remain in-app. |
+| `EMAIL_FROM` | With Resend key | Verified sender, e.g. `FirstMileDev <noreply@firstmiledev.com>`. |
 
 ---
 
@@ -171,10 +168,7 @@ Configure these variables in your Vercel / Railway / Docker environment:
 1. In the **Stripe Dashboard** -> **Developers** -> **Webhooks**, click **Add an endpoint**.
 2. **Endpoint URL**: `https://pod.yourdomain.com/api/webhooks/stripe`
 3. **Events to listen for**:
-   - `checkout.session.completed`
-   - `customer.subscription.created`
-   - `customer.subscription.updated`
-   - `customer.subscription.deleted`
+   - `checkout.session.completed` (preorder reservation metadata only)
 4. Copy the **Signing secret** (`whsec_...`) and paste it as `STRIPE_WEBHOOK_SECRET` in your hosting provider's environment variables.
 
 ### 2. Outbound Lead Dispatch (Zapier, Slack, Make)
@@ -273,10 +267,11 @@ Once your deployment is live, run through this 5-minute sanity test:
   - Open `/dashboard/leads`
   - Verify the newly submitted lead appears with its computed intent score
   - Click **"Export CSV"** and verify that `pod-leads-[timestamp].csv` downloads properly
-- [ ] **6. Billing Portal / Checkout**:
-  - Visit `/dashboard/billing`
-  - Click **"Upgrade to Growth"**; confirm redirection to Stripe Checkout with your configured live price.
-
+- [ ] **6. Internal-Only Surface Checks**:
+  - Visit `/`; confirm the FirstMileDev internal landing renders
+  - Confirm removed routes (`/pricing`, `/sign-up`, `/privacy`, `/terms`, `/dashboard/billing`) return 404
+  - Confirm `POST /api/auth/sign-up/email` is rejected in production
+  - If preorder deposits are enabled, verify a public smoke page shows the deposit/waitlist state correctly
 ---
 
 🎉 **Congratulations! Your Proof of Demand platform is live in production!**

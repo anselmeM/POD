@@ -58,6 +58,15 @@ describe("PATCH /api/landing-pages/[id] — publishing starts the sprint", () =>
     expect(prisma.experiment.updateMany).not.toHaveBeenCalled();
   });
 
+  it("normalizes branding fields before saving them", async () => {
+    await patchPage(req({ brandName: "  Acme  ", accentColor: "red" }), params);
+    const call = (prisma.landingPage.update as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(call.data).toEqual({
+      brandName: "Acme",
+      accentColor: "#2563eb",
+    });
+  });
+
   it("returns 404 for pages outside the caller's workspace", async () => {
     (prisma.landingPage.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: "page-1",

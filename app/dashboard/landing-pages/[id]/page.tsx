@@ -10,11 +10,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { AccentColorField } from "@/components/wizard/accent-color-field";
+import { SurveyBuilder } from "@/components/wizard/survey-builder";
 import { useLandingPageStore } from "@/lib/store";
 import { templateRenderers } from "@/app/p/[slug]/templates";
-import { SurveyBuilder } from "@/components/wizard/survey-builder";
-import { DEFAULT_SURVEY_CONFIG, parseSurveyConfig, serializeSurveyConfig, type SurveyConfig } from "@/lib/survey";
-import type { LandingPageTemplate } from "@/lib/types";
+import { DEFAULT_ACCENT_COLOR } from "@/lib/branding";
+import { defaultSurveyConfig, parseSurveyConfig, serializeSurveyConfig, type SurveyConfig } from "@/lib/survey";
+import type { LandingPage, LandingPageTemplate } from "@/lib/types";
 
 const statusMap: Record<string, { variant: "green" | "blue" | "amber" | "default"; label: string }> = {
   live: { variant: "green", label: "Live" },
@@ -22,6 +25,72 @@ const statusMap: Record<string, { variant: "green" | "blue" | "amber" | "default
   paused: { variant: "amber", label: "Paused" },
   archived: { variant: "default", label: "Archived" },
 };
+
+interface PageFormState {
+  headline: string;
+  subheadline: string;
+  cta: string;
+  template: LandingPageTemplate;
+  positioning: string;
+  preorderEnabled: boolean;
+  depositAmount: number;
+  priceAnchor: number;
+  surveyEnabled: boolean;
+  brandName: string;
+  accentColor: string;
+  survey: SurveyConfig;
+}
+
+function createEmptyForm(): PageFormState {
+  return {
+    headline: "",
+    subheadline: "",
+    cta: "",
+    template: "hero",
+    positioning: "",
+    preorderEnabled: false,
+    depositAmount: 100,
+    priceAnchor: 4900,
+    surveyEnabled: true,
+    brandName: "",
+    accentColor: DEFAULT_ACCENT_COLOR,
+    survey: defaultSurveyConfig(),
+  };
+}
+
+function formStateFromPage(page: LandingPage): PageFormState {
+  return {
+    headline: page.headline,
+    subheadline: page.subheadline,
+    cta: page.cta,
+    template: page.template,
+    positioning: page.positioning,
+    preorderEnabled: Boolean(page.preorderEnabled),
+    depositAmount: page.depositAmount ?? 100,
+    priceAnchor: page.priceAnchor ?? 4900,
+    surveyEnabled: page.surveyEnabled !== false,
+    brandName: page.brandName ?? "",
+    accentColor: page.accentColor ?? DEFAULT_ACCENT_COLOR,
+    survey: parseSurveyConfig(page.surveyQuestions),
+  };
+}
+
+/** Scaled template preview used in both edit and read-only modes. */
+function PagePreview({ label, previewPage }: { label: string; previewPage: LandingPage }) {
+  const Renderer = templateRenderers[previewPage.template] || templateRenderers.hero;
+  return (
+    <div className="rounded-lg border border-border overflow-hidden">
+      <div className="px-3 py-2 bg-surface-elevated border-b border-border text-xs font-medium text-text-tertiary">
+        {label}
+      </div>
+      <div className="max-h-[420px] overflow-auto bg-surface">
+        <div className="scale-[0.55] origin-top-left w-[182%] h-[380px] overflow-hidden">
+          <Renderer page={previewPage} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function LandingPageDetailPage() {
   const params = useParams();
@@ -32,35 +101,11 @@ export default function LandingPageDetailPage() {
   useEffect(() => { fetchLandingPages(); }, [fetchLandingPages]);
 
   const [editing, setEditing] = useState(false);
-  const [headline, setHeadline] = useState("");
-  const [subheadline, setSubheadline] = useState("");
-  const [cta, setCta] = useState("");
-  const [template, setTemplate] = useState<LandingPageTemplate>("hero");
-  const [positioning, setPositioning] = useState("");
-  const [preorderEnabled, setPreorderEnabled] = useState(false);
-  const [depositAmount, setDepositAmount] = useState(100);
-  const [priceAnchor, setPriceAnchor] = useState(4900);
-  const [surveyEnabled, setSurveyEnabled] = useState(true);
-  const [brandName, setBrandName] = useState("");
-  const [accentColor, setAccentColor] = useState("#2563eb");
-  const [survey, setSurvey] = useState<SurveyConfig>(DEFAULT_SURVEY_CONFIG);
+  const [form, setForm] = useState<PageFormState>(createEmptyForm);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
-    if (page) {
-      setHeadline(page.headline);
-      setSubheadline(page.subheadline);
-      setCta(page.cta);
-      setTemplate(page.template);
-      setPositioning(page.positioning);
-      setPreorderEnabled(Boolean(page.preorderEnabled));
-      setDepositAmount(page.depositAmount ?? 100);
-      setPriceAnchor(page.priceAnchor ?? 4900);
-      setSurveyEnabled(page.surveyEnabled !== false);
-      setBrandName(page.brandName ?? "");
-      setAccentColor(page.accentColor ?? "#2563eb");
-      setSurvey(parseSurveyConfig(page.surveyQuestions));
-    }
+    if (page) setForm(formStateFromPage(page));
   }, [page]);
 
   if (!page) {
@@ -75,21 +120,48 @@ export default function LandingPageDetailPage() {
 
   const s = statusMap[page.status] || statusMap.draft;
 
+  const updateField = <K extends keyof PageFormState>(key: K, value: PageFormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const previewPage: LandingPage = editing
+    ? {
+        ...page,
+        headline: form.headline || page.headline,
+        subheadline: form.subheadline || page.subheadline,
+        cta: form.cta || page.cta,
+        template: form.template,
+        positioning: form.positioning,
+        preorderEnabled: form.preorderEnabled,
+        depositAmount: form.depositAmount,
+        priceAnchor: form.priceAnchor,
+        surveyEnabled: form.surveyEnabled,
+        surveyQuestions: serializeSurveyConfig(form.survey),
+        brandName: form.brandName,
+        accentColor: form.accentColor,
+      }
+    : page;
+
   const handleSave = () => {
     updateLandingPage(page.id, {
-      headline,
-      subheadline,
-      cta,
-      template,
-      positioning,
-      preorderEnabled,
-      depositAmount,
-      priceAnchor,
-      surveyEnabled,
-      brandName,
-      accentColor,
-      surveyQuestions: serializeSurveyConfig(survey),
+      headline: form.headline,
+      subheadline: form.subheadline,
+      cta: form.cta,
+      template: form.template,
+      positioning: form.positioning,
+      preorderEnabled: form.preorderEnabled,
+      depositAmount: form.depositAmount,
+      priceAnchor: form.priceAnchor,
+      surveyEnabled: form.surveyEnabled,
+      brandName: form.brandName,
+      accentColor: form.accentColor,
+      surveyQuestions: serializeSurveyConfig(form.survey),
     });
+    setEditing(false);
+  };
+
+  const handleCancelEdit = () => {
+    setForm(formStateFromPage(page));
     setEditing(false);
   };
 
@@ -157,7 +229,7 @@ export default function LandingPageDetailPage() {
             {editing && (
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleSave}><Check className="w-3 h-3 mr-1" />Save</Button>
-                <Button variant="secondary" size="sm" onClick={() => { setEditing(false); setHeadline(page.headline); setSubheadline(page.subheadline); setCta(page.cta); setTemplate(page.template); setPositioning(page.positioning); setBrandName(page.brandName ?? ""); setAccentColor(page.accentColor ?? "#2563eb"); }}>
+                <Button variant="secondary" size="sm" onClick={handleCancelEdit}>
                   <X className="w-3 h-3 mr-1" />Cancel
                 </Button>
               </div>
@@ -168,12 +240,12 @@ export default function LandingPageDetailPage() {
           {editing ? (
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="space-y-4">
-                <Input label="Headline" value={headline} onChange={(e) => setHeadline(e.target.value)} />
-                <Textarea label="Subheadline" value={subheadline} onChange={(e) => setSubheadline(e.target.value)} />
-                <Input label="CTA Button Text" value={cta} onChange={(e) => setCta(e.target.value)} />
+                <Input label="Headline" value={form.headline} onChange={(e) => updateField("headline", e.target.value)} />
+                <Textarea label="Subheadline" value={form.subheadline} onChange={(e) => updateField("subheadline", e.target.value)} />
+                <Input label="CTA Button Text" value={form.cta} onChange={(e) => updateField("cta", e.target.value)} />
                 <div>
                   <label className="text-sm font-medium">Template</label>
-                  <select value={template} onChange={(e) => setTemplate(e.target.value as LandingPageTemplate)} className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+                  <select value={form.template} onChange={(e) => updateField("template", e.target.value as LandingPageTemplate)} className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
                     <option value="hero">Hero</option>
                     <option value="problem">Problem</option>
                     <option value="social-proof">Social Proof</option>
@@ -181,25 +253,12 @@ export default function LandingPageDetailPage() {
                     <option value="minimal">Minimal</option>
                   </select>
                 </div>
-                <Input label="Positioning" value={positioning} onChange={(e) => setPositioning(e.target.value)} />
-                <Input label="Brand Name (shown on page)" value={brandName} onChange={(e) => setBrandName(e.target.value)} />
-                <div>
-                  <label className="text-sm font-medium">Accent Color</label>
-                  <div className="mt-1 flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={accentColor}
-                      onChange={(e) => setAccentColor(e.target.value)}
-                      aria-label="Accent color"
-                      className="h-9 w-12 rounded-md border border-border bg-surface p-1 cursor-pointer"
-                    />
-                    <input
-                      value={accentColor}
-                      onChange={(e) => setAccentColor(e.target.value)}
-                      className="w-32 h-9 px-2.5 rounded-lg border border-border bg-surface text-xs font-mono text-text-primary"
-                    />
-                  </div>
-                </div>
+                <Input label="Positioning" value={form.positioning} onChange={(e) => updateField("positioning", e.target.value)} />
+                <Input label="Brand Name (shown on page)" value={form.brandName} onChange={(e) => updateField("brandName", e.target.value)} />
+                <AccentColorField
+                  value={form.accentColor}
+                  onChange={(value) => updateField("accentColor", value)}
+                />
 
                 <div className="pt-2 border-t border-border space-y-3">
                   <div className="flex items-center justify-between">
@@ -207,22 +266,14 @@ export default function LandingPageDetailPage() {
                       <p className="text-sm font-medium text-text-primary">Pre-Order Reservation Mode</p>
                       <p className="text-xs text-text-tertiary">Collect refundable card reservations via Stripe instead of email waitlist</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setPreorderEnabled(!preorderEnabled)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        preorderEnabled ? "bg-blue" : "bg-surface-elevated border border-border"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          preorderEnabled ? "translate-x-6" : "translate-x-1"
-                        }`}
-                      />
-                    </button>
+                    <Switch
+                      checked={form.preorderEnabled}
+                      onChange={(checked) => updateField("preorderEnabled", checked)}
+                      label="Pre-order reservation mode"
+                    />
                   </div>
 
-                  {preorderEnabled && (
+                  {form.preorderEnabled && (
                     <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-surface-elevated/70 border border-border">
                       <div>
                         <label className="text-xs font-medium text-text-secondary mb-1 block">Deposit ($)</label>
@@ -230,8 +281,8 @@ export default function LandingPageDetailPage() {
                           type="number"
                           min="1"
                           max="100"
-                          value={(depositAmount / 100).toFixed(0)}
-                          onChange={(e) => setDepositAmount(Math.max(1, Number(e.target.value)) * 100)}
+                          value={(form.depositAmount / 100).toFixed(0)}
+                          onChange={(e) => updateField("depositAmount", Math.max(1, Number(e.target.value)) * 100)}
                           className="w-full h-8 px-2.5 rounded-lg border border-border bg-surface text-xs text-text-primary"
                         />
                       </div>
@@ -240,8 +291,8 @@ export default function LandingPageDetailPage() {
                         <input
                           type="number"
                           min="1"
-                          value={(priceAnchor / 100).toFixed(0)}
-                          onChange={(e) => setPriceAnchor(Math.max(1, Number(e.target.value)) * 100)}
+                          value={(form.priceAnchor / 100).toFixed(0)}
+                          onChange={(e) => updateField("priceAnchor", Math.max(1, Number(e.target.value)) * 100)}
                           className="w-full h-8 px-2.5 rounded-lg border border-border bg-surface text-xs text-text-primary"
                         />
                       </div>
@@ -253,47 +304,25 @@ export default function LandingPageDetailPage() {
                       <p className="text-sm font-medium text-text-primary">High-Intent Micro-Survey</p>
                       <p className="text-xs text-text-tertiary">3-step modal capturing bottleneck & price elasticity upon CTA click</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setSurveyEnabled(!surveyEnabled)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        surveyEnabled ? "bg-blue" : "bg-surface-elevated border border-border"
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          surveyEnabled ? "translate-x-6" : "translate-x-1"
-                        }`}
-                      />
-                    </button>
+                    <Switch
+                      checked={form.surveyEnabled}
+                      onChange={(checked) => updateField("surveyEnabled", checked)}
+                      label="High-intent micro-survey"
+                    />
                   </div>
 
-                  {surveyEnabled && (
-                    <SurveyBuilder value={survey} onChange={setSurvey} />
+                  {form.surveyEnabled && (
+                    <SurveyBuilder
+                      value={form.survey}
+                      onChange={(survey) => updateField("survey", survey)}
+                    />
                   )}
                 </div>
               </div>
-              <div className="rounded-lg border border-border overflow-hidden">
-                <div className="px-3 py-2 bg-surface-elevated border-b border-border text-xs font-medium text-text-tertiary">Live Preview — {template}</div>
-                <div className="max-h-[420px] overflow-auto bg-surface">
-                  {(() => {
-                    const Preview = templateRenderers[template] || templateRenderers.hero;
-                    const previewPage = { ...page, headline: headline || page.headline, subheadline: subheadline || page.subheadline, cta: cta || page.cta, template, positioning, preorderEnabled, depositAmount, priceAnchor, surveyEnabled, brandName, accentColor };
-                    return <div className="scale-[0.55] origin-top-left w-[182%] h-[380px] overflow-hidden"><Preview page={previewPage as never} /></div>;
-                  })()}
-                </div>
-              </div>
+              <PagePreview label={`Live Preview — ${form.template}`} previewPage={previewPage} />
             </div>
           ) : (
-            <div className="rounded-lg border border-border overflow-hidden">
-              <div className="px-3 py-2 bg-surface-elevated border-b border-border text-xs font-medium text-text-tertiary capitalize">{page.template.replace("-", " ")} Preview</div>
-              <div className="max-h-[420px] overflow-auto">
-                {(() => {
-                  const Preview = templateRenderers[page.template] || templateRenderers.hero;
-                  return <div className="scale-[0.55] origin-top-left w-[182%] h-[380px] overflow-hidden"><Preview page={page} /></div>;
-                })()}
-              </div>
-            </div>
+            <PagePreview label={`${page.template.replace("-", " ")} Preview`} previewPage={page} />
           )}
         </CardContent>
       </Card>

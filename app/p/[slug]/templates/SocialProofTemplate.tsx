@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Star } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
-import { fadeIn, stagger, getStoredTrackingParams } from "./shared";
+import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
+import { BrandMark } from "./branding";
 import { IntentModal } from "./IntentModal";
 
 export function SocialProofTemplate({ page }: { page: LandingPage }) {
@@ -31,11 +32,7 @@ export function SocialProofTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-4xl mx-auto px-6 py-24 text-center"
       >
-        {page.brandName && (
-          <motion.div variants={fadeIn} className="mb-8 text-sm font-semibold tracking-[0.2em] uppercase text-slate-400">
-            {page.brandName}
-          </motion.div>
-        )}
+        <BrandMark name={page.brandName} className="text-slate-400" />
         <motion.div variants={fadeIn} className="flex justify-center gap-1 mb-6">
           {[...Array(5)].map((_, i) => (
             <Star key={i} className="w-5 h-5 text-yellow-400 fill-yellow-400" />
@@ -87,7 +84,7 @@ export function SocialProofTemplate({ page }: { page: LandingPage }) {
         <motion.div variants={fadeIn}>
           <button
             onClick={handleCta}
-            style={{ backgroundColor: page.accentColor || "#2563eb" }}
+            style={{ backgroundColor: accentOf(page) }}
             className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all cursor-pointer"
           >
             {page.cta}

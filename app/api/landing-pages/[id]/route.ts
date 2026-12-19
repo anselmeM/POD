@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { isPreorderAvailableInThisEnv } from "@/lib/stripe";
+import { sanitizeBrandingUpdates } from "@/lib/landing-page-content";
 
 /** GET /api/landing-pages/:id — get single page (by id or slug, public for visitor rendering).
  * Read-only: never auto-creates records. Page creation is an authenticated
@@ -72,7 +73,8 @@ export async function PATCH(
   }
 
   const body = await request.json();
-  const { id: _id, createdAt: _ca, ...updates } = body;
+  const { id: _id, createdAt: _ca, ...fields } = body;
+  const updates = sanitizeBrandingUpdates(fields);
 
   // If slug is being changed, check uniqueness
   if (updates.slug && updates.slug !== existing.slug) {

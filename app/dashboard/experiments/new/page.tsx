@@ -1,46 +1,149 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Sparkles, Zap, DollarSign, CheckCircle2,
-  Clock, Globe, Layers, Check, ExternalLink, ShieldCheck, HelpCircle,
-  Copy, Megaphone, Share2
+  ArrowLeft,
+  ArrowRight,
+  Sparkles,
+  Zap,
+  DollarSign,
+  CheckCircle2,
+  Clock,
+  Layers,
+  Check,
+  HelpCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import type { LandingPage, Project } from "@/lib/types";
 import { QuotaGuardModal } from "@/components/billing/quota-guard-modal";
 import { SurveyBuilder } from "@/components/wizard/survey-builder";
-import { LivePagePreview } from "@/components/wizard/live-page-preview";
-import { DEFAULT_SURVEY_CONFIG, serializeSurveyConfig, type SurveyConfig } from "@/lib/survey";
+import { AccentColorField } from "@/components/wizard/accent-color-field";
+import { LaunchSuccess } from "@/components/wizard/launch-success";
+import { PreviewPanel } from "@/components/wizard/preview-panel";
+import { apiGet } from "@/lib/api-client";
+import {
+  parseApiResponse,
+  requireApiData,
+  QuotaExceededError,
+} from "@/lib/api-response";
+import type { QuotaDetail } from "@/lib/quota";
+import { slugify } from "@/lib/slug";
+import {
+  buildDefaultCta,
+  DEFAULT_DEPOSIT_DOLLARS,
+  DEFAULT_PRICE_ANCHOR_DOLLARS,
+  SPRINT_LENGTH_MS,
+  type LaunchedSmokeTest,
+  type OfferType,
+} from "@/lib/smoke-test";
+import {
+  defaultSurveyConfig,
+  serializeSurveyConfig,
+  type SurveyConfig,
+} from "@/lib/survey";
+import type { LandingPage, LandingPageTemplate, Project } from "@/lib/types";
 
-type OfferType = "deposit" | "paid" | "waitlist";
-type TemplateType = "hero" | "problem" | "minimal" | "social-proof" | "pricing";
+interface InspirationPitch {
+  label: string;
+  name: string;
+  pitch: string;
+}
 
-const INSPIRATION_PITCHES = [
+const INSPIRATION_PITCHES: InspirationPitch[] = [
   { label: "B2B SaaS", name: "DocuFlow AI", pitch: "Reconcile vendor invoices and receipts automatically in 15 seconds" },
   { label: "Dev Tool", name: "QueryPulse", pitch: "Detect slow database queries and N+1 leaks before code hits production" },
   { label: "Creator / Solo", name: "CourseFunnel", pitch: "Turn short-form video viewers into paying cohort members in 2 taps" },
   { label: "Agency Ops", name: "ClientSync", pitch: "Automated weekly client status reports generated from your Slack and GitHub" },
 ];
 
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
+const WIZARD_STEPS: { num: 1 | 2 | 3; label: string }[] = [
+  { num: 1, label: "Concept" },
+  { num: 2, label: "Offer & Pricing" },
+  { num: 3, label: "Launch" },
+];
+
+interface OfferModelOption {
+  id: OfferType;
+  title: string;
+  badge: string;
+  badgeColor: string;
+  description: string;
+}
+
+const OFFER_MODELS: OfferModelOption[] = [
+  {
+    id: "deposit",
+    title: "Refundable Deposit",
+    badge: "Strongest Signal",
+    badgeColor: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+    description: "Visitors pay a small deposit to lock founder pricing. 100% money-back guarantee.",
+  },
+  {
+    id: "paid",
+    title: "Paid Early Access",
+    badge: "Direct Checkout",
+    badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+    description: "Display full monthly/annual price and capture checkout intent before building.",
+  },
+  {
+    id: "waitlist",
+    title: "High-Intent Waitlist",
+    badge: "Low Friction",
+    badgeColor: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+    description: "Collect verified work email + willingness-to-pay budget survey questions.",
+  },
+];
+
+interface PageTemplateOption {
+  id: LandingPageTemplate;
+  name: string;
+  tag: string;
+  description: string;
+}
+
+const PAGE_TEMPLATES: PageTemplateOption[] = [
+  {
+    id: "hero",
+    name: "Hero Direct",
+    tag: "Recommended for SaaS",
+    description: "Centered value proposition with a bold CTA and live proof stats.",
+  },
+  {
+    id: "problem",
+    name: "Problem / Solution",
+    tag: "Best for B2B Pain Points",
+    description: "Contrasts painful current workflows against your automated solution.",
+  },
+  {
+    id: "minimal",
+    name: "Minimalist Focus",
+    tag: "High Conversion",
+    description: "Ultra-fast loading, distraction-free hero with a single CTA.",
+  },
+  {
+    id: "social-proof",
+    name: "Social Proof",
+    tag: "Trust-First",
+    description: "Leads with ratings and testimonials before the call to action.",
+  },
+  {
+    id: "pricing",
+    name: "Pricing Showcase",
+    tag: "Monetization",
+    description: "Feature checklist and price framing for paid early access offers.",
+  },
+];
+
+function validateConcept(productName: string, oneLiner: string): string | null {
+  if (!productName.trim()) return "Please provide a product name.";
+  if (!oneLiner.trim()) return "Please provide a one-line value proposition.";
+  return null;
 }
 
 export default function NewExperimentPage() {
-  const router = useRouter();
-
   // Current Step: 1 (Concept) -> 2 (Offer) -> 3 (Template & Launch)
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
@@ -52,12 +155,18 @@ export default function NewExperimentPage() {
 
   // Step 2: The Offer & WTP Model
   const [offerType, setOfferType] = useState<OfferType>("deposit");
-  const [priceAnchor, setPriceAnchor] = useState("49");
-  const [depositAmount, setDepositAmount] = useState("20");
-  const [ctaText, setCtaText] = useState("Reserve Founder Spot ($20)");
+  const [priceAnchor, setPriceAnchor] = useState(String(DEFAULT_PRICE_ANCHOR_DOLLARS));
+  const [depositAmount, setDepositAmount] = useState(String(DEFAULT_DEPOSIT_DOLLARS));
+  const [ctaText, setCtaText] = useState(() =>
+    buildDefaultCta({
+      offerType: "deposit",
+      depositDollars: DEFAULT_DEPOSIT_DOLLARS,
+      priceDollars: DEFAULT_PRICE_ANCHOR_DOLLARS,
+    })
+  );
 
   // Step 3: Landing Page Template
-  const [selectedTemplate, setSelectedTemplate] = useState<TemplateType>("hero");
+  const [selectedTemplate, setSelectedTemplate] = useState<LandingPageTemplate>("hero");
 
   // Step 2 extras: page copy, branding and the intent survey
   const [subheadline, setSubheadline] = useState("");
@@ -65,7 +174,7 @@ export default function NewExperimentPage() {
   const [brandName, setBrandName] = useState("");
   const [accentColor, setAccentColor] = useState("#2563eb");
   const [surveyEnabled, setSurveyEnabled] = useState(true);
-  const [survey, setSurvey] = useState<SurveyConfig>(DEFAULT_SURVEY_CONFIG);
+  const [survey, setSurvey] = useState<SurveyConfig>(defaultSurveyConfig);
 
   // Step 3 extras: per-variant copy and the preview tab
   const [variantAHeadline, setVariantAHeadline] = useState("");
@@ -76,32 +185,24 @@ export default function NewExperimentPage() {
 
   // Projects & Workspace context
   const [projects, setProjects] = useState<Project[]>([]);
-  const [projectId, setProjectId] = useState("");
 
   // Submitting & Quota State
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [quotaModalOpen, setQuotaModalOpen] = useState(false);
-  const [quotaDetail, setQuotaDetail] = useState<{ current?: number; limit?: number; message?: string; resource?: "activeExperiments" | "landingPages" | "teamMembers" }>({});
-  const [launchSuccess, setLaunchSuccess] = useState<{
-    slug: string;
-    slugB: string;
-    experimentId: string;
-    name: string;
-  } | null>(null);
+  const [quotaDetail, setQuotaDetail] = useState<QuotaDetail>({});
+  const [launchSuccess, setLaunchSuccess] = useState<LaunchedSmokeTest | null>(null);
   const [copiedLink, setCopiedLink] = useState<"A" | "B" | null>(null);
 
   const handleCopyLink = (which: "A" | "B") => {
-    if (launchSuccess && typeof window !== "undefined") {
-      const slug = which === "A" ? launchSuccess.slug : launchSuccess.slugB;
-      const url = `${window.location.origin}/p/${slug}`;
-      navigator.clipboard.writeText(url);
-      setCopiedLink(which);
-      setTimeout(() => setCopiedLink(null), 2000);
-    }
+    if (!launchSuccess) return;
+    const slug = which === "A" ? launchSuccess.slug : launchSuccess.slugB;
+    const url = `${window.location.origin}/p/${slug}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(which);
+    setTimeout(() => setCopiedLink(null), 2000);
   };
 
-  // Computed slug
   const activeSlug = useMemo(() => {
     if (slugModified && customSlug.trim()) return slugify(customSlug);
     return slugify(productName) || "my-product-test";
@@ -109,12 +210,20 @@ export default function NewExperimentPage() {
 
   // Money fields are stored in cents everywhere else in the app (public page,
   // intent modal, landing-page editor) while this wizard collects dollars.
-  const priceAnchorCents = Math.round((Number(priceAnchor) || 49) * 100);
-  const depositAmountCents = Math.round((Number(depositAmount) || 20) * 100);
+  const priceAnchorCents = Math.round(
+    (Number(priceAnchor) || DEFAULT_PRICE_ANCHOR_DOLLARS) * 100
+  );
+  const depositAmountCents = Math.round(
+    (Number(depositAmount) || DEFAULT_DEPOSIT_DOLLARS) * 100
+  );
 
   const effectivePositioning =
     positioningText.trim() ||
-    (offerType === "deposit" ? "Refundable Deposit" : offerType === "paid" ? "Paid Early Access" : "High-Intent Waitlist");
+    (offerType === "deposit"
+      ? "Refundable Deposit"
+      : offerType === "paid"
+      ? "Paid Early Access"
+      : "High-Intent Waitlist");
   const effectiveSubheadline =
     subheadline.trim() ||
     `Join early adopters testing ${productName.trim() || "this product"} and lock in founder pricing.`;
@@ -156,270 +265,225 @@ export default function NewExperimentPage() {
     updatedAt: "",
   };
 
-  // Load existing projects safely
   useEffect(() => {
-    fetch("/api/projects")
-      .then(async (r) => {
-        try {
-          const text = await r.text();
-          return text?.trim() ? JSON.parse(text) : { data: [] };
-        } catch {
-          return { data: [] };
-        }
-      })
-      .then((j) => {
-        const list: Project[] = j.data || [];
-        setProjects(list);
-      })
+    apiGet<{ data?: Project[] }>("/api/projects")
+      .then((body) => setProjects(body.data || []))
       .catch(() => {});
   }, []);
 
-  // Update default CTA when offer model changes
   const handleOfferTypeChange = (type: OfferType) => {
     setOfferType(type);
-    if (type === "deposit") {
-      setCtaText(`Reserve Founder Spot ($${depositAmount || "20"})`);
-    } else if (type === "paid") {
-      setCtaText(`Get Early Access ($${priceAnchor || "49"}/mo)`);
-    } else {
-      setCtaText("Request Founder Access");
-    }
+    setCtaText(
+      buildDefaultCta({
+        offerType: type,
+        depositDollars: depositAmount,
+        priceDollars: priceAnchor,
+      })
+    );
   };
 
   const handleDepositChange = (amount: string) => {
     setDepositAmount(amount);
     if (offerType === "deposit") {
-      setCtaText(`Reserve Founder Spot ($${amount || "20"})`);
+      setCtaText(
+        buildDefaultCta({
+          offerType,
+          depositDollars: amount,
+          priceDollars: priceAnchor,
+        })
+      );
     }
   };
 
   const handlePriceChange = (price: string) => {
     setPriceAnchor(price);
     if (offerType === "paid") {
-      setCtaText(`Get Early Access ($${price || "49"}/mo)`);
+      setCtaText(
+        buildDefaultCta({
+          offerType,
+          depositDollars: depositAmount,
+          priceDollars: price,
+        })
+      );
     }
   };
 
-  const applyInspiration = (item: typeof INSPIRATION_PITCHES[0]) => {
+  const applyInspiration = (item: InspirationPitch) => {
     setProductName(item.name);
     setOneLiner(item.pitch);
     setSlugModified(false);
   };
 
-  // Safe response parser that prevents SyntaxError on empty, HTML, or proxy responses
-  async function parseApiResponse<T = any>(
-    res: Response,
-    actionName: string
-  ): Promise<{ ok: boolean; status: number; data?: T; error?: string; upgradeRequired?: boolean; current?: number; limit?: number }> {
-    let text = "";
-    try {
-      text = await res.text();
-    } catch {
-      return {
-        ok: false,
-        status: res.status || 0,
-        error: `Network error while reading response for ${actionName}.`,
-      };
-    }
+  const ensureProjectId = async (): Promise<string> => {
+    const name = productName.trim();
+    const matched = projects.find(
+      (project) => project.name.trim().toLowerCase() === name.toLowerCase()
+    );
+    if (matched) return matched.id;
 
-    let json: any = null;
-    if (text && text.trim().length > 0) {
-      try {
-        json = JSON.parse(text);
-      } catch {
-        const cleanSnippet = text.replace(/<[^>]*>?/gm, " ").trim().replace(/\s+/g, " ").slice(0, 160);
-        return {
-          ok: false,
-          status: res.status,
-          error: `Server responded with non-JSON (${res.status}) during ${actionName}: ${cleanSnippet || res.statusText || "Unexpected response"}`,
-        };
-      }
-    }
+    const res = await fetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productName: name, description: oneLiner.trim() }),
+    });
+    const result = await parseApiResponse<{ project?: { id?: string } }>(
+      res,
+      "create project"
+    );
+    const projectId = requireApiData(result).project?.id;
+    if (!projectId) throw new Error("Project creation returned no id");
+    return projectId;
+  };
 
-    if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status,
-        data: json,
-        error: json?.error || json?.message || `Failed to ${actionName} (HTTP ${res.status})`,
-        upgradeRequired: Boolean(json?.upgradeRequired || res.status === 402),
-        current: json?.current,
-        limit: json?.limit,
-      };
-    }
+  const createExperiment = async (
+    projectId: string
+  ): Promise<{ experimentId: string; variantIds: string[] }> => {
+    const now = new Date();
+    const res = await fetch("/api/experiments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: `${productName.trim()} Smoke Test`,
+        projectId,
+        budget: 100,
+        channel: ["meta", "linkedin", "google"],
+        status: "running",
+        startDate: now.toISOString(),
+        endDate: new Date(now.getTime() + SPRINT_LENGTH_MS).toISOString(),
+        variants: [
+          {
+            name: "Variant A (Core Value)",
+            headline: variantAHeadlineValue,
+            cta: variantACtaValue,
+            positioning: effectivePositioning,
+            trafficAllocation: 50,
+          },
+          {
+            name: "Variant B (Speed / ROI)",
+            headline: variantBHeadlineValue,
+            cta: variantBCtaValue,
+            positioning: "Time-savings and outcome focus",
+            trafficAllocation: 50,
+          },
+        ],
+      }),
+    });
+    const result = await parseApiResponse<{
+      data?: { id?: string; variants?: { id?: string }[] };
+    }>(res, "create experiment");
+    const experiment = requireApiData(result, "activeExperiments").data;
+    if (!experiment?.id) throw new Error("Experiment creation returned no id");
 
-    return {
-      ok: true,
-      status: res.status,
-      data: json,
+    const variantIds = (experiment.variants ?? [])
+      .map((variant) => variant.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    return { experimentId: experiment.id, variantIds };
+  };
+
+  const publishVariantPages = async (
+    projectId: string,
+    experimentId: string,
+    variantIds: string[]
+  ): Promise<{ slugA: string; slugB: string }> => {
+    // One public page per variant so the A/B traffic split attributes to
+    // variant-level counters.
+    const shared = {
+      projectId,
+      experimentId,
+      template: selectedTemplate,
+      subheadline: effectiveSubheadline,
+      positioning: effectivePositioning,
+      status: "live",
+      preorderEnabled: offerType === "deposit",
+      depositAmount: offerType === "deposit" ? depositAmountCents : 0,
+      priceAnchor: priceAnchorCents,
+      surveyEnabled,
+      surveyQuestions: serializeSurveyConfig(survey),
+      brandName: brandName.trim(),
+      accentColor,
     };
-  }
 
-  // Launch the 60-second test
+    const variants = [
+      {
+        key: "A",
+        variantId: variantIds[0],
+        headline: variantAHeadlineValue,
+        cta: variantACtaValue,
+        slug: activeSlug,
+        nameSuffix: "",
+      },
+      {
+        key: "B",
+        variantId: variantIds[1],
+        headline: variantBHeadlineValue,
+        cta: variantBCtaValue,
+        slug: `${activeSlug}-b`,
+        nameSuffix: " (Variant B)",
+      },
+    ] as const;
+
+    const publishedSlugs: string[] = [];
+    for (const variant of variants) {
+      const res = await fetch("/api/landing-pages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...shared,
+          variantId: variant.variantId,
+          name: `${productName.trim()} — Smoke Test Page${variant.nameSuffix}`,
+          headline: variant.headline,
+          cta: variant.cta,
+          slug: variant.slug,
+        }),
+      });
+      const result = await parseApiResponse<{ data?: { slug?: string } }>(
+        res,
+        `create landing page ${variant.key}`
+      );
+      const page = requireApiData(result, "landingPages").data;
+      publishedSlugs.push(page?.slug || variant.slug);
+    }
+
+    return { slugA: publishedSlugs[0], slugB: publishedSlugs[1] };
+  };
+
   const handleLaunch = async () => {
     setError("");
-    if (!productName.trim()) {
-      setError("Please provide a product name.");
-      setStep(1);
-      return;
-    }
-    if (!oneLiner.trim()) {
-      setError("Please provide a one-line value proposition.");
+    const conceptError = validateConcept(productName, oneLiner);
+    if (conceptError) {
+      setError(conceptError);
       setStep(1);
       return;
     }
 
     setLoading(true);
-
     try {
-      // Step A: Ensure target project exists
-      // If an existing project matches this product name exactly, reuse it; otherwise create a fresh project
-      const matched = projects.find(
-        (p) => p.name.trim().toLowerCase() === productName.trim().toLowerCase()
-      );
-      let targetProjectId = matched?.id;
-
-      if (!targetProjectId) {
-        const projRes = await fetch("/api/projects", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            productName: productName.trim(),
-            description: oneLiner.trim(),
-          }),
-        });
-        const projResult = await parseApiResponse<{ project: { id: string } }>(projRes, "create project");
-        if (!projResult.ok || !projResult.data?.project?.id) {
-          throw new Error(projResult.error || "Failed to create project");
-        }
-        targetProjectId = projResult.data.project.id;
-      }
-
-      // Step B: Create the 7-Day Sprint Experiment
-      const now = new Date();
-      const in7Days = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-      const expRes = await fetch("/api/experiments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: `${productName.trim()} Smoke Test`,
-          projectId: targetProjectId,
-          budget: 100,
-          channel: ["meta", "linkedin", "google"],
-          status: "running",
-          startDate: now.toISOString(),
-          endDate: in7Days.toISOString(),
-          variants: [
-            {
-              name: "Variant A (Core Value)",
-              headline: variantAHeadlineValue,
-              cta: variantACtaValue,
-              positioning: effectivePositioning,
-              trafficAllocation: 50,
-            },
-            {
-              name: "Variant B (Speed / ROI)",
-              headline: variantBHeadlineValue,
-              cta: variantBCtaValue,
-              positioning: "Time-savings and outcome focus",
-              trafficAllocation: 50,
-            },
-          ],
-        }),
-      });
-
-      const expResult = await parseApiResponse<{ data: { id: string; variants?: { id: string }[] } }>(expRes, "create experiment");
-      if (!expResult.ok || !expResult.data?.data?.id) {
-        if (expResult.status === 402 || expResult.upgradeRequired) {
-          setQuotaDetail({ current: expResult.current, limit: expResult.limit, message: expResult.error, resource: "activeExperiments" });
-          setQuotaModalOpen(true);
-          setLoading(false);
-          return;
-        }
-        throw new Error(expResult.error || "Failed to create experiment");
-      }
-
-      const experimentId = expResult.data.data.id;
-      const createdVariants = expResult.data.data.variants || [];
-
-      // Step C: Publish one public landing page per variant so the A/B
-      // traffic split attributes to variant-level counters.
-      const sharedPage = {
-        projectId: targetProjectId,
+      const projectId = await ensureProjectId();
+      const { experimentId, variantIds } = await createExperiment(projectId);
+      const { slugA, slugB } = await publishVariantPages(
+        projectId,
         experimentId,
-        template: selectedTemplate,
-        subheadline: effectiveSubheadline,
-        positioning: effectivePositioning,
-        status: "live",
-        preorderEnabled: offerType === "deposit",
-        depositAmount: offerType === "deposit" ? depositAmountCents : 0,
-        priceAnchor: priceAnchorCents,
-        surveyEnabled,
-        surveyQuestions: serializeSurveyConfig(survey),
-        brandName: brandName.trim(),
-        accentColor,
-      };
+        variantIds
+      );
 
-      const createVariantPage = async (variant: "A" | "B", variantId?: string) => {
-        const isA = variant === "A";
-        const res = await fetch("/api/landing-pages", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...sharedPage,
-            variantId,
-            name: `${productName.trim()} — Smoke Test Page${isA ? "" : " (Variant B)"}`,
-            headline: isA ? variantAHeadlineValue : variantBHeadlineValue,
-            cta: isA ? variantACtaValue : variantBCtaValue,
-            slug: isA ? activeSlug : `${activeSlug}-b`,
-          }),
-        });
-        return parseApiResponse<{ data: { slug: string } }>(res, `create landing page ${variant}`);
-      };
-
-      const lpA = await createVariantPage("A", createdVariants[0]?.id);
-      if (!lpA.ok || !lpA.data?.data) {
-        if (lpA.status === 402 || lpA.upgradeRequired) {
-          setQuotaDetail({ current: lpA.current, limit: lpA.limit, message: lpA.error, resource: "landingPages" });
-          setQuotaModalOpen(true);
-          setLoading(false);
-          return;
-        }
-        throw new Error(lpA.error || "Failed to create landing page A");
-      }
-
-      const lpB = await createVariantPage("B", createdVariants[1]?.id);
-      if (!lpB.ok || !lpB.data?.data) {
-        if (lpB.status === 402 || lpB.upgradeRequired) {
-          setQuotaDetail({ current: lpB.current, limit: lpB.limit, message: lpB.error, resource: "landingPages" });
-          setQuotaModalOpen(true);
-          setLoading(false);
-          return;
-        }
-        throw new Error(lpB.error || "Failed to create landing page B");
-      }
-
-      const finalSlug = lpA.data.data.slug || activeSlug;
-      const finalSlugB = lpB.data.data.slug || `${activeSlug}-b`;
-
-      // Attempt to immediately launch the live page in a new browser tab
       try {
-        if (typeof window !== "undefined") {
-          window.open(`/p/${finalSlug}`, "_blank");
-        }
+        window.open(`/p/${slugA}`, "_blank");
       } catch {}
 
-      // Reveal the launch celebration screen with direct actions
       setLaunchSuccess({
-        slug: finalSlug,
-        slugB: finalSlugB,
+        slug: slugA,
+        slugB,
         experimentId,
         name: productName.trim(),
       });
-      setLoading(false);
     } catch (err) {
-      setError((err as Error).message);
+      if (err instanceof QuotaExceededError) {
+        setQuotaDetail(err.detail);
+        setQuotaModalOpen(true);
+      } else {
+        setError((err as Error).message);
+      }
+    } finally {
       setLoading(false);
     }
   };
@@ -450,15 +514,11 @@ export default function NewExperimentPage() {
 
         {/* 3-Step Stepper Header */}
         <div className="flex items-center gap-2 bg-muted/30 p-1.5 rounded-xl border border-border/60 text-xs">
-          {[
-            { num: 1, label: "Concept" },
-            { num: 2, label: "Offer & Pricing" },
-            { num: 3, label: "Launch" },
-          ].map((s) => (
+          {WIZARD_STEPS.map((s) => (
             <button
               key={s.num}
               type="button"
-              onClick={() => setStep(s.num as 1 | 2 | 3)}
+              onClick={() => setStep(s.num)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
                 step === s.num
                   ? "bg-primary text-primary-foreground shadow-sm"
@@ -490,93 +550,11 @@ export default function NewExperimentPage() {
       )}
 
       {launchSuccess ? (
-        <Card className="border-emerald-500/40 bg-gradient-to-b from-emerald-500/10 via-card to-card overflow-hidden shadow-2xl">
-          <CardContent className="p-8 sm:p-12 text-center space-y-6 max-w-2xl mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
-              <CheckCircle2 className="w-9 h-9" />
-            </div>
-
-            <div className="space-y-2">
-              <Badge variant="green" className="text-xs px-3 py-1 uppercase tracking-wider font-bold">
-                🚀 Smoke Test Live & Deployed
-              </Badge>
-              <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
-                {launchSuccess.name} is Live!
-              </h2>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                Your public smoke-test landing page is published and ready to capture visitor intent and willingness-to-pay.
-              </p>
-            </div>
-
-            {/* Live Link Callout — one page per variant */}
-            <div className="space-y-2">
-              {[
-                { key: "A" as const, label: "Variant A", slug: launchSuccess.slug },
-                { key: "B" as const, label: "Variant B", slug: launchSuccess.slugB },
-              ].map((item) => (
-                <div
-                  key={item.key}
-                  className="p-3 rounded-2xl bg-muted/40 border border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-left"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <Globe className="w-4 h-4 text-primary shrink-0" />
-                    <Badge variant="default" className="text-[10px] font-mono shrink-0">
-                      {item.label}
-                    </Badge>
-                    <div className="truncate font-mono text-xs text-foreground font-semibold">
-                      /p/{item.slug}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleCopyLink(item.key)}
-                      className="text-xs h-9 gap-1.5 flex-1 sm:flex-none cursor-pointer"
-                    >
-                      {copiedLink === item.key ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedLink === item.key ? "Copied" : "Copy Link"}</span>
-                    </Button>
-                    <Link
-                      href={`/p/${item.slug}`}
-                      target="_blank"
-                      className="flex-1 sm:flex-none"
-                    >
-                      <Button
-                        size="sm"
-                        className="bg-primary text-primary-foreground text-xs h-9 gap-1.5 w-full font-bold shadow-md cursor-pointer"
-                      >
-                        <span>Open Page</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Next Steps Buttons */}
-            <div className="grid sm:grid-cols-2 gap-3 pt-4 border-t border-border/50">
-              <Link href="/dashboard/traffic">
-                <Button
-                  variant="secondary"
-                  className="w-full justify-center gap-2 text-xs py-5 cursor-pointer"
-                >
-                  <Megaphone className="w-4 h-4 text-primary" />
-                  <span>Start Google Ads Campaign</span>
-                </Button>
-              </Link>
-              <Link href={`/dashboard/experiments/${launchSuccess.experimentId}`}>
-                <Button
-                  className="w-full justify-center gap-2 text-xs py-5 bg-card hover:bg-muted border border-border text-foreground cursor-pointer"
-                >
-                  <span>View Experiment Analytics</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+        <LaunchSuccess
+          launch={launchSuccess}
+          copiedLink={copiedLink}
+          onCopyLink={handleCopyLink}
+        />
       ) : (
         /* Main Builder Grid: 2 Columns on Desktop */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -672,12 +650,9 @@ export default function NewExperimentPage() {
                 <div className="flex justify-end pt-4">
                   <Button
                     onClick={() => {
-                      if (!productName.trim()) {
-                        setError("Product name is required.");
-                        return;
-                      }
-                      if (!oneLiner.trim()) {
-                        setError("One-line value proposition is required.");
+                      const conceptError = validateConcept(productName, oneLiner);
+                      if (conceptError) {
+                        setError(conceptError);
                         return;
                       }
                       setError("");
@@ -712,29 +687,7 @@ export default function NewExperimentPage() {
 
                 {/* 3 Offer Models */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {[
-                    {
-                      id: "deposit" as OfferType,
-                      title: "Refundable Deposit",
-                      badge: "Strongest Signal",
-                      badgeColor: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                      desc: "Visitors pay a small deposit to lock founder pricing. 100% money-back guarantee.",
-                    },
-                    {
-                      id: "paid" as OfferType,
-                      title: "Paid Early Access",
-                      badge: "Direct Checkout",
-                      badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-                      desc: "Display full monthly/annual price and capture checkout intent before building.",
-                    },
-                    {
-                      id: "waitlist" as OfferType,
-                      title: "High-Intent Waitlist",
-                      badge: "Low Friction",
-                      badgeColor: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-                      desc: "Collect verified work email + willingness-to-pay budget survey questions.",
-                    },
-                  ].map((o) => (
+                  {OFFER_MODELS.map((o) => (
                     <div
                       key={o.id}
                       onClick={() => handleOfferTypeChange(o.id)}
@@ -749,7 +702,7 @@ export default function NewExperimentPage() {
                           {o.badge}
                         </span>
                         <div className="font-semibold text-sm text-foreground">{o.title}</div>
-                        <p className="text-xs text-muted-foreground">{o.desc}</p>
+                        <p className="text-xs text-muted-foreground">{o.description}</p>
                       </div>
                       <div className="mt-4 pt-2 border-t border-border/40 flex justify-end">
                         {offerType === o.id && <CheckCircle2 className="w-4 h-4 text-primary" />}
@@ -854,25 +807,7 @@ export default function NewExperimentPage() {
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-1">
-                      Accent Color
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={accentColor}
-                        onChange={(e) => setAccentColor(e.target.value)}
-                        aria-label="Accent color"
-                        className="h-9 w-12 rounded-md border border-input bg-card p-1 cursor-pointer"
-                      />
-                      <Input
-                        value={accentColor}
-                        onChange={(e) => setAccentColor(e.target.value)}
-                        className="w-32 font-mono text-xs bg-card"
-                      />
-                    </div>
-                  </div>
+                  <AccentColorField value={accentColor} onChange={setAccentColor} />
                 </div>
 
                 {/* Intent Survey */}
@@ -926,38 +861,7 @@ export default function NewExperimentPage() {
 
                 {/* Template Selection Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {[
-                    {
-                      id: "hero" as TemplateType,
-                      name: "Hero Direct",
-                      tag: "Recommended for SaaS",
-                      desc: "Centered value proposition with a bold CTA and live proof stats.",
-                    },
-                    {
-                      id: "problem" as TemplateType,
-                      name: "Problem / Solution",
-                      tag: "Best for B2B Pain Points",
-                      desc: "Contrasts painful current workflows against your automated solution.",
-                    },
-                    {
-                      id: "minimal" as TemplateType,
-                      name: "Minimalist Focus",
-                      tag: "High Conversion",
-                      desc: "Ultra-fast loading, distraction-free hero with a single CTA.",
-                    },
-                    {
-                      id: "social-proof" as TemplateType,
-                      name: "Social Proof",
-                      tag: "Trust-First",
-                      desc: "Leads with ratings and testimonials before the call to action.",
-                    },
-                    {
-                      id: "pricing" as TemplateType,
-                      name: "Pricing Showcase",
-                      tag: "Monetization",
-                      desc: "Feature checklist and price framing for paid early access offers.",
-                    },
-                  ].map((t) => (
+                  {PAGE_TEMPLATES.map((t) => (
                     <div
                       key={t.id}
                       onClick={() => setSelectedTemplate(t.id)}
@@ -974,7 +878,7 @@ export default function NewExperimentPage() {
                       <Badge variant="default" className="text-[10px] mb-2 font-mono">
                         {t.tag}
                       </Badge>
-                      <p className="text-xs text-muted-foreground">{t.desc}</p>
+                      <p className="text-xs text-muted-foreground">{t.description}</p>
                     </div>
                   ))}
                 </div>
@@ -1059,73 +963,15 @@ export default function NewExperimentPage() {
 
         {/* Right Column: Live Landing Page Preview Card (5 cols) */}
         <div className="lg:col-span-5 sticky top-8">
-          <Card className="border-border/80 shadow-md bg-card overflow-hidden">
-            <div className="px-4 py-3 border-b border-border/60 bg-muted/40 flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-500/70" />
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
-                <span className="text-[11px] font-mono text-muted-foreground ml-2">Live Page Preview</span>
-              </div>
-              <Badge variant="green" className="text-[10px]">
-                Ready to Publish
-              </Badge>
-            </div>
-
-            <CardContent className="p-6 space-y-6">
-              {/* Browser Address Bar Preview */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/40 text-xs font-mono text-muted-foreground">
-                <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
-                <span className="truncate">
-                  yourdomain.com/p/<span className="text-foreground font-semibold">{previewVariant === "A" ? activeSlug : `${activeSlug}-b`}</span>
-                </span>
-              </div>
-
-              {/* Variant tabs */}
-              <div className="flex items-center gap-1.5">
-                {(["A", "B"] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setPreviewVariant(v)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer ${
-                      previewVariant === v
-                        ? "bg-primary/10 border-primary/40 text-primary"
-                        : "border-border/60 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Variant {v}
-                  </button>
-                ))}
-                <span className="ml-auto text-[10px] text-muted-foreground capitalize">
-                  {selectedTemplate.replace("-", " ")} template
-                </span>
-              </div>
-
-              {/* Real template render (scaled, non-interactive) */}
-              <LivePagePreview page={previewPage} />
-
-              {/* Founder Checklist Summary */}
-              <div className="space-y-2 pt-2 text-xs border-t border-border/40">
-                <div className="font-semibold text-foreground text-[11px]">Included with 1-Click Launch:</div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Custom public URL with UTM tracking</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Meta, Google & LinkedIn ad webhook ready</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Willingness-to-pay intent analytics</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <PreviewPanel
+            page={previewPage}
+            slug={activeSlug}
+            variant={previewVariant}
+            onVariantChange={setPreviewVariant}
+          />
         </div>
       </div>
-    )}
+      )}
 
       {/* Quota Limit Guard Modal */}
       <QuotaGuardModal

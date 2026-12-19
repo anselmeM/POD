@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
-import { fadeIn, stagger, getStoredTrackingParams } from "./shared";
+import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
+import { AccentBadge, BrandMark } from "./branding";
 import { IntentModal } from "./IntentModal";
 
 export function ProblemTemplate({ page }: { page: LandingPage }) {
@@ -31,22 +32,13 @@ export function ProblemTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-3xl mx-auto px-6 py-24"
       >
-        {page.brandName && (
-          <motion.div variants={fadeIn} className="mb-8 text-center text-sm font-semibold tracking-[0.2em] uppercase text-slate-400">
-            {page.brandName}
-          </motion.div>
-        )}
+        <BrandMark name={page.brandName} className="text-center text-slate-400" />
         <motion.div variants={fadeIn} className="text-center mb-16">
-          <span
-            className="inline-block px-4 py-1.5 rounded-full text-sm font-medium border mb-6"
-            style={{
-              color: page.accentColor || "#2563eb",
-              borderColor: `${page.accentColor || "#2563eb"}33`,
-              backgroundColor: `${page.accentColor || "#2563eb"}1a`,
-            }}
-          >
-            {page.positioning || "Problem"}
-          </span>
+          <AccentBadge
+            label={page.positioning || "Problem"}
+            color={accentOf(page)}
+            className="mb-6"
+          />
           <h1 className="text-4xl md:text-5xl font-bold mb-6">{page.headline}</h1>
           <p className="text-xl text-slate-300">{page.subheadline}</p>
         </motion.div>
@@ -68,7 +60,7 @@ export function ProblemTemplate({ page }: { page: LandingPage }) {
         <motion.div variants={fadeIn} className="text-center">
           <button
             onClick={handleCta}
-            style={{ backgroundColor: page.accentColor || "#2563eb" }}
+            style={{ backgroundColor: accentOf(page) }}
             className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all cursor-pointer"
           >
             {page.cta}

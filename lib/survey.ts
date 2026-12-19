@@ -21,6 +21,12 @@ export interface SurveyConfig {
   price: SurveyQuestionConfig;
 }
 
+export type SurveyQuestionKey = keyof SurveyConfig;
+
+const MAX_LABEL_LENGTH = 200;
+const MAX_OPTION_LENGTH = 120;
+const MAX_OPTIONS = 8;
+
 export const DEFAULT_SURVEY_CONFIG: SurveyConfig = {
   problem: {
     label: "What's the #1 frustration you need fixed?",
@@ -38,58 +44,74 @@ export const DEFAULT_SURVEY_CONFIG: SurveyConfig = {
   },
 };
 
-function cleanString(value: unknown, fallback: string, maxLength = 200): string {
+function sanitizeLabel(value: unknown, fallback = ""): string {
   if (typeof value !== "string") return fallback;
-  const trimmed = value.trim().slice(0, maxLength);
+  const trimmed = value.trim().slice(0, MAX_LABEL_LENGTH);
   return trimmed || fallback;
 }
 
-function cleanOptions(value: unknown, fallback: string[]): string[] {
+function sanitizeOptions(value: unknown, fallback: string[] = []): string[] {
   if (!Array.isArray(value)) return fallback;
   const options = value
     .filter((item): item is string => typeof item === "string")
-    .map((item) => item.trim().slice(0, 120))
+    .map((item) => item.trim().slice(0, MAX_OPTION_LENGTH))
     .filter(Boolean)
-    .slice(0, 8);
+    .slice(0, MAX_OPTIONS);
   return options.length > 0 ? options : fallback;
+}
+
+function sanitizeQuestion(value: unknown, defaults: SurveyQuestionConfig): SurveyQuestionConfig {
+  const question =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  return {
+    label: sanitizeLabel(question.label, defaults.label),
+    options: sanitizeOptions(question.options, defaults.options),
+  };
+}
+
+function cloneSurveyConfig(config: SurveyConfig): SurveyConfig {
+  return {
+    problem: { label: config.problem.label, options: [...config.problem.options] },
+    price: { label: config.price.label, options: [...config.price.options] },
+  };
+}
+
+/** Fresh copy of the defaults, safe to use as component state. */
+export function defaultSurveyConfig(): SurveyConfig {
+  return cloneSurveyConfig(DEFAULT_SURVEY_CONFIG);
 }
 
 /** Parse a stored surveyQuestions value, always returning a usable config. */
 export function parseSurveyConfig(raw?: string | null): SurveyConfig {
-  if (!raw) return DEFAULT_SURVEY_CONFIG;
+  if (!raw) return defaultSurveyConfig();
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return DEFAULT_SURVEY_CONFIG;
+      return defaultSurveyConfig();
     }
     const record = parsed as Record<string, unknown>;
-    const problem = (record.problem || {}) as Record<string, unknown>;
-    const price = (record.price || {}) as Record<string, unknown>;
     return {
-      problem: {
-        label: cleanString(problem.label, DEFAULT_SURVEY_CONFIG.problem.label),
-        options: cleanOptions(problem.options, DEFAULT_SURVEY_CONFIG.problem.options),
-      },
-      price: {
-        label: cleanString(price.label, DEFAULT_SURVEY_CONFIG.price.label),
-        options: cleanOptions(price.options, DEFAULT_SURVEY_CONFIG.price.options),
-      },
+      problem: sanitizeQuestion(record.problem, DEFAULT_SURVEY_CONFIG.problem),
+      price: sanitizeQuestion(record.price, DEFAULT_SURVEY_CONFIG.price),
     };
   } catch {
-    return DEFAULT_SURVEY_CONFIG;
+    return defaultSurveyConfig();
   }
 }
 
 /** Serialize a config for storage in LandingPage.surveyQuestions. */
 export function serializeSurveyConfig(config: SurveyConfig): string {
-  return JSON.stringify({
-    problem: {
-      label: config.problem.label.trim().slice(0, 200),
-      options: config.problem.options.map((o) => o.trim().slice(0, 120)).filter(Boolean).slice(0, 8),
-    },
-    price: {
-      label: config.price.label.trim().slice(0, 200),
-      options: config.price.options.map((o) => o.trim().slice(0, 120)).filter(Boolean).slice(0, 8),
-    },
-  });
+  const clean = {
+    problem: sanitizeQuestion(config.problem, DEFAULT_SURVEY_CONFIG.problem),
+    price: sanitizeQuestion(config.price, DEFAULT_SURVEY_CONFIG.price),
+  };
+  return JSON.stringify(clean);
+}
+
+/** Coerce an API-supplied survey value into the JSON string stored on the page. */
+export function normalizeSurveyQuestions(value: unknown): string {
+  if (typeof value === "string") return value;
+  return JSON.stringify(value ?? []);
 }

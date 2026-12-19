@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import type { LandingPage } from "@/lib/types";
-import { fadeIn, stagger, getStoredTrackingParams } from "./shared";
+import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
+import { BrandMark } from "./branding";
 import { IntentModal } from "./IntentModal";
 
 export function MinimalTemplate({ page }: { page: LandingPage }) {
@@ -31,11 +32,7 @@ export function MinimalTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-xl mx-auto px-6 py-24 text-center"
       >
-        {page.brandName && (
-          <motion.div variants={fadeIn} className="mb-8 text-sm font-semibold tracking-[0.2em] uppercase text-slate-500">
-            {page.brandName}
-          </motion.div>
-        )}
+        <BrandMark name={page.brandName} className="text-slate-500" />
         <motion.h1
           variants={fadeIn}
           className="text-4xl font-bold mb-4"
@@ -54,7 +51,7 @@ export function MinimalTemplate({ page }: { page: LandingPage }) {
         >
           <button
             onClick={handleCta}
-            style={{ backgroundColor: page.accentColor || "#0f172a" }}
+            style={{ backgroundColor: accentOf(page, "#0f172a") }}
             className="px-6 py-3 text-white font-medium rounded-lg hover:opacity-90 transition-colors cursor-pointer"
           >
             {page.cta}

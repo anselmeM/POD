@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { checkWorkspaceLimit } from "@/lib/plan-limits";
+import { buildLandingPageContent } from "@/lib/landing-page-content";
+import { slugify } from "@/lib/slug";
 import type { LandingPageStatus } from "@/lib/types";
 
 /** GET /api/landing-pages — list all landing pages scoped to caller's workspace */
@@ -141,12 +143,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Ensure safe and unique slug
-    let rawSlug = String(body.slug || "page")
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9-]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-    if (!rawSlug) rawSlug = "smoke-test";
+    const rawSlug = slugify(String(body.slug || "page")) || "smoke-test";
 
     let finalSlug = rawSlug;
     const existing = await prisma.landingPage.findUnique({ where: { slug: finalSlug } });
@@ -155,21 +152,8 @@ export async function POST(request: NextRequest) {
         const updated = await prisma.landingPage.update({
           where: { id: existing.id },
           data: {
-            name: String(body.name || "Smoke Test Page").trim(),
-            template: body.template || "hero",
-            headline: String(body.headline || "").trim(),
-            subheadline: String(body.subheadline || "").trim(),
-            cta: String(body.cta || "Get Early Access").trim(),
-            positioning: body.positioning || "",
-            status: body.status || "live",
+            ...buildLandingPageContent(body),
             variantId: validVariantId,
-            preorderEnabled: Boolean(body.preorderEnabled),
-            depositAmount: Math.round(Number(body.depositAmount) || 0),
-            priceAnchor: Math.round(Number(body.priceAnchor) || 4900),
-            surveyEnabled: body.surveyEnabled !== undefined ? Boolean(body.surveyEnabled) : true,
-            surveyQuestions: typeof body.surveyQuestions === "string" ? body.surveyQuestions : JSON.stringify(body.surveyQuestions || []),
-            brandName: String(body.brandName || "").trim().slice(0, 60),
-            accentColor: String(body.accentColor || "#2563eb").trim(),
           },
         });
         return NextResponse.json({ data: updated }, { status: 200 });
@@ -189,23 +173,10 @@ export async function POST(request: NextRequest) {
       data: {
         id: body.id || undefined,
         projectId,
-        name: String(body.name || "Smoke Test Page").trim(),
-        template: body.template || "hero",
-        headline: String(body.headline || "").trim(),
-        subheadline: String(body.subheadline || "").trim(),
-        cta: String(body.cta || "Get Early Access").trim(),
-        positioning: body.positioning || "",
-        status: body.status || "live",
         experimentId: validExperimentId,
         variantId: validVariantId,
         slug: finalSlug,
-        preorderEnabled: Boolean(body.preorderEnabled),
-        depositAmount: Math.round(Number(body.depositAmount) || 0),
-        priceAnchor: Math.round(Number(body.priceAnchor) || 4900),
-        surveyEnabled: body.surveyEnabled !== undefined ? Boolean(body.surveyEnabled) : true,
-        surveyQuestions: typeof body.surveyQuestions === "string" ? body.surveyQuestions : JSON.stringify(body.surveyQuestions || []),
-        brandName: String(body.brandName || "").trim().slice(0, 60),
-        accentColor: String(body.accentColor || "#2563eb").trim(),
+        ...buildLandingPageContent(body),
       },
     });
 

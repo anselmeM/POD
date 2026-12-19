@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Shield } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
-import { fadeIn, stagger, getStoredTrackingParams } from "./shared";
+import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
+import { AccentBadge, BrandMark } from "./branding";
 import { IntentModal } from "./IntentModal";
 
 export function PricingTemplate({ page }: { page: LandingPage }) {
@@ -31,22 +32,12 @@ export function PricingTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-2xl mx-auto px-6 py-24 text-center"
       >
-        {page.brandName && (
-          <motion.div variants={fadeIn} className="mb-8 text-sm font-semibold tracking-[0.2em] uppercase text-slate-400">
-            {page.brandName}
-          </motion.div>
-        )}
+        <BrandMark name={page.brandName} className="text-slate-400" />
         <motion.div variants={fadeIn} className="mb-8">
-          <span
-            className="inline-block px-4 py-1.5 rounded-full text-sm font-medium border"
-            style={{
-              color: page.accentColor || "#22c55e",
-              borderColor: `${page.accentColor || "#22c55e"}33`,
-              backgroundColor: `${page.accentColor || "#22c55e"}1a`,
-            }}
-          >
-            {page.positioning || "Pricing Plan"}
-          </span>
+          <AccentBadge
+            label={page.positioning || "Pricing Plan"}
+            color={accentOf(page, "#22c55e")}
+          />
         </motion.div>
         <motion.h1
           variants={fadeIn}
@@ -83,7 +74,7 @@ export function PricingTemplate({ page }: { page: LandingPage }) {
           </ul>
           <button
             onClick={() => handleCta("Starter")}
-            style={{ backgroundColor: page.accentColor || "#2563eb" }}
+            style={{ backgroundColor: accentOf(page) }}
             className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all w-full cursor-pointer"
           >
             {page.cta}

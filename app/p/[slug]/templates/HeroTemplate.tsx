@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Users, TrendingUp, Clock } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
-import { fadeIn, stagger, getStoredTrackingParams } from "./shared";
+import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
+import { AccentBadge, BrandMark } from "./branding";
 import { IntentModal } from "./IntentModal";
 
 export function HeroTemplate({ page }: { page: LandingPage }) {
@@ -31,22 +32,9 @@ export function HeroTemplate({ page }: { page: LandingPage }) {
         variants={stagger}
         className="max-w-4xl mx-auto px-6 py-24 text-center"
       >
-        {page.brandName && (
-          <motion.div variants={fadeIn} className="mb-8 text-sm font-semibold tracking-[0.2em] uppercase text-slate-400">
-            {page.brandName}
-          </motion.div>
-        )}
+        <BrandMark name={page.brandName} className="text-slate-400" />
         <motion.div variants={fadeIn} className="mb-8">
-          <span
-            className="inline-block px-4 py-1.5 rounded-full text-sm font-medium border"
-            style={{
-              color: page.accentColor || "#2563eb",
-              borderColor: `${page.accentColor || "#2563eb"}33`,
-              backgroundColor: `${page.accentColor || "#2563eb"}1a`,
-            }}
-          >
-            {page.positioning}
-          </span>
+          <AccentBadge label={page.positioning} color={accentOf(page)} />
         </motion.div>
         <motion.h1
           variants={fadeIn}
@@ -63,7 +51,7 @@ export function HeroTemplate({ page }: { page: LandingPage }) {
         <motion.div variants={fadeIn}>
           <button
             onClick={handleCta}
-            style={{ backgroundColor: page.accentColor || "#2563eb" }}
+            style={{ backgroundColor: accentOf(page) }}
             className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all duration-200 shadow-lg shadow-black/25 hover:-translate-y-0.5 cursor-pointer"
           >
             {page.cta}

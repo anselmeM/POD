@@ -11,17 +11,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { checkWorkspaceLimit } from "@/lib/plan-limits";
-
-function slugify(value: string): string {
-  return (
-    value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 48) || "smoke-test"
-  );
-}
+import { slugify } from "@/lib/slug";
 
 export interface CreateInitialValidationInput {
   workspaceId: string;
@@ -89,11 +79,12 @@ export async function createInitialValidation(
       const priceMatch = String(input.expectedPrice || "").match(/\d+/);
       const priceAnchor = priceMatch ? Number(priceMatch[0]) * 100 : 4900;
 
-      let slug = slugify(productName);
+      const baseSlug = slugify(productName) || "smoke-test";
+      let slug = baseSlug;
       for (let attempt = 0; attempt < 5; attempt++) {
         const existing = await prisma.landingPage.findUnique({ where: { slug } });
         if (!existing) break;
-        slug = `${slugify(productName)}-${Date.now().toString(36).slice(-4)}${attempt || ""}`;
+        slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}${attempt || ""}`;
       }
 
       landingPage = (await prisma.landingPage.create({

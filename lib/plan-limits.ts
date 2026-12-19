@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { isInternalMode } from "@/lib/internal-mode";
+import type { QuotaResource } from "@/lib/quota";
 
 export interface PlanLimits {
   name: string;
@@ -66,7 +67,7 @@ export function getPlanLimits(plan: string): PlanLimits {
   return PLAN_LIMITS[key] || PLAN_LIMITS.trial;
 }
 
-export type ResourceType = "activeExperiments" | "landingPages" | "teamMembers";
+export type ResourceType = QuotaResource;
 
 export interface QuotaCheckResult {
   allowed: boolean;

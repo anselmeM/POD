@@ -245,7 +245,8 @@ export type LandingPageTemplate =
   | "problem"
   | "social-proof"
   | "pricing"
-  | "minimal";
+  | "minimal"
+  | "custom";
 
 export interface LandingPage {
   id: string;
@@ -269,6 +270,14 @@ export interface LandingPage {
   surveyQuestions?: string;
   brandName?: string;
   accentColor?: string;
+  /** Whether a custom HTML document has been uploaded for `template: "custom"`. */
+  hasCustomHtml?: boolean;
+  /** UTF-8 byte size of the stored custom HTML document. */
+  customHtmlSize?: number;
+  /** ISO timestamp of the last custom HTML upload. */
+  customHtmlUpdatedAt?: string | null;
+  /** HMAC preview token returned for non-live pages to authorized members. */
+  previewToken?: string;
   visitors: number;
   conversions: number;
   bounceRate: number;

@@ -27,6 +27,7 @@ const templates = [
   { id: "tpl-social", name: "Social Proof", description: "Testimonials and stats front-and-center. Builds trust fast.", preview: "gradient-to-r from-green to-emerald", bestFor: "Consumer products" },
   { id: "tpl-pricing", name: "Pricing-First", description: "Show pricing immediately. Best for willingness-to-pay tests.", preview: "gradient-to-r from-purple to-violet", bestFor: "Pricing experiments" },
   { id: "tpl-minimal", name: "Minimal", description: "Clean, distraction-free. Lets the headline do all the work.", preview: "gradient-to-r from-slate to-gray", bestFor: "Early validation" },
+  { id: "tpl-custom", name: "Custom HTML", description: "Upload your own self-contained index.html (HTML + CSS). CTA buttons marked data-pod-cta open the PoD intent modal.", preview: "gradient-to-r from-slate-700 to-slate-900", bestFor: "Bespoke designs that don't fit a template" },
 ];
 
 const positioningOptions = [
@@ -63,6 +64,7 @@ export default function NewLandingPagePage() {
     "tpl-social": "social-proof",
     "tpl-pricing": "pricing",
     "tpl-minimal": "minimal",
+    "tpl-custom": "custom",
   };
 
   const positioningMap: Record<string, string> = {
@@ -74,7 +76,7 @@ export default function NewLandingPagePage() {
 
   const handlePublish = async () => {
     const slug = (pageName || headline).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    await addLandingPage({
+    const created = await addLandingPage({
       projectId: "proj-001",
       name: pageName || headline.slice(0, 40),
       template: templateMap[selectedTemplate] || "hero",
@@ -94,6 +96,14 @@ export default function NewLandingPagePage() {
       avgTimeOnPage: 0,
       conversionRate: 0,
     });
+    // Custom HTML pages need an index.html upload next — go straight to the editor.
+    if ((templateMap[selectedTemplate] || "hero") === "custom") {
+      const newest = useLandingPageStore.getState().landingPages[0];
+      if (newest?.id) {
+        router.push(`/dashboard/landing-pages/${newest.id}`);
+        return;
+      }
+    }
     router.push("/dashboard/landing-pages");
   };
 
@@ -106,6 +116,7 @@ export default function NewLandingPagePage() {
   };
 
   const selectedTpl = templates.find((t) => t.id === selectedTemplate);
+  const previewTemplate = templateMap[selectedTemplate] || "hero";
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -276,10 +287,19 @@ export default function NewLandingPagePage() {
             <Card className="overflow-hidden">
               <CardHeader className="py-3"><div className="flex items-center gap-2"><Globe className="w-4 h-4 text-text-tertiary" /><span className="text-xs font-medium text-text-tertiary">Live Preview — {templates.find((t) => t.id === selectedTemplate)?.name}</span></div></CardHeader>
               <div className="border-t border-border max-h-[480px] overflow-auto">
-                {(() => {
-                  const Preview = templateRenderers[templateMap[selectedTemplate] || "hero"] || templateRenderers.hero;
+                {previewTemplate === "custom" ? (
+                  <div className="flex h-[440px] flex-col items-center justify-center gap-2 px-8 text-center">
+                    <Layout className="w-8 h-8 text-text-tertiary" />
+                    <p className="text-sm font-medium">Custom HTML page</p>
+                    <p className="text-xs text-text-secondary">
+                      After creating the page you&apos;ll be taken to its editor to upload your
+                      self-contained index.html.
+                    </p>
+                  </div>
+                ) : (() => {
+                  const Preview = templateRenderers[previewTemplate] || templateRenderers.hero;
                   const previewPage: LandingPage = {
-                    id: "preview", projectId: "proj-001", name: pageName || headline.slice(0, 40) || "Preview", template: templateMap[selectedTemplate] || "hero",
+                    id: "preview", projectId: "proj-001", name: pageName || headline.slice(0, 40) || "Preview", template: previewTemplate,
                     headline: headline || "Your headline here", subheadline: subheadline || "Your subheadline will appear here.", cta: selectedCta,
                     positioning: positioningMap[selectedPositioning] || selectedPositioning, status: "draft", slug: "preview",
                     preorderEnabled, depositAmount, priceAnchor, surveyEnabled,
@@ -338,10 +358,18 @@ export default function NewLandingPagePage() {
                 <div className="rounded-lg border border-border overflow-hidden">
                   <div className="px-3 py-2 bg-surface-elevated border-b border-border flex items-center gap-2"><Globe className="w-3 h-3 text-text-tertiary" /><span className="text-[10px] font-medium text-text-tertiary">{selectedTpl?.name} Preview</span></div>
                   <div className="max-h-[380px] overflow-auto">
-                    {(() => {
-                      const Preview = templateRenderers[templateMap[selectedTemplate] || "hero"] || templateRenderers.hero;
+                    {previewTemplate === "custom" ? (
+                      <div className="flex h-[320px] flex-col items-center justify-center gap-2 px-8 text-center">
+                        <Layout className="w-7 h-7 text-text-tertiary" />
+                        <p className="text-sm font-medium">Custom HTML page</p>
+                        <p className="text-xs text-text-secondary">
+                          Upload your index.html from the page editor after creating it.
+                        </p>
+                      </div>
+                    ) : (() => {
+                      const Preview = templateRenderers[previewTemplate] || templateRenderers.hero;
                       const previewPage: LandingPage = {
-                        id: "preview", projectId: "proj-001", name: pageName || "Preview", template: templateMap[selectedTemplate] || "hero",
+                        id: "preview", projectId: "proj-001", name: pageName || "Preview", template: previewTemplate,
                         headline, subheadline, cta: selectedCta,
                         positioning: positioningMap[selectedPositioning] || selectedPositioning, status: "draft", slug: "preview",
                         visitors: 0, conversions: 0, bounceRate: 0, avgTimeOnPage: 0, conversionRate: 0,
@@ -355,7 +383,9 @@ export default function NewLandingPagePage() {
                 {!generated ? (
                   <Button onClick={handleGenerate} disabled={generating} className="w-full">
                     {generating ? (
-                      <><Sparkles className="w-4 h-4 mr-2 animate-spin" />Generating Landing Page...</>
+                      <><Sparkles className="w-4 h-4 mr-2 animate-spin" />{previewTemplate === "custom" ? "Preparing Custom Page..." : "Generating Landing Page..."}</>
+                    ) : previewTemplate === "custom" ? (
+                      <><Layout className="w-4 h-4 mr-2" />Prepare Custom Page</>
                     ) : (
                       <><Sparkles className="w-4 h-4 mr-2" />Generate with AI</>
                     )}
@@ -364,10 +394,17 @@ export default function NewLandingPagePage() {
                   <div className="space-y-3">
                     <div className="bg-green/5 border border-green/20 rounded-lg p-4 flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-green/10 flex items-center justify-center"><Check className="w-4 h-4 text-green" /></div>
-                      <div><p className="text-sm font-medium text-green">Landing Page Generated</p><p className="text-xs text-text-secondary">Your page is ready to publish.</p></div>
+                      <div>
+                        <p className="text-sm font-medium text-green">{previewTemplate === "custom" ? "Custom HTML Page Ready" : "Landing Page Generated"}</p>
+                        <p className="text-xs text-text-secondary">
+                          {previewTemplate === "custom"
+                            ? "Create the page, then upload your index.html from its editor."
+                            : "Your page is ready to publish."}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex gap-3">
-                      <Button className="flex-1" onClick={handlePublish}>Publish Page</Button>
+                      <Button className="flex-1" onClick={handlePublish}>{previewTemplate === "custom" ? "Create Page & Upload HTML" : "Publish Page"}</Button>
                       <Button variant="secondary">Preview</Button>
                     </div>
                   </div>

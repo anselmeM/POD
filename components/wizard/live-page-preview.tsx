@@ -19,6 +19,20 @@ interface LivePagePreviewProps {
  * always matches what the client will actually see.
  */
 export function LivePagePreview({ page }: LivePagePreviewProps) {
+  if (page.template === "custom") {
+    return (
+      <div
+        className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border/60 bg-surface px-6 text-center"
+        style={{ height: PREVIEW_HEIGHT }}
+      >
+        <p className="text-sm font-medium">Custom HTML page</p>
+        <p className="text-xs text-text-secondary">
+          Upload index.html from the landing page editor to preview it here.
+        </p>
+      </div>
+    );
+  }
+
   const Renderer = templateRenderers[page.template] || templateRenderers.hero;
 
   return (

@@ -78,4 +78,24 @@ describe("PATCH /api/landing-pages/[id] — publishing starts the sprint", () =>
     expect(res.status).toBe(404);
     expect(prisma.experiment.updateMany).not.toHaveBeenCalled();
   });
+
+  it("rejects unknown templates and never accepts custom HTML through PATCH", async () => {
+    const invalid = await patchPage(req({ template: "wordpress" }), params);
+    expect(invalid.status).toBe(400);
+    expect(prisma.landingPage.update).not.toHaveBeenCalled();
+
+    const res = await patchPage(
+      req({
+        template: "custom",
+        customPageHtml: { upsert: { create: { html: "<html></html>" }, update: {} } },
+        visitors: 999999,
+      }),
+      params
+    );
+    expect(res.status).toBe(200);
+    const call = (prisma.landingPage.update as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(call.data).toEqual({ template: "custom" });
+    expect("customPageHtml" in call.data).toBe(false);
+    expect("visitors" in call.data).toBe(false);
+  });
 });

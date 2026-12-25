@@ -292,6 +292,8 @@ export async function dispatchAdWebhooks(workspaceId: string | null | undefined,
               ...(wh.secret ? { "X-PoD-Signature": wh.secret } : {}),
             },
             body: bodyStr,
+            // SSRF guard: never follow redirects to internal/metadata hosts.
+            redirect: "manual",
             signal: controller.signal,
           });
         } finally {

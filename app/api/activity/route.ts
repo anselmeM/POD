@@ -8,7 +8,9 @@ export async function GET(request: NextRequest) {
     if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const count = await prisma.activityLog.count({ where: { userId: ctx.user.id } });
-    if (count === 0) {
+    // Demo activity seeding is local-only: production must never present
+    // fabricated events to the team as real account history.
+    if (count === 0 && process.env.NODE_ENV !== "production") {
       await prisma.activityLog.createMany({
         data: [
           { userId: ctx.user.id, action: "experiment.created", entityType: "Experiment", entityId: "EXP-2048", detail: "Created Time-Savings Positioning" },

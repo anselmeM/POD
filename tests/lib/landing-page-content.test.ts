@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   buildLandingPageContent,
+  isLandingPageTemplate,
+  normalizeLandingPageTemplate,
+  pickLandingPageUpdates,
   sanitizeBrandingUpdates,
 } from "@/lib/landing-page-content";
 import { DEFAULT_ACCENT_COLOR } from "@/lib/branding";
@@ -81,5 +84,32 @@ describe("lib/landing-page-content", () => {
     expect(updates).toEqual({ status: "paused" });
     expect("brandName" in updates).toBe(false);
     expect("accentColor" in updates).toBe(false);
+  });
+
+  it("accepts the custom template but normalizes unknown templates to hero", () => {
+    expect(isLandingPageTemplate("custom")).toBe(true);
+    expect(isLandingPageTemplate("wordpress")).toBe(false);
+    expect(normalizeLandingPageTemplate("custom")).toBe("custom");
+    expect(normalizeLandingPageTemplate("wordpress")).toBe("hero");
+    expect(normalizeLandingPageTemplate(undefined)).toBe("hero");
+    expect(buildLandingPageContent({ template: "custom" }).template).toBe("custom");
+    expect(buildLandingPageContent({ template: "not-real" }).template).toBe("hero");
+  });
+
+  it("picks only allowlisted fields for landing-page PATCH updates", () => {
+    const picked = pickLandingPageUpdates({
+      headline: "Legit",
+      template: "custom",
+      visitors: 999,
+      conversions: 999,
+      projectId: "victim-proj",
+      experimentId: "victim-exp",
+      customPageHtml: { html: "<html></html>" },
+      id: "hijack",
+    });
+    expect(picked).toEqual({ headline: "Legit", template: "custom" });
+    expect("visitors" in picked).toBe(false);
+    expect("projectId" in picked).toBe(false);
+    expect("customPageHtml" in picked).toBe(false);
   });
 });

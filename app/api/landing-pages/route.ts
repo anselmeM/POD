@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { buildLandingPageContent } from "@/lib/landing-page-content";
+import { withCustomHtmlMeta } from "@/lib/custom-page";
+import { pagePreviewFields } from "@/lib/page-preview-token";
 import { slugify } from "@/lib/slug";
 import type { LandingPageStatus } from "@/lib/types";
 
@@ -21,10 +23,15 @@ export async function GET(request: NextRequest) {
     };
     if (status) where.status = status;
 
-    const data = await prisma.landingPage.findMany({
+    const rows = await prisma.landingPage.findMany({
       where,
       orderBy: { updatedAt: "desc" },
+      include: { customPageHtml: { select: { sizeBytes: true, updatedAt: true } } },
     });
+    const data = rows.map((row) => ({
+      ...withCustomHtmlMeta(row),
+      ...pagePreviewFields(row),
+    }));
     return NextResponse.json({ data, total: data.length });
   } catch (e) {
     console.error("Failed to fetch landing pages:", e);
@@ -103,15 +110,20 @@ export async function POST(request: NextRequest) {
       projectId = project.id;
     }
 
-    // Verify experiment exists if experimentId provided (prevent P2003 foreign key violation)
+    // Verify the experiment exists AND belongs to the caller's workspace
+    // (prevents linking a foreign experiment and the slug-collision branch
+    // below from overwriting another workspace's page).
     let validExperimentId: string | null = null;
     if (body.experimentId) {
-      const expExists = await prisma.experiment.findUnique({
-        where: { id: String(body.experimentId) },
+      const expOwned = await prisma.experiment.findFirst({
+        where: {
+          id: String(body.experimentId),
+          project: { workspaceId: ctx.workspace.id },
+        },
         select: { id: true },
       });
-      if (expExists) {
-        validExperimentId = expExists.id;
+      if (expOwned) {
+        validExperimentId = expOwned.id;
       }
     }
 
@@ -139,8 +151,12 @@ export async function POST(request: NextRequest) {
             ...buildLandingPageContent(body),
             variantId: validVariantId,
           },
+          include: { customPageHtml: { select: { sizeBytes: true, updatedAt: true } } },
         });
-        return NextResponse.json({ data: updated }, { status: 200 });
+        return NextResponse.json(
+          { data: { ...withCustomHtmlMeta(updated), ...pagePreviewFields(updated) } },
+          { status: 200 }
+        );
       }
 
       // If belongs to another entity, generate unique slug
@@ -162,9 +178,13 @@ export async function POST(request: NextRequest) {
         slug: finalSlug,
         ...buildLandingPageContent(body),
       },
+      include: { customPageHtml: { select: { sizeBytes: true, updatedAt: true } } },
     });
 
-    return NextResponse.json({ data }, { status: 201 });
+    return NextResponse.json(
+      { data: { ...withCustomHtmlMeta(data), ...pagePreviewFields(data) } },
+      { status: 201 }
+    );
   } catch (e) {
     console.error("Failed to create landing page:", e);
     return NextResponse.json(

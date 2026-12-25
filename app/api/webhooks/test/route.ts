@@ -63,18 +63,23 @@ export async function POST(req: NextRequest) {
           "User-Agent": "ProofOfDemand-AdWebhookEngine/1.0",
         },
         body: JSON.stringify(samplePayload),
+        // SSRF guard: never follow redirects to internal/metadata hosts.
+        redirect: "manual",
         signal: controller.signal,
       });
 
       const responseTimeMs = Date.now() - startTime;
-      const responseText = await pingResponse.text().catch(() => "");
+      const responseText = pingResponse.ok
+        ? await pingResponse.text().catch(() => "")
+        : "";
 
       return NextResponse.json({
         success: pingResponse.ok,
         statusCode: pingResponse.status,
         statusText: pingResponse.statusText,
         responseTimeMs,
-        responseSnippet: responseText.slice(0, 300),
+        // Only echo a body from a successful (non-redirect) response.
+        ...(pingResponse.ok ? { responseSnippet: responseText.slice(0, 300) } : {}),
         payload: samplePayload,
       });
     } catch (fetchErr: any) {

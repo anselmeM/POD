@@ -2,23 +2,48 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { isPreorderAvailableInThisEnv } from "@/lib/stripe";
-import { sanitizeBrandingUpdates } from "@/lib/landing-page-content";
+import {
+  isLandingPageTemplate,
+  pickLandingPageUpdates,
+  sanitizeBrandingUpdates,
+} from "@/lib/landing-page-content";
+import { customHtmlMeta, withCustomHtmlMeta } from "@/lib/custom-page";
+import { pagePreviewFields } from "@/lib/page-preview-token";
 
 /** GET /api/landing-pages/:id — get single page (by id or slug, public for visitor rendering).
  * Read-only: never auto-creates records. Page creation is an authenticated
  * write via POST /api/landing-pages. */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
   const page = await prisma.landingPage.findFirst({
     where: { OR: [{ id }, { slug: id }, { experimentId: id }] },
-    include: { project: true },
+    include: {
+      // Only the owning workspace is needed for tracking pixels — never
+      // serialize the internal Project record (client PII, fees) publicly.
+      project: { select: { workspaceId: true } },
+      customPageHtml: { select: { sizeBytes: true, updatedAt: true } },
+    },
   });
 
   if (!page) {
     return NextResponse.json({ error: "Landing page not found" }, { status: 404 });
+  }
+
+  // Non-live pages are preview-only: only members of the owning workspace may
+  // load them. Anonymous visitors get the same 404 as a missing page, so a
+  // draft slug can't be used to enumerate unpublished designs.
+  let canPreviewDraft = false;
+  if (page.status !== "live") {
+    const ctx = await getAuthenticatedWorkspace(request);
+    canPreviewDraft = Boolean(
+      ctx && page.project?.workspaceId && ctx.workspace.id === page.project.workspaceId
+    );
+    if (!canPreviewDraft) {
+      return NextResponse.json({ error: "Landing page not found" }, { status: 404 });
+    }
   }
 
   let trackingPixels = {
@@ -41,9 +66,14 @@ export async function GET(
     }
   }
 
+  const { project: _project, customPageHtml, ...publicPage } = page;
+
   return NextResponse.json({
     data: {
-      ...page,
+      ...publicPage,
+      ...customHtmlMeta(customPageHtml),
+      // Authorized draft previews get a page-scoped token for /raw/[slug].
+      ...(canPreviewDraft ? pagePreviewFields(page) : {}),
       trackingPixels,
       // Client-side decides between the card reservation flow and a plain
       // waitlist based on this flag (production without live Stripe → false).
@@ -72,9 +102,19 @@ export async function PATCH(
     return NextResponse.json({ error: "Landing page not found in your workspace" }, { status: 404 });
   }
 
-  const body = await request.json();
-  const { id: _id, createdAt: _ca, ...fields } = body;
-  const updates = sanitizeBrandingUpdates(fields);
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+  const { id: _id, createdAt: _ca, updatedAt: _ua, ...fields } = body as Record<string, unknown>;
+
+  if ("template" in fields && !isLandingPageTemplate(fields.template)) {
+    return NextResponse.json({ error: "Invalid template" }, { status: 400 });
+  }
+
+  // Field allowlist + branding sanitizers: drops metrics, relation fields and
+  // IDs, and makes custom HTML (written only by its upload endpoint) unpatchable.
+  const updates = sanitizeBrandingUpdates(pickLandingPageUpdates(fields));
 
   // If slug is being changed, check uniqueness
   if (updates.slug && updates.slug !== existing.slug) {
@@ -87,6 +127,7 @@ export async function PATCH(
   const data = await prisma.landingPage.update({
     where: { id: existing.id },
     data: updates,
+    include: { customPageHtml: { select: { sizeBytes: true, updatedAt: true } } },
   });
 
   // Publishing the first page starts the validation sprint: experiments no
@@ -99,7 +140,9 @@ export async function PATCH(
     });
   }
 
-  return NextResponse.json({ data });
+  return NextResponse.json({
+    data: { ...withCustomHtmlMeta(data), ...pagePreviewFields(data) },
+  });
 }
 
 /** DELETE /api/landing-pages/:id — delete page (requires auth and workspace ownership) */

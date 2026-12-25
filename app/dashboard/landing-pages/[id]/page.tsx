@@ -13,8 +13,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { AccentColorField } from "@/components/wizard/accent-color-field";
 import { SurveyBuilder } from "@/components/wizard/survey-builder";
+import { CustomHtmlPanel } from "@/components/dashboard/custom-html-panel";
 import { useLandingPageStore } from "@/lib/store";
 import { templateRenderers } from "@/app/p/[slug]/templates";
+import { buildCustomPageRawUrl, CUSTOM_PAGE_IFRAME_SANDBOX } from "@/lib/custom-page";
 import { DEFAULT_ACCENT_COLOR } from "@/lib/branding";
 import { defaultSurveyConfig, parseSurveyConfig, serializeSurveyConfig, type SurveyConfig } from "@/lib/survey";
 import type { LandingPage, LandingPageTemplate } from "@/lib/types";
@@ -77,6 +79,28 @@ function formStateFromPage(page: LandingPage): PageFormState {
 
 /** Scaled template preview used in both edit and read-only modes. */
 function PagePreview({ label, previewPage }: { label: string; previewPage: LandingPage }) {
+  if (previewPage.template === "custom") {
+    return (
+      <div className="rounded-lg border border-border overflow-hidden">
+        <div className="px-3 py-2 bg-surface-elevated border-b border-border text-xs font-medium text-text-tertiary">
+          {label}
+        </div>
+        {previewPage.hasCustomHtml ? (
+          <iframe
+            src={buildCustomPageRawUrl(previewPage)}
+            title="Custom HTML preview"
+            sandbox={CUSTOM_PAGE_IFRAME_SANDBOX}
+            className="h-[420px] w-full border-0 bg-white"
+          />
+        ) : (
+          <div className="flex h-[420px] items-center justify-center bg-surface px-6 text-center text-sm text-text-tertiary">
+            No custom HTML uploaded yet. Save the page with the Custom HTML template, then upload
+            your index.html.
+          </div>
+        )}
+      </div>
+    );
+  }
   const Renderer = templateRenderers[previewPage.template] || templateRenderers.hero;
   return (
     <div className="rounded-lg border border-border overflow-hidden">
@@ -251,7 +275,14 @@ export default function LandingPageDetailPage() {
                     <option value="social-proof">Social Proof</option>
                     <option value="pricing">Pricing</option>
                     <option value="minimal">Minimal</option>
+                    <option value="custom">Custom HTML</option>
                   </select>
+                  {form.template === "custom" && (
+                    <p className="mt-1 text-xs text-text-tertiary">
+                      Custom HTML pages render your uploaded index.html. Save, then upload it in
+                      the Custom HTML section.
+                    </p>
+                  )}
                 </div>
                 <Input label="Positioning" value={form.positioning} onChange={(e) => updateField("positioning", e.target.value)} />
                 <Input label="Brand Name (shown on page)" value={form.brandName} onChange={(e) => updateField("brandName", e.target.value)} />
@@ -322,17 +353,36 @@ export default function LandingPageDetailPage() {
               <PagePreview label={`Live Preview — ${form.template}`} previewPage={previewPage} />
             </div>
           ) : (
-            <PagePreview label={`${page.template.replace("-", " ")} Preview`} previewPage={page} />
+            <PagePreview
+              label={
+                page.template === "custom"
+                  ? "Custom HTML Preview"
+                  : `${page.template.replace("-", " ")} Preview`
+              }
+              previewPage={page}
+            />
           )}
         </CardContent>
       </Card>
+
+      {/* Custom HTML upload/replace (template: custom) */}
+      {page.template === "custom" && !editing && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Custom HTML</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CustomHtmlPanel page={page} onUploaded={fetchLandingPages} />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Details */}
       <div className="grid md:grid-cols-2 gap-4">
         <Card>
           <CardHeader><CardTitle>Configuration</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex justify-between text-sm"><span className="text-text-tertiary">Template</span><span className="font-medium capitalize">{page.template.replace("-", " ")}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-text-tertiary">Template</span><span className="font-medium capitalize">{page.template === "custom" ? "Custom HTML" : page.template.replace("-", " ")}</span></div>
             <div className="flex justify-between text-sm"><span className="text-text-tertiary">Positioning</span><span className="font-medium">{page.positioning}</span></div>
             <div className="flex justify-between text-sm">
               <span className="text-text-tertiary">Mode</span>

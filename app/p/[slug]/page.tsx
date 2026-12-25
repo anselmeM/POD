@@ -40,6 +40,7 @@ import { useParams } from "next/navigation";
 import Script from "next/script";
 import type { LandingPage } from "@/lib/types";
 import { templateRenderers } from "./templates";
+import { CustomPageFrame } from "./CustomPageFrame";
 
 /**
  * PublicLandingPage:
@@ -142,7 +143,11 @@ export default function PublicLandingPage() {
       }),
     }).catch(() => {});
 
-    // STEP 4: Instrument Passive Scroll Depth (25%, 50%, 75%)
+    // STEP 4: Instrument Passive Scroll Depth (25%, 50%, 75%) — built-in templates only.
+    // Custom HTML pages scroll inside their sandboxed iframe; the injected
+    // bridge reports scroll depth via postMessage (handled in CustomPageFrame).
+    if (page.template === "custom") return;
+
     // Filters accidental bounces from high-attention visitors who read content
     const handleScroll = () => {
       const h = document.documentElement;
@@ -191,11 +196,12 @@ export default function PublicLandingPage() {
     );
   }
 
+  const isCustom = page.template === "custom";
   const Renderer = templateRenderers[page.template] || templateRenderers.hero;
   const pixels = page.trackingPixels;
 
   return (
-    <div className="relative">
+    <div className={isCustom ? "relative flex h-dvh flex-col overflow-hidden" : "relative"}>
       {/* Meta (Facebook) Pixel */}
       {pixels?.metaPixelId && (
         <Script id="meta-pixel" strategy="afterInteractive">
@@ -279,7 +285,7 @@ export default function PublicLandingPage() {
           </p>
         </div>
       )}
-      <Renderer page={page} />
+      {isCustom ? <CustomPageFrame page={page} /> : <Renderer page={page} />}
     </div>
   );
 }

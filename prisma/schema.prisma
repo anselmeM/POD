@@ -364,12 +364,25 @@ model LandingPage {
 
   project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   experiment Experiment? @relation(fields: [experimentId], references: [id], onDelete: SetNull)
+  customPageHtml CustomPageHtml?
 
   @@index([projectId])
   @@index([experimentId])
   @@index([variantId])
   @@index([status])
   @@index([slug])
+}
+
+// Self-contained HTML document uploaded for a landing page with template "custom".
+// Kept in its own table so normal landing-page queries never pull the document body.
+model CustomPageHtml {
+  landingPageId String   @id
+  html          String
+  sizeBytes     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  landingPage LandingPage @relation(fields: [landingPageId], references: [id], onDelete: Cascade)
 }
 
 model Audience {

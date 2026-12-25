@@ -1,6 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+
+/**
+ * Notifications visible to a user: their own rows plus workspace-addressed
+ * notices (userId null, workspaceId set — e.g. new-lead alerts). Must match
+ * the GET visibility rules so those notices can also be marked read/dismissed.
+ */
+function visibleNotificationFilters(
+  userId: string,
+  workspaceIds: string[]
+): Prisma.NotificationWhereInput[] {
+  return [
+    { userId },
+    ...(workspaceIds.length > 0
+      ? [{ userId: null, workspaceId: { in: workspaceIds } }]
+      : []),
+  ];
+}
+
+async function getWorkspaceIdsForUser(userId: string): Promise<string[]> {
+  const memberships = await prisma.workspaceMember.findMany({
+    where: { userId },
+    select: { workspaceId: true },
+  });
+  return memberships.map((m) => m.workspaceId);
+}
 
 /** GET /api/notifications — list for current user (most recent first) */
 export async function GET() {
@@ -120,16 +146,19 @@ export async function PATCH(request: NextRequest) {
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const body = await request.json().catch(() => ({}));
+    const workspaceIds = await getWorkspaceIdsForUser(user.id);
+    const visibleOr = visibleNotificationFilters(user.id, workspaceIds);
+
     if (body.markAll) {
       await prisma.notification.updateMany({
-        where: { userId: user.id, read: false },
+        where: { read: false, OR: visibleOr },
         data: { read: true },
       });
       return NextResponse.json({ success: true, count: "all" });
     }
     if (body.id) {
       const owned = await prisma.notification.findFirst({
-        where: { id: String(body.id), userId: user.id },
+        where: { id: String(body.id), OR: visibleOr },
         select: { id: true },
       });
       if (!owned) {
@@ -163,17 +192,19 @@ export async function DELETE(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const targetId = idFromQuery || body.id;
     const clearAll = clearAllFromQuery || body.clearAll;
+    const workspaceIds = await getWorkspaceIdsForUser(user.id);
+    const visibleOr = visibleNotificationFilters(user.id, workspaceIds);
 
     if (clearAll) {
       await prisma.notification.deleteMany({
-        where: { userId: user.id },
+        where: { OR: visibleOr },
       });
       return NextResponse.json({ success: true, cleared: true });
     }
 
     if (targetId) {
       const owned = await prisma.notification.findFirst({
-        where: { id: String(targetId), userId: user.id },
+        where: { id: String(targetId), OR: visibleOr },
         select: { id: true },
       });
       if (!owned) {

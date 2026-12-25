@@ -2,7 +2,7 @@
 
 **Proof of Demand** — FirstMileDev's internal demand-validation engine.
 
-PoD runs client validation sprints: create smoke-test landing pages, drive real traffic, capture behavioral signals and leads/preorders, and share evidence-backed verdicts and client-safe reports.
+PoD runs client validation sprints: create smoke-test landing pages, drive real traffic, capture behavioral signals and waitlist leads, and share evidence-backed verdicts and client-safe reports.
 
 ## Tech Stack
 
@@ -14,7 +14,6 @@ PoD runs client validation sprints: create smoke-test landing pages, drive real 
 | State | Zustand 5 (API-backed stores) |
 | Database | SQLite via Prisma 7 - local `better-sqlite3`, production Turso/LibSQL |
 | Auth | Better Auth (email/password, admin-provisioned accounts; production sign-up closed) |
-| Payments | Optional Stripe refundable preorder deposits for public smoke pages (waitlist fallback; no SaaS billing) |
 | AI | OpenAI-compatible endpoint with deterministic statistical fallback |
 | Charts | Recharts 3 |
 | Animation | Framer Motion 13 |
@@ -62,7 +61,7 @@ See `scripts/create-user.mts` for the required environment variables and target-
 
 ```
 ├── app/
-│   ├── api/              # Route handlers (experiments, leads, signals, track, ai, preorder, workspaces, intake, reports)
+│   ├── api/              # Route handlers (experiments, leads, signals, track, ai, workspaces, intake, reports)
 │   ├── dashboard/        # Overview · Tests · Demand · Traffic · Portfolio · AI Analyst · Team · Settings
 │   ├── onboarding/       # 6-step wizard: project + experiment + draft smoke page
 │   ├── p/[slug]/         # Public smoke-test pages (templates + intent modal)
@@ -79,7 +78,6 @@ See `scripts/create-user.mts` for the required environment variables and target-
 │   ├── workspace.ts      # Tenant resolution and workspace context
 │   ├── rbac.ts           # Owner/admin/member roles
 │   ├── scoring.ts        # Single-source PoD score/verdict/confidence
-│   ├── stripe.ts         # Optional preorder deposit client/guards
 │   ├── projects.ts       # Shared project + experiment + draft page creation
 │   ├── report-data.ts    # PII-free report aggregation
 │   └── store.ts          # Zustand stores (wizard, experiments, leads, landing pages)
@@ -93,9 +91,9 @@ See `scripts/create-user.mts` for the required environment variables and target-
 - **Internal Landing** - team entrance and sign-in for FirstMileDev
 - **Onboarding Wizard** - guided setup; creates project + experiment + draft smoke page
 - **AI Smoke-Test Generator** - one sentence -> experiment, 2 variants, 2 live pages
-- **Landing Pages** - public `/p/[slug]` templates, preorder/waitlist capture, micro-surveys
+- **Landing Pages** - public `/p/[slug]` templates, custom HTML upload, waitlist capture, micro-surveys
 - **Behavioral Telemetry** - page views, scroll, CTA/pricing interactions, UTM/click-ID attribution (`/api/track`)
-- **Leads & Preorders** - intent scoring (98 paid / 90 waitlist), CSV export, optional Stripe deposit holds
+- **Leads** - intent scoring (waitlist leads 90), CSV export
 - **Portfolio & Engagement Ops** - client pipeline, stage-gate checklist, fees/ad spend, retention purge, attention queue
 - **Client Reports** - revocable signed aggregate links at `/r/[token]`
 - **Website Intake** - `POST /api/internal/intake` converts FirstMileDev site leads into projects

@@ -6,7 +6,7 @@
  * Architectural Role:
  * -------------------
  * This endpoint aggregates raw inbound `SignalEvent` telemetry (page views, clicks)
- * and verified `Lead` conversions (email waitlists, fake-door button clicks, Stripe pre-orders)
+ * and verified `Lead` conversions (email waitlists, fake-door button clicks)
  * into a structured multi-channel acquisition breakdown.
  * 
  * Attribution Model:

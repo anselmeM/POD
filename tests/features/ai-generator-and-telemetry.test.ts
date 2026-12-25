@@ -56,11 +56,10 @@ vi.mock("@/lib/prisma", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { POST as preorderPost } from "@/app/api/stripe/preorder/route";
 import { POST as trackPost } from "@/app/api/track/route";
 import { POST as aiSmokeTestPost } from "@/app/api/ai/smoke-test/route";
 
-describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Test", () => {
+describe("Flagship Features: Waitlist Telemetry & Instant AI Smoke Test", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -69,99 +68,38 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
     });
   });
 
-  describe("1. Stripe Pre-Order & Card Reservation API (/api/stripe/preorder)", () => {
-    it("returns 400 if slug or email is missing", async () => {
-      const req1 = new NextRequest("http://localhost:3000/api/stripe/preorder", {
-        method: "POST",
-        body: JSON.stringify({ email: "backer@example.com" }),
-      });
-      const res1 = await preorderPost(req1);
-      expect(res1.status).toBe(400);
-
-      const req2 = new NextRequest("http://localhost:3000/api/stripe/preorder", {
-        method: "POST",
-        body: JSON.stringify({ slug: "loom-reviews" }),
-      });
-      const res2 = await preorderPost(req2);
-      expect(res2.status).toBe(400);
-    });
-
-    it("returns 404 if landing page slug does not exist", async () => {
-      (prisma.landingPage.findUnique as any).mockResolvedValue(null);
-
-      const req = new NextRequest("http://localhost:3000/api/stripe/preorder", {
-        method: "POST",
-        body: JSON.stringify({ slug: "non-existent", email: "backer@example.com" }),
-      });
-      const res = await preorderPost(req);
-      expect(res.status).toBe(404);
-    });
-
-    it("creates a pre-order reservation session with configured deposit amount", async () => {
-      (prisma.landingPage.findUnique as any).mockResolvedValue({
-        id: "lp-101",
-        slug: "loom-for-code",
-        name: "Loom for Code Reviews",
-        headline: "Async video reviews for pull requests",
-        preorderEnabled: true,
-        depositAmount: 100, // $1.00
-        priceAnchor: 4900, // $49.00
-        experimentId: "exp-001",
-      });
-
-      const req = new NextRequest("http://localhost:3000/api/stripe/preorder", {
-        method: "POST",
-        headers: { origin: "http://localhost:3000" },
-        body: JSON.stringify({
-          slug: "loom-for-code",
-          email: "alex@company.com",
-          name: "Alex Morgan",
-        }),
-      });
-
-      const res = await preorderPost(req);
-      expect(res.status).toBe(200);
-
-      const json = await res.json();
-      expect(json.success).toBe(true);
-      expect(json.depositAmount).toBe(100);
-      expect(json.priceAnchor).toBe(4900);
-      expect(json.sessionId).toBeDefined();
-      expect(json.url).toContain("preorder_success=1");
-    });
-  });
-
-  describe("2. High-Conviction Pre-Order Tracking & Telemetry (/api/track)", () => {
-    it("records a pre-order with intentScore: 98, deposit amount, and custom notification", async () => {
+  describe("1. Waitlist Lead Capture & Telemetry (/api/track)", () => {
+    it("records a waitlist lead with intentScore: 90 and a lead notification", async () => {
       (prisma.landingPage.findUnique as any).mockResolvedValue({
         id: "lp-101",
         slug: "loom-for-code",
         name: "Loom for Code",
         headline: "Review PRs 5x Faster",
-        preorderEnabled: true,
-        depositAmount: 100,
         visitors: 10,
         conversions: 2,
         experimentId: "exp-001",
-        experiment: { id: "exp-001", conversions: 2, highIntentActions: 4 },
+        experiment: { id: "exp-001", traffic: 10, conversions: 2, highIntentActions: 4 },
       });
       (prisma.lead.create as any).mockImplementation(({ data }: { data: any }) => Promise.resolve(data));
       (prisma.notification.create as any).mockResolvedValue({ id: "notif-1" });
       (prisma.signalEvent.create as any).mockResolvedValue({ id: "evt-1" });
       (prisma.webhook.findMany as any).mockResolvedValue([]);
+      (prisma.landingPage.update as any).mockResolvedValue({ visitors: 10, conversions: 3 });
+      (prisma.experiment.update as any).mockResolvedValue({
+        traffic: 10,
+        conversions: 3,
+        highIntentActions: 6,
+      });
 
       const req = new NextRequest("http://localhost:3000/api/track", {
         method: "POST",
         body: JSON.stringify({
           slug: "loom-for-code",
-          eventType: "preorder_placed",
+          eventType: "lead_captured",
           visitorId: "vis-12345",
           leadData: {
             name: "Alex Backer",
             email: "alex@company.com",
-            isPreorder: true,
-            depositAmount: 100,
-            stripeSessionId: "cs_test_preorder_123",
           },
         }),
       });
@@ -169,26 +107,20 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
       const res = await trackPost(req);
       expect(res.status).toBe(200);
 
-      // Verify Lead was created with 98 intentScore and isPreorder: true
-      expect(prisma.lead.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            isPreorder: true,
-            depositAmount: 100,
-            intentScore: 98,
-            stripeSessionId: "cs_test_preorder_123",
-            name: "Alex Backer",
-            email: "alex@company.com",
-          }),
-        })
-      );
+      const leadData = (prisma.lead.create as any).mock.calls[0][0].data;
+      expect(leadData).toMatchObject({
+        intentScore: 90,
+        name: "Alex Backer",
+        email: "alex@company.com",
+        experimentId: "exp-001",
+      });
+      expect(leadData.isPreorder).toBeUndefined();
 
-      // Verify notification title specifies Pre-Order reservation
       expect(prisma.notification.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            title: "💳 Confirmed Pre-Order Reservation Captured!",
-            type: "preorder",
+            title: "🔥 New Validated Lead Captured",
+            type: "lead",
           }),
         })
       );
@@ -294,8 +226,6 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
         method: "POST",
         body: JSON.stringify({
           prompt: "Loom for code reviews",
-          enablePreorder: true,
-          depositAmount: 100,
         }),
       });
 
@@ -321,16 +251,15 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
       // Verify 2 contrasting variants were created
       expect(prisma.variant.create).toHaveBeenCalledTimes(2);
 
-      // Verify LandingPage was created with preorderEnabled: true
+      // Verify LandingPage was created with live status and no payment config
       expect(prisma.landingPage.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            preorderEnabled: true,
-            depositAmount: 100,
             status: "live",
           }),
         })
       );
+      expect(pageCreates[0]).not.toHaveProperty("preorderEnabled");
 
       // Verify AI hypothesis insight was saved
       expect(prisma.aIInsight.create).toHaveBeenCalledWith(

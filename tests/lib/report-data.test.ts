@@ -101,6 +101,6 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
       ],
     });
     const json = JSON.stringify(await buildClientReport("proj-1"));
-    expect(json).not.toMatch(/@|email|contactEmail|stripeSessionId/i);
+    expect(json).not.toMatch(/@|email|contactEmail/i);
   });
 });

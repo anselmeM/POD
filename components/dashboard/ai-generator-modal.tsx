@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Globe,
-  CreditCard,
   Zap,
   Split,
   Target,
@@ -18,7 +17,7 @@ import { Button } from "@/components/ui/button";
 
 const sampleIdeas = [
   "Loom for code reviews",
-  "Stripe for AI agents",
+  "Zapier for AI agents",
   "Notion for hardware engineering",
   "Canva for investor pitch decks",
   "Linear for marketing campaigns",
@@ -33,7 +32,6 @@ interface GeneratedResult {
   landingPage: {
     id: string;
     name: string;
-    preorderEnabled?: boolean;
   };
   persona?: string;
   variants?: Array<{
@@ -54,7 +52,6 @@ export function AIGeneratorModal({
   onGenerated?: () => void;
 }) {
   const [prompt, setPrompt] = useState("");
-  const [enablePreorder, setEnablePreorder] = useState(true);
   const [loading, setLoading] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [result, setResult] = useState<GeneratedResult | null>(null);
@@ -84,8 +81,6 @@ export function AIGeneratorModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: prompt.trim(),
-          enablePreorder,
-          depositAmount: 100,
         }),
       });
 
@@ -194,37 +189,6 @@ export function AIGeneratorModal({
                       </button>
                     ))}
                   </div>
-                </div>
-
-                {/* Pre-Order Mode Toggle */}
-                <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                      <CreditCard className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-white">
-                        Enable $1.00 Pre-Order Reservation
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        Collects refundable card reservations via Stripe instead of just emails
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => setEnablePreorder(!enablePreorder)}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      enablePreorder ? "bg-emerald-500" : "bg-slate-700"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        enablePreorder ? "translate-x-6" : "translate-x-1"
-                      }`}
-                    />
-                  </button>
                 </div>
 
                 {error && (

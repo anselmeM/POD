@@ -16,7 +16,7 @@ export function InternalLanding() {
     {
       icon: Globe2,
       title: "Publish and drive traffic",
-      body: "Live pages collect real behavioral signals and refundable preorder holds — publish in one click.",
+      body: "Live pages collect real behavioral signals and waitlist signups - publish in one click.",
     },
     {
       icon: FileCheck2,
@@ -47,7 +47,7 @@ export function InternalLanding() {
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-text-secondary">
           The internal demand-validation engine behind FirstMileDev engagements: smoke-test pages, behavioral
-          telemetry, refundable preorder holds, and evidence-backed build / pivot / kill verdicts — in one workspace.
+          telemetry, waitlist signups, and evidence-backed build / pivot / kill verdicts - in one workspace.
         </p>
 
         <div className="mt-9 flex flex-wrap items-center gap-3">

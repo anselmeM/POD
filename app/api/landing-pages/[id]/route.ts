@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { isPreorderAvailableInThisEnv } from "@/lib/stripe";
 import {
   isLandingPageTemplate,
   pickLandingPageUpdates,
@@ -75,9 +74,6 @@ export async function GET(
       // Authorized draft previews get a page-scoped token for /raw/[slug].
       ...(canPreviewDraft ? pagePreviewFields(page) : {}),
       trackingPixels,
-      // Client-side decides between the card reservation flow and a plain
-      // waitlist based on this flag (production without live Stripe → false).
-      preorderAvailable: Boolean(page.preorderEnabled) && isPreorderAvailableInThisEnv(),
     },
   });
 }

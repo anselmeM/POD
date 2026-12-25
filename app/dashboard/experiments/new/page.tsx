@@ -27,7 +27,6 @@ import { parseApiResponse, requireApiData } from "@/lib/api-response";
 import { slugify } from "@/lib/slug";
 import {
   buildDefaultCta,
-  DEFAULT_DEPOSIT_DOLLARS,
   DEFAULT_PRICE_ANCHOR_DOLLARS,
   SPRINT_LENGTH_MS,
   type LaunchedSmokeTest,
@@ -69,25 +68,18 @@ interface OfferModelOption {
 
 const OFFER_MODELS: OfferModelOption[] = [
   {
-    id: "deposit",
-    title: "Refundable Deposit",
-    badge: "Strongest Signal",
-    badgeColor: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-    description: "Visitors pay a small deposit to lock founder pricing. 100% money-back guarantee.",
-  },
-  {
-    id: "paid",
-    title: "Paid Early Access",
-    badge: "Direct Checkout",
-    badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-    description: "Display full monthly/annual price and capture checkout intent before building.",
-  },
-  {
     id: "waitlist",
     title: "High-Intent Waitlist",
     badge: "Low Friction",
     badgeColor: "bg-amber-500/10 text-amber-500 border-amber-500/20",
     description: "Collect verified work email + willingness-to-pay budget survey questions.",
+  },
+  {
+    id: "paid",
+    title: "Paid Early Access",
+    badge: "Price Framing",
+    badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+    description: "Display full monthly price and capture waitlist intent before building.",
   },
 ];
 
@@ -148,13 +140,11 @@ export default function NewExperimentPage() {
   const [slugModified, setSlugModified] = useState(false);
 
   // Step 2: The Offer & WTP Model
-  const [offerType, setOfferType] = useState<OfferType>("deposit");
+  const [offerType, setOfferType] = useState<OfferType>("waitlist");
   const [priceAnchor, setPriceAnchor] = useState(String(DEFAULT_PRICE_ANCHOR_DOLLARS));
-  const [depositAmount, setDepositAmount] = useState(String(DEFAULT_DEPOSIT_DOLLARS));
   const [ctaText, setCtaText] = useState(() =>
     buildDefaultCta({
-      offerType: "deposit",
-      depositDollars: DEFAULT_DEPOSIT_DOLLARS,
+      offerType: "waitlist",
       priceDollars: DEFAULT_PRICE_ANCHOR_DOLLARS,
     })
   );
@@ -200,22 +190,9 @@ export default function NewExperimentPage() {
     return slugify(productName) || "my-product-test";
   }, [productName, customSlug, slugModified]);
 
-  // Money fields are stored in cents everywhere else in the app (public page,
-  // intent modal, landing-page editor) while this wizard collects dollars.
-  const priceAnchorCents = Math.round(
-    (Number(priceAnchor) || DEFAULT_PRICE_ANCHOR_DOLLARS) * 100
-  );
-  const depositAmountCents = Math.round(
-    (Number(depositAmount) || DEFAULT_DEPOSIT_DOLLARS) * 100
-  );
-
   const effectivePositioning =
     positioningText.trim() ||
-    (offerType === "deposit"
-      ? "Refundable Deposit"
-      : offerType === "paid"
-      ? "Paid Early Access"
-      : "High-Intent Waitlist");
+    (offerType === "paid" ? "Paid Early Access" : "High-Intent Waitlist");
   const effectiveSubheadline =
     subheadline.trim() ||
     `Join early adopters testing ${productName.trim() || "this product"} and lock in founder pricing.`;
@@ -241,9 +218,6 @@ export default function NewExperimentPage() {
     positioning: effectivePositioning,
     status: "draft",
     slug: activeSlug,
-    preorderEnabled: offerType === "deposit",
-    depositAmount: depositAmountCents,
-    priceAnchor: priceAnchorCents,
     surveyEnabled,
     surveyQuestions: serializeSurveyConfig(survey),
     brandName: brandName.trim(),
@@ -268,23 +242,9 @@ export default function NewExperimentPage() {
     setCtaText(
       buildDefaultCta({
         offerType: type,
-        depositDollars: depositAmount,
         priceDollars: priceAnchor,
       })
     );
-  };
-
-  const handleDepositChange = (amount: string) => {
-    setDepositAmount(amount);
-    if (offerType === "deposit") {
-      setCtaText(
-        buildDefaultCta({
-          offerType,
-          depositDollars: amount,
-          priceDollars: priceAnchor,
-        })
-      );
-    }
   };
 
   const handlePriceChange = (price: string) => {
@@ -293,7 +253,6 @@ export default function NewExperimentPage() {
       setCtaText(
         buildDefaultCta({
           offerType,
-          depositDollars: depositAmount,
           priceDollars: price,
         })
       );
@@ -386,9 +345,6 @@ export default function NewExperimentPage() {
       subheadline: effectiveSubheadline,
       positioning: effectivePositioning,
       status: "live",
-      preorderEnabled: offerType === "deposit",
-      depositAmount: offerType === "deposit" ? depositAmountCents : 0,
-      priceAnchor: priceAnchorCents,
       surveyEnabled,
       surveyQuestions: serializeSurveyConfig(survey),
       brandName: brandName.trim(),
@@ -672,8 +628,8 @@ export default function NewExperimentPage() {
                   </p>
                 </div>
 
-                {/* 3 Offer Models */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Offer Models */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {OFFER_MODELS.map((o) => (
                     <div
                       key={o.id}
@@ -700,27 +656,6 @@ export default function NewExperimentPage() {
 
                 {/* Offer Pricing Inputs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/20 p-4 rounded-xl border border-border/60">
-                  {offerType === "deposit" && (
-                    <div>
-                      <label className="text-xs font-semibold text-foreground block mb-1">
-                        Deposit Amount ($ USD)
-                      </label>
-                      <div className="relative">
-                        <DollarSign className="w-3.5 h-3.5 absolute left-3 top-3 text-muted-foreground" />
-                        <Input
-                          type="number"
-                          value={depositAmount}
-                          onChange={(e) => handleDepositChange(e.target.value)}
-                          className="pl-8 text-sm bg-card"
-                          placeholder="20"
-                        />
-                      </div>
-                      <span className="text-[11px] text-muted-foreground mt-1 block">
-                        Typical deposits: $10, $20, or $50
-                      </span>
-                    </div>
-                  )}
-
                   <div>
                     <label className="text-xs font-semibold text-foreground block mb-1">
                       {offerType === "waitlist" ? "Expected Target Price ($/mo)" : "Target Retail Price ($/mo)"}

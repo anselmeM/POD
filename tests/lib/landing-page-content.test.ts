@@ -19,9 +19,6 @@ describe("lib/landing-page-content", () => {
       cta: "Get Early Access",
       positioning: "",
       status: "live",
-      preorderEnabled: false,
-      depositAmount: 0,
-      priceAnchor: 4900,
       surveyEnabled: true,
       brandName: "",
       accentColor: DEFAULT_ACCENT_COLOR,
@@ -29,7 +26,7 @@ describe("lib/landing-page-content", () => {
     expect(content.surveyQuestions).toBe("[]");
   });
 
-  it("trims copy and preserves explicit money fields", () => {
+  it("trims copy and preserves explicit content fields", () => {
     const content = buildLandingPageContent({
       name: "  Acme Launch  ",
       template: "problem",
@@ -38,9 +35,6 @@ describe("lib/landing-page-content", () => {
       cta: "  Join waitlist  ",
       positioning: "  Speed  ",
       status: "draft",
-      preorderEnabled: true,
-      depositAmount: 2500,
-      priceAnchor: 9900,
       surveyEnabled: false,
       surveyQuestions: '{"problem":{"label":"Q","options":["A"]}}',
     });
@@ -50,11 +44,9 @@ describe("lib/landing-page-content", () => {
     expect(content.cta).toBe("Join waitlist");
     expect(content.positioning).toBe("Speed");
     expect(content.status).toBe("draft");
-    expect(content.preorderEnabled).toBe(true);
-    expect(content.depositAmount).toBe(2500);
-    expect(content.priceAnchor).toBe(9900);
     expect(content.surveyEnabled).toBe(false);
     expect(content.surveyQuestions).toContain('"label":"Q"');
+    expect(content).not.toHaveProperty("preorderEnabled");
   });
 
   it("normalizes branding fields", () => {
@@ -105,11 +97,17 @@ describe("lib/landing-page-content", () => {
       projectId: "victim-proj",
       experimentId: "victim-exp",
       customPageHtml: { html: "<html></html>" },
+      preorderEnabled: true,
+      depositAmount: 500,
+      priceAnchor: 9900,
       id: "hijack",
     });
     expect(picked).toEqual({ headline: "Legit", template: "custom" });
     expect("visitors" in picked).toBe(false);
     expect("projectId" in picked).toBe(false);
     expect("customPageHtml" in picked).toBe(false);
+    expect("preorderEnabled" in picked).toBe(false);
+    expect("depositAmount" in picked).toBe(false);
+    expect("priceAnchor" in picked).toBe(false);
   });
 });

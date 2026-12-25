@@ -73,9 +73,6 @@ export async function createInitialValidation(
   // be created manually.
   let landingPage: Record<string, unknown> | null = null;
   try {
-    const priceMatch = String(input.expectedPrice || "").match(/\d+/);
-    const priceAnchor = priceMatch ? Number(priceMatch[0]) * 100 : 4900;
-
     const baseSlug = slugify(productName) || "smoke-test";
     let slug = baseSlug;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -96,7 +93,6 @@ export async function createInitialValidation(
         positioning: "",
         status: "draft",
         slug,
-        priceAnchor,
       },
     })) as unknown as Record<string, unknown>;
   } catch (landingErr) {

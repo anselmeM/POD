@@ -136,14 +136,8 @@ Configure these variables in your Vercel / Railway / Docker environment:
 | `TURSO_AUTH_TOKEN` | Only for Turso | Secret JWT token for Turso authentication. | `eyJhbGciOi...` |
 | `ALLOW_LOCAL_DB` | **Must be unset in prod** | Opt-in for self-hosted persistent-volume SQLite only. App refuses to boot against ephemeral local SQLite in production when unset. | — |
 
-### 4. Preorder Payments (Stripe, optional)
-| Variable | Required | Description | Where to Find |
-| :--- | :---: | :--- | :--- |
-| `STRIPE_SECRET_KEY` | Optional | Stripe secret key. Used only for refundable preorder deposits on public smoke pages. Production refuses test keys and falls back to waitlist copy. | [Stripe Dashboard](https://dashboard.stripe.com) -> API Keys |
-| `STRIPE_WEBHOOK_SECRET` | Optional | Signing secret for `/api/webhooks/stripe` (preorder reservation events). | Stripe Dashboard -> Webhooks -> Add Endpoint |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Optional | Publishable key for public smoke pages. | Stripe Dashboard -> API Keys |
-
-There is no SaaS subscription billing, plan checkout, or customer portal in the internal app.
+### 4. Payments
+No payment processing is included in the internal app — public pages capture email waitlist leads only. There is no SaaS subscription billing, plan checkout, or customer portal either.
 
 ### 5. AI Reasoning & Generation
 | Variable | Required | Description | Where to Find |
@@ -162,16 +156,9 @@ There is no SaaS subscription billing, plan checkout, or customer portal in the 
 
 ---
 
-## 📡 Webhook Setup (Stripe & Integrations)
+## 📡 Webhook Setup (Integrations)
 
-### 1. Stripe Inbound Webhook
-1. In the **Stripe Dashboard** -> **Developers** -> **Webhooks**, click **Add an endpoint**.
-2. **Endpoint URL**: `https://pod.yourdomain.com/api/webhooks/stripe`
-3. **Events to listen for**:
-   - `checkout.session.completed` (preorder reservation metadata only)
-4. Copy the **Signing secret** (`whsec_...`) and paste it as `STRIPE_WEBHOOK_SECRET` in your hosting provider's environment variables.
-
-### 2. Outbound Lead Dispatch (Zapier, Slack, Make)
+### Outbound Lead Dispatch (Zapier, Slack, Make)
 PoD dispatches an asynchronous HTTP POST webhook every time a visitor converts on a landing page (`/api/track`):
 - **Header**: `X-PoD-Event: lead.captured`
 - **Payload**:
@@ -232,17 +219,6 @@ Restore log:
 
 ---
 
-## 💳 Preorder Deposits & Stripe Connect (decision note)
-
-Visitor preorder deposits are money for **the client's future product**, not FirstMileDev revenue. Current behaviour:
-
-- Public pages show the reservation flow only when the environment can take real payments (`preorderAvailable` in `GET /api/landing-pages/:slug`). Production with **no key or a test key** degrades to a waitlist and returns 503 server-side — fake "paid" evidence can never reach a client report.
-- Development keeps the local mock flow for demos.
-
-**Do not enable live keys on the platform account for client concepts** without a merchant model: that makes FMDev merchant of record for third-party pre-launch products (refunds, chargebacks, tax, Stripe AUP). When deposits become a required signal, implement **Stripe Connect Express**: each client onboards their own connected account (they own refunds/KYC), deposits go to them via `transfer_data.destination` (optionally an application fee for FMDev), and webhooks handle connected-account events. Scope ≈2–4 days plus per-client onboarding; revisit after pilots justify it.
-
----
-
 ## 🩺 Post-Deployment Smoke Test Checklist
 
 Once your deployment is live, run through this 5-minute sanity test:
@@ -271,7 +247,6 @@ Once your deployment is live, run through this 5-minute sanity test:
   - Visit `/`; confirm the FirstMileDev internal landing renders
   - Confirm removed routes (`/pricing`, `/sign-up`, `/privacy`, `/terms`, `/dashboard/billing`) return 404
   - Confirm `POST /api/auth/sign-up/email` is rejected in production
-  - If preorder deposits are enabled, verify a public smoke page shows the deposit/waitlist state correctly
 ---
 
 🎉 **Congratulations! Your Proof of Demand platform is live in production!**

@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
   // Plan is never client-assigned: new workspaces always start on trial and
-  // are upgraded only by the Stripe webhook lifecycle.
+  // Internal-only app: no paid plans, never accept a client-supplied plan.
   const workspace = await prisma.workspace.create({
     data: { name: String(body.name).trim(), plan: "trial", ownerId: user.id },
   });

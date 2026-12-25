@@ -133,7 +133,6 @@ describe("Phase 1: Multi-Tenancy & Workspace Data Isolation", () => {
         data: expect.objectContaining({
           headline: "AI weekly reports for ops teams",
           status: "draft",
-          priceAnchor: 4900,
         }),
       })
     );

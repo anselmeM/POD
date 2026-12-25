@@ -34,9 +34,6 @@ interface PageFormState {
   cta: string;
   template: LandingPageTemplate;
   positioning: string;
-  preorderEnabled: boolean;
-  depositAmount: number;
-  priceAnchor: number;
   surveyEnabled: boolean;
   brandName: string;
   accentColor: string;
@@ -50,9 +47,6 @@ function createEmptyForm(): PageFormState {
     cta: "",
     template: "hero",
     positioning: "",
-    preorderEnabled: false,
-    depositAmount: 100,
-    priceAnchor: 4900,
     surveyEnabled: true,
     brandName: "",
     accentColor: DEFAULT_ACCENT_COLOR,
@@ -67,9 +61,6 @@ function formStateFromPage(page: LandingPage): PageFormState {
     cta: page.cta,
     template: page.template,
     positioning: page.positioning,
-    preorderEnabled: Boolean(page.preorderEnabled),
-    depositAmount: page.depositAmount ?? 100,
-    priceAnchor: page.priceAnchor ?? 4900,
     surveyEnabled: page.surveyEnabled !== false,
     brandName: page.brandName ?? "",
     accentColor: page.accentColor ?? DEFAULT_ACCENT_COLOR,
@@ -156,9 +147,6 @@ export default function LandingPageDetailPage() {
         cta: form.cta || page.cta,
         template: form.template,
         positioning: form.positioning,
-        preorderEnabled: form.preorderEnabled,
-        depositAmount: form.depositAmount,
-        priceAnchor: form.priceAnchor,
         surveyEnabled: form.surveyEnabled,
         surveyQuestions: serializeSurveyConfig(form.survey),
         brandName: form.brandName,
@@ -173,9 +161,6 @@ export default function LandingPageDetailPage() {
       cta: form.cta,
       template: form.template,
       positioning: form.positioning,
-      preorderEnabled: form.preorderEnabled,
-      depositAmount: form.depositAmount,
-      priceAnchor: form.priceAnchor,
       surveyEnabled: form.surveyEnabled,
       brandName: form.brandName,
       accentColor: form.accentColor,
@@ -294,44 +279,6 @@ export default function LandingPageDetailPage() {
                 <div className="pt-2 border-t border-border space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-text-primary">Pre-Order Reservation Mode</p>
-                      <p className="text-xs text-text-tertiary">Collect refundable card reservations via Stripe instead of email waitlist</p>
-                    </div>
-                    <Switch
-                      checked={form.preorderEnabled}
-                      onChange={(checked) => updateField("preorderEnabled", checked)}
-                      label="Pre-order reservation mode"
-                    />
-                  </div>
-
-                  {form.preorderEnabled && (
-                    <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-surface-elevated/70 border border-border">
-                      <div>
-                        <label className="text-xs font-medium text-text-secondary mb-1 block">Deposit ($)</label>
-                        <input
-                          type="number"
-                          min="1"
-                          max="100"
-                          value={(form.depositAmount / 100).toFixed(0)}
-                          onChange={(e) => updateField("depositAmount", Math.max(1, Number(e.target.value)) * 100)}
-                          className="w-full h-8 px-2.5 rounded-lg border border-border bg-surface text-xs text-text-primary"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-text-secondary mb-1 block">Launch Price ($/mo)</label>
-                        <input
-                          type="number"
-                          min="1"
-                          value={(form.priceAnchor / 100).toFixed(0)}
-                          onChange={(e) => updateField("priceAnchor", Math.max(1, Number(e.target.value)) * 100)}
-                          className="w-full h-8 px-2.5 rounded-lg border border-border bg-surface text-xs text-text-primary"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between pt-3 border-t border-border">
-                    <div>
                       <p className="text-sm font-medium text-text-primary">High-Intent Micro-Survey</p>
                       <p className="text-xs text-text-tertiary">3-step modal capturing bottleneck & price elasticity upon CTA click</p>
                     </div>
@@ -384,12 +331,7 @@ export default function LandingPageDetailPage() {
           <CardContent className="space-y-3">
             <div className="flex justify-between text-sm"><span className="text-text-tertiary">Template</span><span className="font-medium capitalize">{page.template === "custom" ? "Custom HTML" : page.template.replace("-", " ")}</span></div>
             <div className="flex justify-between text-sm"><span className="text-text-tertiary">Positioning</span><span className="font-medium">{page.positioning}</span></div>
-            <div className="flex justify-between text-sm">
-              <span className="text-text-tertiary">Mode</span>
-              <span className="font-medium">
-                {page.preorderEnabled ? `Pre-Order ($${((page.depositAmount || 100) / 100).toFixed(2)} Deposit)` : "Email Waitlist"}
-              </span>
-            </div>
+            <div className="flex justify-between text-sm"><span className="text-text-tertiary">Mode</span><span className="font-medium">Email Waitlist + Micro-Survey</span></div>
             <div className="flex justify-between text-sm"><span className="text-text-tertiary">Slug</span><span className="font-mono text-xs">{page.slug}</span></div>
             <div className="flex justify-between text-sm"><span className="text-text-tertiary">Experiment</span><span className="font-mono text-xs">{page.experimentId || "None"}</span></div>
           </CardContent>

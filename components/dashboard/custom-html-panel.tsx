@@ -21,9 +21,9 @@ function formatBytes(bytes: number): string {
 /**
  * Upload/replace panel for a landing page's single self-contained custom HTML
  * document (template: "custom"). Marking CTA elements with `data-pod-cta` lets
- * the injected bridge open the standard PoD intent modal (survey + lead
- * capture + preorder) while page views and scroll depth are tracked
- * automatically by the parent shell.
+ * the injected bridge open the standard PoD intent modal (survey + email
+ * capture), while page views and scroll depth are tracked automatically by the
+ * parent shell.
  */
 export function CustomHtmlPanel({ page, onUploaded }: CustomHtmlPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -177,7 +177,7 @@ export function CustomHtmlPanel({ page, onUploaded }: CustomHtmlPanelProps) {
             {'<button type="button" data-pod-cta>Get early access</button>'}
           </code>
           . Clicking it records a conversion and opens the PoD intent modal, which handles the
-          survey, email capture, and optional preorder.
+          survey and email capture.
         </p>
         <p>
           Page views and scroll depth are tracked automatically. The page runs sandboxed (its own
@@ -191,7 +191,7 @@ export function CustomHtmlPanel({ page, onUploaded }: CustomHtmlPanelProps) {
           resolve.
         </p>
         <p>
-          The Page Content fields (headline, CTA label, survey and preorder settings) still power
+          The Page Content fields (headline, CTA label, survey settings) still power
           the modal, page metadata, and lead notifications.
         </p>
       </div>

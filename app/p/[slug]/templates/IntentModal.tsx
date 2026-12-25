@@ -3,8 +3,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowRight, CheckCircle2, X, Sparkles, CreditCard, ShieldCheck,
-  Lock, MessageSquare, DollarSign, ChevronRight
+  ArrowRight, CheckCircle2, X, Sparkles, MessageSquare, DollarSign, ChevronRight
 } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
 import { parseSurveyConfig } from "@/lib/survey";
@@ -34,15 +33,6 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [reservationId, setReservationId] = useState<string | null>(null);
-
-  // Take card reservations only when the environment can actually charge
-  // (production without live Stripe degrades to a plain waitlist).
-  const isPreorder = Boolean(page.preorderEnabled) && page.preorderAvailable !== false;
-  const preorderPaused = Boolean(page.preorderEnabled) && !isPreorder;
-  const depositAmount = page.depositAmount || 100;
-  const depositFormatted = (depositAmount / 100).toFixed(2);
-  const anchorFormatted = ((page.priceAnchor || 4900) / 100).toFixed(0);
 
   const effectiveProblem = selectedProblem === "Other" && customProblem ? customProblem : selectedProblem;
 
@@ -108,101 +98,34 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
         await sendSurveyBeacon(effectiveProblem, selectedPrice, urgency, email, name);
       }
 
-      if (isPreorder) {
-        const preorderRes = await fetch("/api/stripe/preorder", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slug: page.slug,
+      await fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: page.slug,
+          variantId: page.variantId || undefined,
+          eventType: "lead_captured",
+          visitorId,
+          leadData: {
+            name: name || "Anonymous Lead",
             email,
-            name: name || "Founding Backer",
             company,
             role,
-            trackingParams,
-          }),
-        });
-        const preorderData = await preorderRes.json().catch(() => ({}));
-        if (!preorderRes.ok) {
-          // Checkout could not be created (e.g. payments unavailable) — do
-          // NOT record a preorder lead or show success; let them retry.
-          setSubmitError(
-            preorderData?.error || "Pre-order checkout is temporarily unavailable. Please try again shortly."
-          );
-          return;
-        }
-        const sessionId = preorderData?.sessionId || `preorder_${Date.now()}`;
-        setReservationId(sessionId);
+            source: leadSource,
+            pricingInteraction: true,
+          },
+          metadata: {
+            cta: page.cta,
+            positioning: page.positioning,
+            problemFriction: effectiveProblem,
+            willingPrice: selectedPrice,
+            urgency,
+            ...trackingParams,
+          },
+        }),
+      });
 
-        // Record the checkout START only — the lead stays non-preorder (90)
-        // until Stripe confirms payment via checkout.session.completed, so
-        // abandoned checkouts are never counted as verified preorders.
-        await fetch("/api/track", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slug: page.slug,
-            variantId: page.variantId || undefined,
-            eventType: "checkout_initiate",
-            visitorId,
-            leadData: {
-              name: name || "Founding Backer",
-              email,
-              company,
-              role,
-              source: leadSource,
-              isPreorder: false,
-              stripeSessionId: sessionId,
-              pricingInteraction: true,
-            },
-            metadata: {
-              cta: page.cta,
-              positioning: page.positioning,
-              depositAmount,
-              checkoutInitiated: true,
-              problemFriction: effectiveProblem,
-              willingPrice: selectedPrice,
-              urgency,
-              ...trackingParams,
-            },
-          }),
-        });
-
-        if (preorderData?.url && !preorderData.mock && typeof window !== "undefined") {
-          window.location.href = preorderData.url;
-          return;
-        }
-
-        setSubmitted(true);
-      } else {
-        await fetch("/api/track", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slug: page.slug,
-            variantId: page.variantId || undefined,
-            eventType: "lead_captured",
-            visitorId,
-            leadData: {
-              name: name || "Anonymous Lead",
-              email,
-              company,
-              role,
-              source: leadSource,
-              pricingInteraction: true,
-            },
-            metadata: {
-              cta: page.cta,
-              positioning: page.positioning,
-              problemFriction: effectiveProblem,
-              willingPrice: selectedPrice,
-              urgency,
-              ...trackingParams,
-            },
-          }),
-        });
-
-        setSubmitted(true);
-      }
+      setSubmitted(true);
 
       // Fire client-side pixel conversion events
       if (typeof window !== "undefined") {
@@ -213,14 +136,14 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
         };
         try {
           if (typeof w.fbq === "function") {
-            w.fbq("track", isPreorder ? "InitiateCheckout" : "Lead", { content_name: page.name });
+            w.fbq("track", "Lead", { content_name: page.name });
           }
           if (typeof w.gtag === "function") {
-            w.gtag("event", isPreorder ? "begin_checkout" : "generate_lead", { event_label: page.slug });
+            w.gtag("event", "generate_lead", { event_label: page.slug });
             if (page.trackingPixels?.googleAdsId) {
               w.gtag("event", "conversion", {
                 send_to: page.trackingPixels.googleAdsId,
-                value: isPreorder ? (page.depositAmount ? page.depositAmount / 100 : 10) : 1,
+                value: 1,
                 currency: "USD",
               });
             }
@@ -458,45 +381,15 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                   )}
 
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue/10 border border-blue/20 text-xs font-semibold text-blue mb-4">
-                    {isPreorder ? (
-                      <>
-                        <CreditCard className="w-3.5 h-3.5 text-blue" />
-                        <span>Founding Pre-Order Reservation (${depositFormatted})</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" /> Early Access Priority
-                      </>
-                    )}
+                    <Sparkles className="w-3.5 h-3.5" /> Early Access Priority
                   </div>
 
                   <h2 className="text-2xl font-bold text-white mb-2">
-                    {isPreorder ? "Reserve Your Founding Slot" : "Join the Private Beta"}
+                    Join the Private Beta
                   </h2>
                   <p className="text-sm text-slate-300 mb-6 leading-relaxed">
-                    {isPreorder
-                      ? `Hold a founding spot for $${depositFormatted} today to lock in founding pricing ($${anchorFormatted}/mo). Fully refundable upon request.`
-                      : "We are onboarding our founding cohort this week. Reserve your spot to lock in 50% lifetime discount pricing."}
+                    We are onboarding our founding cohort this week. Reserve your spot to lock in 50% lifetime discount pricing.
                   </p>
-
-                  {preorderPaused && (
-                    <div className="mb-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
-                      <CreditCard className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
-                      <div className="text-xs text-amber-200/90 leading-relaxed">
-                        <strong className="font-medium text-amber-200">Card reservations are paused.</strong> Join the founding
-                        waitlist and we&apos;ll email you as soon as reservations open.
-                      </div>
-                    </div>
-                  )}
-
-                  {isPreorder && (
-                    <div className="mb-5 p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/80 flex items-start gap-3">
-                      <ShieldCheck className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
-                      <div className="text-xs text-slate-300 leading-relaxed">
-                        <strong className="text-white font-medium">100% Refundable Guarantee:</strong> If this product does not launch or doesn&apos;t meet your standards, your ${depositFormatted} deposit is refunded immediately.
-                      </div>
-                    </div>
-                  )}
 
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
@@ -567,11 +460,6 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                     >
                       {loading ? (
                         "Confirming..."
-                      ) : isPreorder ? (
-                        <>
-                          <span>Lock In Founding Pre-Order (${depositFormatted})</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
                       ) : (
                         <>
                           <span>{page.cta} — Get Priority Access</span>
@@ -579,13 +467,6 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                         </>
                       )}
                     </button>
-
-                    {isPreorder && (
-                      <p className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5 pt-1">
-                        <Lock className="w-3 h-3 text-slate-400" />
-                        Encrypted card hold via Stripe. Never billed without consent.
-                      </p>
-                    )}
                   </form>
                 </div>
               )}
@@ -596,18 +477,11 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h3 className="text-2xl font-bold text-white mb-2">
-                {isPreorder ? "Founding Pre-Order Confirmed!" : "You're on the priority list!"}
+                You&apos;re on the priority list!
               </h3>
               <p className="text-sm text-slate-300 mb-6 leading-relaxed max-w-sm mx-auto">
-                {isPreorder
-                  ? `Your founding member pre-order ($${depositFormatted}) has been secured for ${email}.`
-                  : `We've recorded your priority reservation for ${email}.`}
+                We&apos;ve recorded your priority reservation for {email}.
               </p>
-              {reservationId && (
-                <div className="mb-6 inline-block px-3 py-1 rounded-lg bg-slate-800 text-xs font-mono text-slate-400">
-                  Ref: {reservationId.slice(0, 18)}...
-                </div>
-              )}
               <div>
                 <button
                   onClick={onClose}

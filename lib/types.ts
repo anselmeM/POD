@@ -17,7 +17,7 @@
  *    (`Experiment`, `Variant`, `LandingPage`).
  *
  * 3. Pillar 3 — Behavioral Telemetry & Intent Capture:
- *    Models fake-door clicks, micro-surveys, qualified leads, and Stripe card reservations
+ *    Models fake-door clicks, micro-surveys, and qualified leads
  *    (`SignalEvent`, `Lead`, `ChannelAttribution`).
  *
  * 4. Pillar 4 — AI Verdicts & Scoring:
@@ -179,7 +179,7 @@ export type LeadStatus =
   | "disqualified";
 
 /**
- * Qualified prospective customer captured via smoke test CTA or Stripe card hold.
+ * Qualified prospective customer captured via smoke test CTA or waitlist.
  */
 export interface Lead {
   id: string;
@@ -190,14 +190,13 @@ export interface Lead {
   company: string;
   role: string;
   source: string;
-  /** Intent score (0-100) reflecting depth of engagement (e.g. 98 for card reservations) */
+  /** Intent score (0-100) reflecting depth of engagement. */
   intentScore: number;
   pricingInteraction: boolean;
-  /** Flag indicating whether the customer authorized a card pre-order reservation */
+  /** Legacy preorder evidence fields (kept for historical analytics/reports). */
   isPreorder?: boolean;
-  /** Refundable deposit amount in cents (e.g. 100 for $1.00 or 2500 for $25.00) */
+  /** Legacy deposit amount in cents (e.g. 100 for $1.00 or 2500 for $25.00). */
   depositAmount?: number;
-  stripeSessionId?: string | null;
   status: LeadStatus;
   events: string[];
   createdAt: string;
@@ -261,11 +260,6 @@ export interface LandingPage {
   experimentId?: string;
   variantId?: string | null;
   slug: string;
-  preorderEnabled?: boolean;
-  /** Whether card reservations can actually be taken in this environment. */
-  preorderAvailable?: boolean;
-  depositAmount?: number;
-  priceAnchor?: number;
   surveyEnabled?: boolean;
   surveyQuestions?: string;
   brandName?: string;

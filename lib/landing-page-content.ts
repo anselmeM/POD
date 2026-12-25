@@ -34,9 +34,6 @@ export const LANDING_PAGE_UPDATABLE_FIELDS = [
   "positioning",
   "status",
   "slug",
-  "preorderEnabled",
-  "depositAmount",
-  "priceAnchor",
   "surveyEnabled",
   "surveyQuestions",
   "brandName",
@@ -53,9 +50,6 @@ export type LandingPageUpdateFields = {
   positioning?: string;
   status?: string;
   slug?: string;
-  preorderEnabled?: boolean;
-  depositAmount?: number;
-  priceAnchor?: number;
   surveyEnabled?: boolean;
   surveyQuestions?: string;
   brandName?: string;
@@ -80,9 +74,6 @@ export interface LandingPageContent {
   cta: string;
   positioning: string;
   status: string;
-  preorderEnabled: boolean;
-  depositAmount: number;
-  priceAnchor: number;
   surveyEnabled: boolean;
   surveyQuestions: string;
   brandName: string;
@@ -101,9 +92,6 @@ export function buildLandingPageContent(
     cta: String(body.cta || "Get Early Access").trim(),
     positioning: String(body.positioning || "").trim(),
     status: String(body.status || "live"),
-    preorderEnabled: Boolean(body.preorderEnabled),
-    depositAmount: Math.round(Number(body.depositAmount) || 0),
-    priceAnchor: Math.round(Number(body.priceAnchor) || 4900),
     surveyEnabled: body.surveyEnabled !== undefined ? Boolean(body.surveyEnabled) : true,
     surveyQuestions: normalizeSurveyQuestions(body.surveyQuestions),
     brandName: sanitizeBrandName(body.brandName),

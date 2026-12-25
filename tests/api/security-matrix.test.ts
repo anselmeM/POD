@@ -5,10 +5,6 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/workspace", () => ({
   getAuthenticatedWorkspace: vi.fn(),
 }));
-vi.mock("@/lib/stripe", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/stripe")>();
-  return { ...actual, getStripe: vi.fn() };
-});
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     user: { findUnique: vi.fn(), create: vi.fn() },
@@ -26,14 +22,12 @@ vi.mock("@/lib/prisma", () => ({
 
 import { auth } from "@/lib/auth";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { getStripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { isSafeWebhookUrl } from "@/lib/webhooks";
 import { GET as insightsGet } from "@/app/api/insights/route";
 import { POST as workspacesPost } from "@/app/api/workspaces/route";
 import { PATCH as workspacePatch } from "@/app/api/workspaces/[id]/route";
 import { POST as demoSeedPost } from "@/app/api/demo/seed/route";
-import { POST as preorderPost } from "@/app/api/stripe/preorder/route";
 import { POST as webhookTestPost } from "@/app/api/webhooks/test/route";
 import { POST as webhooksPost } from "@/app/api/webhooks/route";
 
@@ -141,49 +135,6 @@ describe("Phase 4 Security Matrix (launch hardening)", () => {
       const req = new NextRequest("http://localhost:3000/api/demo/seed", { method: "POST" });
       const res = await demoSeedPost(req);
       expect(res.status).toBe(404);
-    });
-  });
-
-  describe("POST /api/stripe/preorder — paid-launch integrity", () => {
-    const enabledPage = {
-      id: "lp-1",
-      slug: "test-page",
-      name: "Test Page",
-      preorderEnabled: true,
-      depositAmount: 100,
-      priceAnchor: 4900,
-      experimentId: "exp-1",
-      project: { workspaceId: "ws-1" },
-    };
-
-    it("never simulates a successful reservation in production when Stripe is unavailable", async () => {
-      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
-      (getStripe as unknown as ReturnType<typeof vi.fn>).mockReturnValue(null);
-      (prisma.landingPage.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(enabledPage);
-
-      const req = new NextRequest("http://localhost:3000/api/stripe/preorder", {
-        method: "POST",
-        body: JSON.stringify({ slug: "test-page", email: "backer@example.com" }),
-      });
-      const res = await preorderPost(req);
-      expect(res.status).toBe(503);
-      const body = await res.json();
-      expect(body.mock).toBeUndefined();
-      expect(body.url).toBeUndefined();
-    });
-
-    it("rejects preorders for pages without preorderEnabled", async () => {
-      (prisma.landingPage.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-        ...enabledPage,
-        preorderEnabled: false,
-      });
-
-      const req = new NextRequest("http://localhost:3000/api/stripe/preorder", {
-        method: "POST",
-        body: JSON.stringify({ slug: "test-page", email: "backer@example.com" }),
-      });
-      const res = await preorderPost(req);
-      expect(res.status).toBe(403);
     });
   });
 

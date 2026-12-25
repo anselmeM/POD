@@ -16,7 +16,7 @@
  *    - Extracts `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`,
  *      and platform click identifiers (`gclid`, `fbclid`, `li_fat_id`).
  *    - Persists attribution parameters in browser `sessionStorage` and `localStorage`
- *      so that conversions (email captures, fake-door button clicks, pre-orders) are
+ *      so that conversions (email captures, fake-door button clicks) are
  *      accurately attributed back to the winning acquisition channel.
  * 3. Passive Engagement Measurement:
  *    - Automatically sends a `page_view` beacon on initial load.
@@ -25,9 +25,6 @@
  * 4. Multi-Platform Ad Retargeting Injections:
  *    - Conditionally mounts Meta Pixel (`fbq`), Google Ads/Analytics Tag (`gtag`),
  *      and LinkedIn Insight Tag (`lintrk`) configured in the workspace settings.
- * 5. Stripe Pre-Order Confirmation States:
- *    - Reads query parameters (`preorder_success=1`, `preorder_cancelled=1`) following
- *      redirect from Stripe Checkout to show instant confirmation banners.
  * 
  * @module app/p/[slug]/page
  */
@@ -51,19 +48,7 @@ export default function PublicLandingPage() {
   const slug = params?.slug as string | undefined;
   const [page, setPage] = useState<LandingPage | null>(null);
   const [loading, setLoading] = useState(true);
-  const [preorderBanner, setPreorderBanner] = useState<"success" | "cancelled" | null>(null);
   const trackedScrolls = useRef<Record<number, boolean>>({});
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const searchParams = new URLSearchParams(window.location.search);
-      if (searchParams.get("preorder_success") === "1") {
-        setPreorderBanner("success");
-      } else if (searchParams.get("preorder_cancelled") === "1") {
-        setPreorderBanner("cancelled");
-      }
-    }
-  }, []);
 
   useEffect(() => {
     if (!slug) { setLoading(false); return; }
@@ -259,22 +244,6 @@ export default function PublicLandingPage() {
             })(window.lintrk);
           `}
         </Script>
-      )}
-
-      {preorderBanner === "success" && (
-        <div className="sticky top-0 z-50 px-4 py-3 bg-emerald-500/20 border-b border-emerald-500/40 text-center backdrop-blur-md">
-          <p className="text-sm text-emerald-300 font-medium">
-            🎉 <strong>Pre-Order Confirmed!</strong> Your founding reservation has been secured. Check your email for onboarding details.
-          </p>
-        </div>
-      )}
-
-      {preorderBanner === "cancelled" && (
-        <div className="sticky top-0 z-50 px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 text-center backdrop-blur-md">
-          <p className="text-xs text-slate-300 font-medium">
-            Your pre-order reservation was not completed. No charges were made.
-          </p>
-        </div>
       )}
 
       {page.status !== "live" && (

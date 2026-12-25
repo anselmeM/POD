@@ -433,11 +433,6 @@ export default function LeadsPage() {
                           <p className="text-xs text-slate-300">
                             Deposit: <strong className="text-white">${((lead.depositAmount || 100) / 100).toFixed(2)}</strong>
                           </p>
-                          {lead.stripeSessionId && (
-                            <p className="text-[11px] font-mono text-slate-400 mt-1 truncate">
-                              Ref: {lead.stripeSessionId}
-                            </p>
-                          )}
                         </div>
                       )}
                       <div>

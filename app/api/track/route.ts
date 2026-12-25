@@ -27,8 +27,8 @@
  *    - `pricing_toggle` / `pricing_view`: Captures price elasticity interactions.
  *    - `scroll_...`: Records scroll depth milestones (25%, 50%, 75%, 100%).
  *
- * 4. High-Intent Lead Capture & Stripe Pre-Order Reservations:
- *    When a visitor submits their email or completes a refundable founding deposit hold:
+ * 4. Lead Capture:
+ *    When a visitor submits their email:
  *    - Creates an enriched `Lead` record with intent scoring (98 for paid pre-orders, 90 for waitlist).
  *    - Dispatches a real-time in-app `Notification` to the founder's dashboard.
  *    - Asynchronously fans out outbound webhooks to active customer endpoints (Zapier, Slack, Make).
@@ -311,7 +311,7 @@ export async function POST(request: NextRequest) {
     }
 
     // =========================================================================
-    // BRANCH E: LEAD SUBMISSION / STRIPE PRE-ORDER CARD HOLD
+    // BRANCH E: LEAD SUBMISSION (WAITLIST / EMAIL CAPTURE)
     // =========================================================================
     if (leadData && leadData.email) {
       // Fail closed BEFORE counting anything: a conversion must attribute to
@@ -339,20 +339,6 @@ export async function POST(request: NextRequest) {
       const rawSource = leadData.source || utmSource;
       const effectiveSource = rawSource ? String(rawSource).trim() : "/p/" + slug;
 
-      // Distinguish between regular waitlist lead vs verified Stripe card reservation
-      const isPreorder = Boolean(
-        leadData.isPreorder || eventType === "preorder_placed"
-      );
-      const depositAmount = isPreorder
-        ? Number(leadData.depositAmount || page.depositAmount || 100)
-        : 0;
-      const stripeSessionId = leadData.stripeSessionId
-        ? String(leadData.stripeSessionId)
-        : null;
-
-      // Weight intention: pre-orders receive near-perfect conviction score (98)
-      const intentScore = isPreorder ? 98 : 90;
-
       const leadId =
         "lead-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
 
@@ -363,25 +349,21 @@ export async function POST(request: NextRequest) {
           // Resolved variant when attributed; legacy fallback attributes
           // unattributed leads to the landing page itself.
           variantId: resolvedVariantId || page.id,
-          name:
-            leadData.name || (isPreorder ? "Founding Backer" : "Anonymous Lead"),
+          name: leadData.name || "Anonymous Lead",
           email: leadData.email,
           company: leadData.company || "",
           role: leadData.role || "",
           source: effectiveSource,
-          intentScore,
+          intentScore: 90,
           pricingInteraction: Boolean(leadData.pricingInteraction ?? true),
-          isPreorder,
-          depositAmount,
-          stripeSessionId,
           status: "new",
           events: JSON.stringify([
             { type: "page_view", timestamp: new Date().toISOString() },
             { type: "cta_click", timestamp: new Date().toISOString() },
             {
-              type: isPreorder ? "preorder_placed" : "lead_captured",
+              type: "lead_captured",
               timestamp: new Date().toISOString(),
-              metadata: { ...enrichedMetadata, depositAmount, stripeSessionId },
+              metadata: { ...enrichedMetadata },
             },
           ]),
         },
@@ -392,15 +374,9 @@ export async function POST(request: NextRequest) {
       await prisma.notification.create({
         data: {
           ...(page.project?.workspaceId ? { workspaceId: page.project.workspaceId } : {}),
-          title: isPreorder
-            ? "💳 Confirmed Pre-Order Reservation Captured!"
-            : "🔥 New Validated Lead Captured",
-          message: isPreorder
-            ? `${leadData.name || leadData.email} reserved a founding slot ($${(
-                depositAmount / 100
-              ).toFixed(2)}) on "${page.name}" (${page.headline})`
-            : `${leadData.name || leadData.email} validated demand on "${page.name}" (${page.headline})`,
-          type: isPreorder ? "preorder" : "lead",
+          title: "🔥 New Validated Lead Captured",
+          message: `${leadData.name || leadData.email} validated demand on "${page.name}" (${page.headline})`,
+          type: "lead",
         },
       });
 
@@ -418,10 +394,9 @@ export async function POST(request: NextRequest) {
           company: leadData.company || "",
           role: leadData.role || "",
           source: effectiveSource,
-          intentScore,
-          isPreorder,
-          depositAmount,
-          stripeSessionId,
+          intentScore: 90,
+          isPreorder: false,
+          depositAmount: 0,
           landingPageName: page.name,
           landingPageSlug: page.slug,
           landingPageUrl: `${origin}/p/${page.slug}`,
@@ -447,7 +422,7 @@ export async function POST(request: NextRequest) {
       // Update experiment conversions & high intent points atomically
       if (page.experimentId) {
         const exp = page.experiment;
-        const highIntentDelta = isPreorder ? 3 : 2;
+        const highIntentDelta = 2;
         if (exp) {
           const updatedExp = await prisma.experiment.update({
             where: { id: exp.id },
@@ -477,14 +452,12 @@ export async function POST(request: NextRequest) {
             id: "evt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
             experimentId: expId,
             visitorId,
-            eventType: isPreorder ? "preorder_placed" : "checkout_initiate",
+            eventType: "lead_captured",
             variantId: resolvedVariantId,
             metadata: JSON.stringify({
               email: leadData.email,
               name: leadData.name,
               slug,
-              isPreorder,
-              depositAmount,
             }),
           },
         });

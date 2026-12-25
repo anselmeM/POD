@@ -39,6 +39,12 @@ async function applyMigrations(url: string, authToken?: string) {
           console.warn(`  ⚠️ Skipped (already applied): ${folder}:`, msg);
           continue;
         }
+        // DROP COLUMN migrations are not idempotent in SQLite; a missing
+        // column on re-run means this migration was already applied.
+        if (/no such column/i.test(msg) && /DROP\s+COLUMN/i.test(sql)) {
+          console.warn(`  ⚠️ Skipped (column already dropped): ${folder}:`, msg);
+          continue;
+        }
         console.error(`  ❌ Failed: ${folder}:`, msg);
         failed.push(folder);
       }

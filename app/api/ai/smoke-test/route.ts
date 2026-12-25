@@ -186,18 +186,13 @@ Output valid JSON with the exact schema:
 /**
  * POST handler creating a complete experiment, landing page, and variants from an idea prompt.
  *
- * @param {NextRequest} request Incoming HTTP request containing { prompt, enablePreorder, depositAmount }
+ * @param {NextRequest} request Incoming HTTP request containing { prompt, projectId }
  * @returns {Promise<NextResponse>} JSON containing created experiment, landing page, and variants
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const {
-      prompt,
-      projectId: explicitProjectId,
-      enablePreorder = false,
-      depositAmount = 100,
-    } = body;
+    const { prompt, projectId: explicitProjectId } = body;
 
     if (!prompt || typeof prompt !== "string" || prompt.trim().length < 3) {
       return NextResponse.json(
@@ -335,9 +330,6 @@ export async function POST(request: NextRequest) {
         positioning: generated.variantA.positioning,
         status: "live",
         slug: generated.slug,
-        preorderEnabled: Boolean(enablePreorder),
-        depositAmount: Number(depositAmount) || 100,
-        priceAnchor: 4900,
         visitors: 0,
         conversions: 0,
       },
@@ -362,9 +354,6 @@ export async function POST(request: NextRequest) {
         positioning: generated.variantB.positioning,
         status: "live",
         slug: slugB,
-        preorderEnabled: Boolean(enablePreorder),
-        depositAmount: Number(depositAmount) || 100,
-        priceAnchor: 4900,
         visitors: 0,
         conversions: 0,
       },
@@ -383,9 +372,7 @@ export async function POST(request: NextRequest) {
         evidence: JSON.stringify([
           "Contrasting value propositions configured",
           "50/50 traffic split initialized",
-          enablePreorder
-            ? "Pre-order reservation deposit enabled ($1.00)"
-            : "Email waitlist intent modal enabled",
+          "Email waitlist intent modal enabled",
         ]),
       },
     });

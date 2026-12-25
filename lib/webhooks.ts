@@ -124,7 +124,6 @@ export interface AdConversionData {
   intentScore?: number;
   isPreorder: boolean;
   depositAmount?: number; // in cents, e.g. 10000 = $100.00
-  stripeSessionId?: string | null;
   landingPageName?: string;
   landingPageSlug?: string;
   landingPageUrl?: string;
@@ -251,7 +250,6 @@ export function buildAdConversionPayload(data: AdConversionData) {
     intentScore: data.intentScore || (data.isPreorder ? 98 : 90),
     isPreorder: data.isPreorder,
     depositAmount: data.depositAmount || 0,
-    stripeSessionId: data.stripeSessionId || null,
     landingPage: {
       name: data.landingPageName || "",
       slug: data.landingPageSlug || "",
@@ -374,7 +372,6 @@ export function createSampleAdPayload(isPreorder: boolean = true) {
     intentScore: isPreorder ? 98 : 90,
     isPreorder,
     depositAmount: isPreorder ? 10000 : 0, // $100.00
-    stripeSessionId: isPreorder ? "cs_test_a1b2c3d4e5f6g7h8" : null,
     landingPageName: "AI Workflow Copilot",
     landingPageSlug: "ai-copilot",
     landingPageUrl: "https://pod.app/p/ai-copilot",

@@ -92,9 +92,6 @@ model Workspace {
   name      String
   plan      String   @default("trial")
   ownerId              String?
-  stripeCustomerId     String?
-  stripeSubscriptionId String?
-  currentPeriodEnd     DateTime?
   metaPixelId          String?
   googleAdsId          String?
   linkedinPartnerId    String?
@@ -284,9 +281,9 @@ model Lead {
   source            String   @default("")
   intentScore       Int      @default(0)
   pricingInteraction Boolean @default(false)
+  /** Legacy preorder evidence fields (no new preorders are created; kept for historical analytics/reports). */
   isPreorder        Boolean  @default(false)
   depositAmount     Int      @default(0)
-  stripeSessionId   String?
   status            String   @default("new")
   events            String   @default("[]") // JSON array stored as string for SQLite
   createdAt         DateTime @default(now())
@@ -347,9 +344,6 @@ model LandingPage {
   experimentId   String?
   variantId      String?
   slug           String   @unique
-  preorderEnabled Boolean @default(false)
-  depositAmount   Int      @default(100)
-  priceAnchor     Int      @default(4900)
   surveyEnabled   Boolean  @default(true)
   surveyQuestions String   @default("[]") // JSON string of custom survey options
   brandName       String   @default("")

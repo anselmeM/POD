@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { hasRole, type WorkspaceRole } from "@/lib/rbac";
-import { createSampleAdPayload, isSafeWebhookUrl } from "@/lib/webhooks";
+import { createSampleAdPayload, isSafeWebhookUrlResolved } from "@/lib/webhooks";
 
 export async function POST(req: NextRequest) {
   const ctx = await getAuthenticatedWorkspace(req);
@@ -42,8 +42,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Validate URL (SSRF guard: public https only, no private/localhost IPs)
-    if (!isSafeWebhookUrl(url)) {
+    // Validate URL (SSRF guard: public https only, no private/localhost IPs,
+    // and every DNS-resolved address must be public too)
+    if (!(await isSafeWebhookUrlResolved(url))) {
       return NextResponse.json(
         { error: "Invalid webhook URL format: must be a public https URL" },
         { status: 400 }

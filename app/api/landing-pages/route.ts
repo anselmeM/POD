@@ -187,9 +187,6 @@ export async function POST(request: NextRequest) {
     );
   } catch (e) {
     console.error("Failed to create landing page:", e);
-    return NextResponse.json(
-      { error: (e as Error).message || "Failed to create landing page" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to create landing page" }, { status: 500 });
   }
 }

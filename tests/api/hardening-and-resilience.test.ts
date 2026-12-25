@@ -24,24 +24,24 @@ describe("Phase 3: Production Hardening, Rate Limiting & Resilience", () => {
   });
 
   describe("Rate Limiting Utility (lib/rate-limit.ts)", () => {
-    it("allows requests up to configured limit and blocks excess", () => {
+    it("allows requests up to configured limit and blocks excess", async () => {
       const key = "test-client-ip";
       const options = { limit: 3, windowMs: 10000 };
 
-      const res1 = checkRateLimit(key, options);
+      const res1 = await checkRateLimit(key, options);
       expect(res1.success).toBe(true);
       expect(res1.remaining).toBe(2);
 
-      const res2 = checkRateLimit(key, options);
+      const res2 = await checkRateLimit(key, options);
       expect(res2.success).toBe(true);
       expect(res2.remaining).toBe(1);
 
-      const res3 = checkRateLimit(key, options);
+      const res3 = await checkRateLimit(key, options);
       expect(res3.success).toBe(true);
       expect(res3.remaining).toBe(0);
 
       // 4th request exceeds quota
-      const res4 = checkRateLimit(key, options);
+      const res4 = await checkRateLimit(key, options);
       expect(res4.success).toBe(false);
       expect(res4.remaining).toBe(0);
       expect(res4.retryAfterSeconds).toBeGreaterThan(0);
@@ -63,11 +63,19 @@ describe("Phase 3: Production Hardening, Rate Limiting & Resilience", () => {
       expect(response.headers.get("Retry-After")).toBe("45");
     });
 
-    it("extracts IP correctly across proxies", () => {
+    it("extracts IP correctly, preferring platform headers and the proxy-appended hop", () => {
+      const reqVercel = {
+        headers: new Headers({
+          "x-vercel-forwarded-for": "198.51.100.7",
+          "x-forwarded-for": "203.0.113.195, 70.41.3.18",
+        }),
+      } as never;
+      expect(getClientIp(reqVercel)).toBe("198.51.100.7");
+
       const req1 = {
         headers: new Headers({ "x-forwarded-for": "203.0.113.195, 70.41.3.18" }),
       } as never;
-      expect(getClientIp(req1)).toBe("203.0.113.195");
+      expect(getClientIp(req1)).toBe("70.41.3.18");
 
       const req2 = {
         headers: new Headers({ "x-real-ip": "198.51.100.42" }),
@@ -120,7 +128,7 @@ describe("Phase 3: Production Hardening, Rate Limiting & Resilience", () => {
     it("returns 429 Too Many Requests when IP rate limit is exceeded", async () => {
       // Simulate exhausting the 60 requests/min quota
       for (let i = 0; i < 60; i++) {
-        checkRateLimit("track:192.168.1.50", { limit: 60, windowMs: 60000 });
+        await checkRateLimit("track:192.168.1.50", { limit: 60, windowMs: 60000 });
       }
 
       const req = {

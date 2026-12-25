@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const rateLimitResult = checkRateLimit(`ai:${ctx.workspace.id}`, {
+  const rateLimitResult = await checkRateLimit(`ai:${ctx.workspace.id}`, {
     limit: 20,
     windowMs: 60000,
   });

@@ -373,6 +373,16 @@ model LandingPage {
   @@index([slug])
 }
 
+// Fixed-window rate-limit counters shared across serverless instances.
+model RateLimitCounter {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+}
+
 // Self-contained HTML document uploaded for a landing page with template "custom".
 // Kept in its own table so normal landing-page queries never pull the document body.
 model CustomPageHtml {

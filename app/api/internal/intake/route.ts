@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   }
 
   const clientIp = getClientIp(request);
-  const rateLimit = checkRateLimit(`intake:${clientIp}`, { limit: 10, windowMs: 60000 });
+  const rateLimit = await checkRateLimit(`intake:${clientIp}`, { limit: 10, windowMs: 60000 });
   if (!rateLimit.success) {
     return createRateLimitResponse(rateLimit);
   }

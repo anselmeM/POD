@@ -2,7 +2,6 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { serializeLead } from "@/lib/serialize";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
-import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
 import { createNotification } from "@/lib/notifications";
 import { sendEmail, leadAlertEmail } from "@/lib/email";
 import { resolveAppUrl } from "@/lib/app-url";
@@ -101,19 +100,29 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** POST /api/leads — capture a new lead from landing pages (public endpoint) */
+/**
+ * POST /api/leads — manually add a lead from the dashboard.
+ *
+ * Authenticated + workspace-scoped. Public landing-page capture happens via
+ * POST /api/track (which enforces attribution/rate limits); this endpoint must
+ * never accept anonymous writes or client-chosen ids/scores, otherwise anyone
+ * who knows a public experiment id could forge validation evidence.
+ */
 export async function POST(request: NextRequest) {
-  const clientIp = getClientIp(request);
-  const rateLimitResult = checkRateLimit(`lead:${clientIp}`, {
-    limit: 10,
-    windowMs: 60000,
-  });
-
-  if (!rateLimitResult.success) {
-    return createRateLimitResponse(rateLimitResult);
+  const ctx = await getAuthenticatedWorkspace(request);
+  if (!ctx) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
   if (!body.experimentId) {
     return NextResponse.json({ error: "Experiment ID is required" }, { status: 400 });
@@ -126,23 +135,37 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const leadId =
-      body.id ||
-      `lead-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    // The target experiment must belong to the caller's workspace.
+    const experiment = await prisma.experiment.findFirst({
+      where: {
+        id: String(body.experimentId),
+        project: { workspaceId: ctx.workspace.id },
+      },
+      select: { id: true },
+    });
+    if (!experiment) {
+      return NextResponse.json(
+        { error: "Experiment not found in your workspace" },
+        { status: 404 }
+      );
+    }
+
+    const leadId = `lead-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const lead = await prisma.lead.create({
       data: {
         id: leadId,
-        experimentId: body.experimentId,
-        variantId: body.variantId || "",
-        name: body.name,
-        email: body.email,
-        company: body.company || "",
-        role: body.role || "",
-        source: body.source || "",
-        intentScore: body.intentScore || 0,
-        pricingInteraction: body.pricingInteraction ?? false,
-        status: body.status || "new",
-        events: JSON.stringify(body.events || []),
+        experimentId: experiment.id,
+        variantId: typeof body.variantId === "string" ? body.variantId : "",
+        name: String(body.name),
+        email: String(body.email),
+        company: typeof body.company === "string" ? body.company : "",
+        role: typeof body.role === "string" ? body.role : "",
+        source: typeof body.source === "string" ? body.source : "",
+        // Server-derived defaults: never trust client-supplied scores/status.
+        intentScore: 0,
+        pricingInteraction: false,
+        status: "new",
+        events: JSON.stringify([]),
       },
     });
     // Dispatch workspace-scoped alerts (notification now, email after response)

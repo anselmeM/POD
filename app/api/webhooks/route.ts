@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { hasRole, type WorkspaceRole } from "@/lib/rbac";
-import { isSafeWebhookUrl } from "@/lib/webhooks";
+import { isSafeWebhookUrlResolved } from "@/lib/webhooks";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(req?: NextRequest) {
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   if (!body.url) return NextResponse.json({ error: "URL required" }, { status: 400 });
-  if (!isSafeWebhookUrl(body.url)) {
+  if (!(await isSafeWebhookUrlResolved(body.url))) {
     return NextResponse.json(
       { error: "Invalid URL: webhook endpoints must be public https URLs" },
       { status: 400 }

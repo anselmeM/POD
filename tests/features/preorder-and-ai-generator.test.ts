@@ -211,9 +211,14 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
         conversions: 1,
         highIntent: 1,
       });
-      (prisma.variant.update as any).mockResolvedValue({ id: "var-1" });
-      (prisma.landingPage.update as any).mockResolvedValue({});
-      (prisma.experiment.update as any).mockResolvedValue({});
+      (prisma.variant.update as any).mockImplementation(async (args: { data?: Record<string, unknown> }) => {
+        if (args?.data && "visitors" in args.data) {
+          return { visitors: 4, conversions: 1, highIntent: 1 };
+        }
+        return { id: "var-1" };
+      });
+      (prisma.landingPage.update as any).mockResolvedValue({ visitors: 11, conversions: 1 });
+      (prisma.experiment.update as any).mockResolvedValue({ traffic: 6, conversions: 1, highIntentActions: 0 });
       (prisma.signalEvent.create as any).mockResolvedValue({ id: "evt-2" });
 
       const req = new NextRequest("http://localhost:3000/api/track", {
@@ -232,10 +237,18 @@ describe("Flagship Features: Stripe Pre-Order Reservations & Instant AI Smoke Te
           where: { id: "var-1", experimentId: "exp-001" },
         })
       );
+      // Counters are incremented atomically (no read-modify-write), then the
+      // variant's conversion rate is refreshed separately.
       expect(prisma.variant.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: "var-1" },
-          data: expect.objectContaining({ visitors: 4, conversions: 1, highIntent: 1 }),
+          data: { visitors: { increment: 1 } },
+        })
+      );
+      expect(prisma.variant.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "var-1" },
+          data: { conversionRate: 25 },
         })
       );
       const evtData = (prisma.signalEvent.create as any).mock.calls.at(-1)[0].data;

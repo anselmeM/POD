@@ -13,7 +13,44 @@
  */
 
 import { createHash } from "crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { prisma } from "@/lib/prisma";
+
+/**
+ * True when the given IP literal is a public routable address. Rejects
+ * loopback, private, CGNAT, link-local (incl. cloud metadata), benchmarking,
+ * multicast/reserved IPv4 and non-global IPv6 (plus IPv4-mapped IPv6).
+ */
+export function isPublicIpAddress(rawIp: string): boolean {
+  const ip = rawIp.trim().toLowerCase();
+  if (!ip) return false;
+  if (ip.startsWith("::ffff:")) return isPublicIpAddress(ip.slice(7));
+
+  const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const parts = ipv4.slice(1).map(Number);
+    if (parts.some((n) => n > 255)) return false;
+    const [a, b, c] = parts;
+    if (a === 10 || a === 127 || a === 0) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false; // CGNAT
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a === 192 && b === 0 && c === 0) return false;
+    if (a === 198 && (b === 18 || b === 19)) return false; // benchmarking
+    if (a === 169 && b === 254) return false; // link-local incl. cloud metadata
+    if (a >= 224) return false; // multicast/reserved
+    return true;
+  }
+
+  if (ip.includes(":")) {
+    if (ip === "::" || ip === "::1") return false;
+    // Allow only global unicast (2000::/3), reject loopback/ULA/link-local.
+    return /^[23][0-9a-f]{3}:/.test(ip);
+  }
+
+  return false;
+}
 
 /**
  * SSRF guard for outbound webhook URLs.
@@ -24,9 +61,10 @@ import { prisma } from "@/lib/prisma";
  * are allowed: http, localhost, and private/reserved/link-local IP literals
  * (e.g. cloud metadata 169.254.169.254) are rejected.
  *
- * Residual risk: DNS rebinding (a public hostname resolving to a private IP
- * at fetch time) is not addressed here — that needs resolution-aware
- * fetching and is tracked as a post-launch hardening item.
+ * This synchronous check only inspects literal hostnames/IPs; callers that
+ * are about to fetch a URL must additionally await `isSafeWebhookUrlResolved`,
+ * which resolves DNS and rejects hostnames pointing at non-public addresses
+ * (e.g. `169.254.169.254.nip.io`). Fetches must also use `redirect: "manual"`.
  */
 export function isSafeWebhookUrl(raw: unknown): boolean {
   if (typeof raw !== "string" || !raw.trim()) return false;
@@ -49,24 +87,31 @@ export function isSafeWebhookUrl(raw: unknown): boolean {
     return false;
   }
 
-  // IPv4 literal checks (hostnames resolving to private IPs are out of scope here)
-  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if (a === 10 || a === 127 || a === 0) return false;
-    if (a === 172 && b >= 16 && b <= 31) return false;
-    if (a === 192 && b === 168) return false;
-    if (a === 169 && b === 254) return false; // link-local incl. cloud metadata
-    if (a >= 224) return false; // multicast/reserved
-    return true;
-  }
-
-  // IPv6 literals: allow only global unicast (2000::/3), reject loopback/ULA/link-local
-  if (host.includes(":")) {
-    return /^2[0-9a-f]{2}:/i.test(host);
+  // Literal IP checks (IPv4 and IPv6).
+  if (isIP(host)) {
+    return isPublicIpAddress(host);
   }
 
   return true;
+}
+
+/**
+ * Full SSRF check: literal validation plus DNS resolution — every resolved
+ * address must be public. Fails closed when DNS lookup fails.
+ */
+export async function isSafeWebhookUrlResolved(raw: unknown): Promise<boolean> {
+  if (!isSafeWebhookUrl(raw)) return false;
+  const url = new URL(String(raw).trim());
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (isIP(host)) return isPublicIpAddress(host);
+
+  try {
+    const addresses = await lookup(host, { all: true, verbatim: true });
+    if (addresses.length === 0) return false;
+    return addresses.every((entry) => isPublicIpAddress(entry.address));
+  } catch {
+    return false;
+  }
 }
 
 export interface AdConversionData {
@@ -269,8 +314,14 @@ export async function dispatchAdWebhooks(workspaceId: string | null | undefined,
     });
 
     // Never fetch stored URLs that fail the SSRF guard (e.g. registered
-    // before validation existed, or tampered with directly in the DB).
-    const webhooks = allWebhooks.filter((wh) => isSafeWebhookUrl(wh.url));
+    // before validation existed, tampered with directly in the DB, or a
+    // hostname resolving to a private/link-local address).
+    const resolvedWebhooks = await Promise.all(
+      allWebhooks.map(async (wh) => ((await isSafeWebhookUrlResolved(wh.url)) ? wh : null))
+    );
+    const webhooks = resolvedWebhooks.filter(
+      (wh): wh is (typeof allWebhooks)[number] => wh !== null
+    );
 
     if (webhooks.length === 0) return { dispatched: 0 };
 

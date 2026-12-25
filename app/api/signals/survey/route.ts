@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
-import { isSafeWebhookUrl } from "@/lib/webhooks";
+import { isSafeWebhookUrlResolved } from "@/lib/webhooks";
 
 export async function POST(request: NextRequest) {
   // Public intake (visitor micro-survey) — rate-limit per IP like /api/track.
   const clientIp = getClientIp(request);
-  const rateLimitResult = checkRateLimit(`survey:${clientIp}`, {
+  const rateLimitResult = await checkRateLimit(`survey:${clientIp}`, {
     limit: 30,
     windowMs: 60000,
   });
@@ -122,16 +122,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 3. Send in-app notification scoped to the page owner's workspace so it
-    // never leaks into other tenants' feeds.
-    await prisma.notification.create({
-      data: {
-        ...(pageWorkspaceId ? { workspaceId: pageWorkspaceId } : {}),
-        title: "📋 New Micro-Survey Insight Captured",
-        message: `Prospect feedback on "${page.name}": "${problem || 'Friction response'}" (WTP: ${willingPrice || 'N/A'})`,
-        type: "signal",
-      },
-    });
+    // 3. Notify the workspace only for responses that include an email —
+    // every anonymous response creating a notification floods the bell.
+    if (email) {
+      await prisma.notification.create({
+        data: {
+          ...(pageWorkspaceId ? { workspaceId: pageWorkspaceId } : {}),
+          title: "📋 New Micro-Survey Insight Captured",
+          message: `Prospect feedback on "${page.name}": "${problem || 'Friction response'}" (WTP: ${willingPrice || 'N/A'})`,
+          type: "signal",
+        },
+      });
+    }
 
     // 4. Outbound Webhook dispatch scoped to the page owner's workspace so
     // respondent PII is never fanned out to other tenants' endpoints.
@@ -139,7 +141,12 @@ export async function POST(request: NextRequest) {
       const storedWebhooks = await prisma.webhook.findMany({
         where: { active: true, ...(pageWorkspaceId ? { workspaceId: pageWorkspaceId } : {}) },
       });
-      const webhooks = storedWebhooks.filter((wh) => isSafeWebhookUrl(wh.url));
+      const resolvedWebhooks = await Promise.all(
+        storedWebhooks.map(async (wh) => ((await isSafeWebhookUrlResolved(wh.url)) ? wh : null))
+      );
+      const webhooks = resolvedWebhooks.filter(
+        (wh): wh is (typeof storedWebhooks)[number] => wh !== null
+      );
       if (webhooks.length > 0) {
         const webhookPayload = {
           event: "survey.completed",
@@ -152,7 +159,7 @@ export async function POST(request: NextRequest) {
           },
         };
 
-        Promise.allSettled(
+        await Promise.allSettled(
           webhooks.map((wh) =>
             fetch(wh.url, {
               method: "POST",
@@ -162,9 +169,12 @@ export async function POST(request: NextRequest) {
                 ...(wh.secret ? { "X-PoD-Signature": wh.secret } : {}),
               },
               body: JSON.stringify(webhookPayload),
+              // SSRF guard: never follow redirects; bounded timeout.
+              redirect: "manual",
+              signal: AbortSignal.timeout(5000),
             }).catch(() => {})
           )
-        ).catch(() => {});
+        );
       }
     } catch (whErr) {
       console.warn("Webhook dispatch error for survey:", whErr);

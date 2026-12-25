@@ -217,7 +217,7 @@ export async function POST(request: NextRequest) {
 
     // Step 1b: Rate-limit LLM generation per workspace (cost guardrail —
     // checked before any upstream LLM call is made).
-    const rateLimitResult = checkRateLimit(`ai-smoke:${workspaceId}`, {
+    const rateLimitResult = await checkRateLimit(`ai-smoke:${workspaceId}`, {
       limit: 10,
       windowMs: 60000,
     });

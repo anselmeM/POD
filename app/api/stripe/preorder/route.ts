@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
   // Public endpoint (called by visitors on /p/[slug]) — creates Stripe
   // Checkout sessions, so rate-limit per IP to prevent session-spam abuse.
   const clientIp = getClientIp(request);
-  const rateLimitResult = checkRateLimit(`preorder:${clientIp}`, {
+  const rateLimitResult = await checkRateLimit(`preorder:${clientIp}`, {
     limit: 10,
     windowMs: 60000,
   });
@@ -122,9 +122,8 @@ export async function POST(request: NextRequest) {
             fbclid: String(trackingParams?.fbclid || ""),
             li_fat_id: String(trackingParams?.li_fat_id || ""),
           },
-          success_url: `${origin}/p/${slug}?preorder_success=1&session_id={CHECKOUT_SESSION_ID}&email=${encodeURIComponent(
-            email
-          )}`,
+          // Do not put the buyer's email in the URL (browser history, logs).
+          success_url: `${origin}/p/${slug}?preorder_success=1&session_id={CHECKOUT_SESSION_ID}`,
           cancel_url: `${origin}/p/${slug}?preorder_cancelled=1`,
         });
 
@@ -159,9 +158,7 @@ export async function POST(request: NextRequest) {
     // 2. Fallback / Test Simulation Mode (non-production only: works offline,
     // with unconfigured keys, or during testing)
     const simulatedSessionId = `preorder_sim_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const redirectUrl = `${origin}/p/${slug}?preorder_success=1&session_id=${simulatedSessionId}&email=${encodeURIComponent(
-      email
-    )}&mock=true`;
+    const redirectUrl = `${origin}/p/${slug}?preorder_success=1&session_id=${simulatedSessionId}&mock=true`;
 
     return NextResponse.json({
       success: true,

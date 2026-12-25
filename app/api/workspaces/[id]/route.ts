@@ -97,7 +97,38 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "Forbidden: only workspace owner can delete" }, { status: 403 });
   }
 
-  await prisma.workspace.delete({ where: { id } });
+  try {
+    // Projects are not FK-related to Workspace: purge their client data
+    // (experiments, pages, leads/PII, signals, insights) before deleting the
+    // workspace so nothing is orphaned outside the retention policy.
+    const projects = await prisma.project.findMany({
+      where: { workspaceId: id },
+      select: { id: true },
+    });
+    const projectIds = projects.map((project) => project.id);
 
-  return NextResponse.json({ success: true });
+    await prisma.$transaction([
+      prisma.signalEvent.deleteMany({
+        where: { experiment: { projectId: { in: projectIds } } },
+      }),
+      prisma.lead.deleteMany({
+        where: { experiment: { projectId: { in: projectIds } } },
+      }),
+      prisma.aIInsight.deleteMany({
+        where: { experiment: { projectId: { in: projectIds } } },
+      }),
+      prisma.variant.deleteMany({
+        where: { experiment: { projectId: { in: projectIds } } },
+      }),
+      prisma.landingPage.deleteMany({ where: { projectId: { in: projectIds } } }),
+      prisma.experiment.deleteMany({ where: { projectId: { in: projectIds } } }),
+      prisma.project.deleteMany({ where: { workspaceId: id } }),
+      prisma.workspace.delete({ where: { id } }),
+    ]);
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Failed to delete workspace:", error);
+    return NextResponse.json({ error: "Failed to delete workspace" }, { status: 500 });
+  }
 }

@@ -20,9 +20,10 @@
  *    and platform click IDs (`gclid` for Google, `fbclid` for Meta, `li_fat_id` for LinkedIn)
  *    to preserve multi-touch marketing attribution without third-party cookies.
  *
- * 3. Behavioral Telemetry Routing:
- *    - `page_view`: Increments visitor count on landing page & experiment, updates live CVR %.
- *    - `cta_click`: Increments fake-door conversion counter & high-intent metrics.
+ * 3. Behavioral Telemetry Routing (counters are updated with atomic increments):
+ *    - `page_view`: Increments visitor counts on landing page & experiment, updates live CVR %.
+ *    - `cta_click`: Records click intent + high-intent metrics; does NOT increment
+ *      conversions (conversions are counted once, on lead capture).
  *    - `pricing_toggle` / `pricing_view`: Captures price elasticity interactions.
  *    - `scroll_...`: Records scroll depth milestones (25%, 50%, 75%, 100%).
  *
@@ -55,7 +56,7 @@ import { dispatchAdWebhooks } from "@/lib/webhooks";
 export async function POST(request: NextRequest) {
   // Step 1: Enforce IP rate limiting to prevent metric poisoning and brute force
   const clientIp = getClientIp(request);
-  const rateLimitResult = checkRateLimit(`track:${clientIp}`, {
+  const rateLimitResult = await checkRateLimit(`track:${clientIp}`, {
     limit: 60,
     windowMs: 60000,
   });
@@ -123,30 +124,40 @@ export async function POST(request: NextRequest) {
     const requestedVariantId = String(
       bodyVariantId || metadata?.variantId || (page as { variantId?: string | null }).variantId || ""
     );
-    let resolvedVariant: { id: string; visitors: number; conversions: number; highIntent: number } | null = null;
+    let resolvedVariant: { id: string } | null = null;
     if (requestedVariantId && page.experimentId) {
       resolvedVariant = await prisma.variant.findFirst({
         where: { id: requestedVariantId, experimentId: page.experimentId },
-        select: { id: true, visitors: true, conversions: true, highIntent: true },
+        select: { id: true },
       });
     }
     const resolvedVariantId = resolvedVariant?.id ?? "";
 
-    // Bump the attributed Variant's counters (previously never updated, so
-    // variant-level dashboards stayed at their seed values forever).
+    /** Percentage with 1 decimal; safe when the mock/row lacks counters. */
+    const toRate = (numerator: number | undefined, denominator: number | undefined): number =>
+      denominator && denominator > 0 && typeof numerator === "number"
+        ? Number(((numerator / denominator) * 100).toFixed(1))
+        : 0;
+
+    // Bump the attributed Variant's counters atomically (read-modify-write
+    // loses increments under concurrent visitors), then refresh its rate.
     const bumpVariant = async (patch: { visitors?: number; conversions?: number; highIntent?: number }) => {
       if (!resolvedVariant) return;
-      const visitors = resolvedVariant.visitors + (patch.visitors ?? 0);
-      const conversions = resolvedVariant.conversions + (patch.conversions ?? 0);
-      const highIntent = resolvedVariant.highIntent + (patch.highIntent ?? 0);
+      const data: Record<string, { increment: number }> = {};
+      if (patch.visitors) data.visitors = { increment: patch.visitors };
+      if (patch.conversions) data.conversions = { increment: patch.conversions };
+      if (patch.highIntent) data.highIntent = { increment: patch.highIntent };
+      if (Object.keys(data).length === 0) return;
+
+      const updated = await prisma.variant.update({
+        where: { id: resolvedVariant.id },
+        data,
+        select: { visitors: true, conversions: true },
+      });
+      const conversionRate = toRate(updated?.conversions ?? 0, updated?.visitors ?? 0);
       await prisma.variant.update({
         where: { id: resolvedVariant.id },
-        data: {
-          visitors,
-          conversions,
-          highIntent,
-          conversionRate: visitors > 0 ? Number(((conversions / visitors) * 100).toFixed(1)) : 0,
-        },
+        data: { conversionRate },
       });
     };
 
@@ -159,31 +170,32 @@ export async function POST(request: NextRequest) {
     // BRANCH A: PAGE VIEW TELEMETRY
     // =========================================================================
     if (eventType === "page_view") {
-      updatedVisitors = page.visitors + 1;
-      const cvr =
-        updatedVisitors > 0
-          ? Number(((updatedConversions / updatedVisitors) * 100).toFixed(1))
-          : 0;
-
-      // Update landing page counters
+      const updatedPage = await prisma.landingPage.update({
+        where: { id: page.id },
+        data: { visitors: { increment: 1 } },
+        select: { visitors: true, conversions: true },
+      });
+      updatedVisitors = updatedPage?.visitors ?? page.visitors + 1;
+      const pageConversions = updatedPage?.conversions ?? page.conversions;
       await prisma.landingPage.update({
         where: { id: page.id },
-        data: { visitors: updatedVisitors, conversionRate: cvr },
+        data: { conversionRate: toRate(pageConversions, updatedVisitors) },
       });
 
       // Synchronize experiment-level traffic rollup
       if (page.experimentId) {
         const exp = page.experiment;
         if (exp) {
-          const expTraffic = exp.traffic + 1;
-          const expCvr =
-            expTraffic > 0
-              ? Number(((exp.conversions / expTraffic) * 100).toFixed(1))
-              : 0;
-
+          const updatedExp = await prisma.experiment.update({
+            where: { id: exp.id },
+            data: { traffic: { increment: 1 } },
+            select: { traffic: true, conversions: true },
+          });
+          const expTraffic = updatedExp?.traffic ?? exp.traffic + 1;
+          const expConversions = updatedExp?.conversions ?? exp.conversions;
           await prisma.experiment.update({
             where: { id: exp.id },
-            data: { traffic: expTraffic, conversionRate: expCvr },
+            data: { conversionRate: toRate(expConversions, expTraffic) },
           });
         }
 
@@ -206,44 +218,31 @@ export async function POST(request: NextRequest) {
     // =========================================================================
     // BRANCH B: CTA FAKE-DOOR CLICK TELEMETRY
     // =========================================================================
+    // CTA clicks are an intent signal only: `conversions` is owned solely by
+    // lead capture (Branch E) so one visitor clicking + submitting isn't
+    // counted twice and conversion rates stay <= 100%.
     if (eventType === "cta_click") {
-      updatedConversions = page.conversions + 1;
-      const cvr =
-        page.visitors > 0
-          ? Number(((updatedConversions / page.visitors) * 100).toFixed(1))
-          : 100;
-
-      await prisma.landingPage.update({
-        where: { id: page.id },
-        data: { conversions: updatedConversions, conversionRate: cvr },
-      });
-
       if (page.experimentId) {
         const exp = page.experiment;
         if (exp) {
-          const expConversions = exp.conversions + 1;
-          const expHighIntent = exp.highIntentActions + 1;
-          const expCvr =
-            exp.traffic > 0
-              ? Number(((expConversions / exp.traffic) * 100).toFixed(1))
-              : 0;
-          const expHighRate =
-            exp.traffic > 0
-              ? Number(((expHighIntent / exp.traffic) * 100).toFixed(1))
-              : 0;
-
+          const updatedExp = await prisma.experiment.update({
+            where: { id: exp.id },
+            data: { highIntentActions: { increment: 1 } },
+            select: { traffic: true, conversions: true, highIntentActions: true },
+          });
+          const expTraffic = updatedExp?.traffic ?? exp.traffic;
+          const expConversions = updatedExp?.conversions ?? exp.conversions;
+          const expHighIntent = updatedExp?.highIntentActions ?? exp.highIntentActions + 1;
           await prisma.experiment.update({
             where: { id: exp.id },
             data: {
-              conversions: expConversions,
-              highIntentActions: expHighIntent,
-              conversionRate: expCvr,
-              highIntentRate: expHighRate,
+              conversionRate: toRate(expConversions, expTraffic),
+              highIntentRate: toRate(expHighIntent, expTraffic),
             },
           });
         }
 
-        await bumpVariant({ conversions: 1, highIntent: 1 });
+        await bumpVariant({ highIntent: 1 });
 
         createdEvent = await prisma.signalEvent.create({
           data: {
@@ -265,9 +264,16 @@ export async function POST(request: NextRequest) {
       if (page.experimentId) {
         const exp = page.experiment;
         if (exp) {
+          const updatedExp = await prisma.experiment.update({
+            where: { id: exp.id },
+            data: { highIntentActions: { increment: 1 } },
+            select: { traffic: true, highIntentActions: true },
+          });
+          const expTraffic = updatedExp?.traffic ?? exp.traffic;
+          const expHighIntent = updatedExp?.highIntentActions ?? exp.highIntentActions + 1;
           await prisma.experiment.update({
             where: { id: exp.id },
-            data: { highIntentActions: exp.highIntentActions + 1 },
+            data: { highIntentRate: toRate(expHighIntent, expTraffic) },
           });
         }
 
@@ -308,19 +314,8 @@ export async function POST(request: NextRequest) {
     // BRANCH E: LEAD SUBMISSION / STRIPE PRE-ORDER CARD HOLD
     // =========================================================================
     if (leadData && leadData.email) {
-      updatedConversions = page.conversions + 1;
-      const cvr =
-        page.visitors > 0
-          ? Number(((updatedConversions / page.visitors) * 100).toFixed(1))
-          : 100;
-
-      await prisma.landingPage.update({
-        where: { id: page.id },
-        data: { conversions: updatedConversions, conversionRate: cvr },
-      });
-
-      // Fail closed: a conversion must attribute to the page's own experiment —
-      // never to an unrelated one.
+      // Fail closed BEFORE counting anything: a conversion must attribute to
+      // the page's own experiment — never to an unrelated one.
       if (!page.experimentId) {
         return NextResponse.json(
           { error: "This page is not linked to an experiment" },
@@ -328,6 +323,18 @@ export async function POST(request: NextRequest) {
         );
       }
       const expId = page.experimentId;
+
+      const updatedPage = await prisma.landingPage.update({
+        where: { id: page.id },
+        data: { conversions: { increment: 1 } },
+        select: { visitors: true, conversions: true },
+      });
+      updatedConversions = updatedPage?.conversions ?? page.conversions + 1;
+      const pageVisitors = updatedPage?.visitors ?? page.visitors;
+      await prisma.landingPage.update({
+        where: { id: page.id },
+        data: { conversionRate: toRate(updatedConversions, pageVisitors) },
+      });
 
       const rawSource = leadData.source || utmSource;
       const effectiveSource = rawSource ? String(rawSource).trim() : "/p/" + slug;
@@ -437,20 +444,33 @@ export async function POST(request: NextRequest) {
         console.warn("Webhook dispatch error:", whErr);
       }
 
-      // Update experiment conversions & high intent points
+      // Update experiment conversions & high intent points atomically
       if (page.experimentId) {
         const exp = page.experiment;
+        const highIntentDelta = isPreorder ? 3 : 2;
         if (exp) {
+          const updatedExp = await prisma.experiment.update({
+            where: { id: exp.id },
+            data: {
+              conversions: { increment: 1 },
+              highIntentActions: { increment: highIntentDelta },
+            },
+            select: { traffic: true, conversions: true, highIntentActions: true },
+          });
+          const expTraffic = updatedExp?.traffic ?? exp.traffic;
+          const expConversions = updatedExp?.conversions ?? exp.conversions + 1;
+          const expHighIntent =
+            updatedExp?.highIntentActions ?? exp.highIntentActions + highIntentDelta;
           await prisma.experiment.update({
             where: { id: exp.id },
             data: {
-              conversions: exp.conversions + 1,
-              highIntentActions: exp.highIntentActions + (isPreorder ? 3 : 2),
+              conversionRate: toRate(expConversions, expTraffic),
+              highIntentRate: toRate(expHighIntent, expTraffic),
             },
           });
         }
 
-        await bumpVariant({ conversions: 1, highIntent: isPreorder ? 3 : 2 });
+        await bumpVariant({ conversions: 1, highIntent: highIntentDelta });
 
         createdEvent = await prisma.signalEvent.create({
           data: {

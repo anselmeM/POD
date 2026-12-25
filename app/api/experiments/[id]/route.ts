@@ -52,12 +52,11 @@ export async function GET(
     return NextResponse.json({ data: serializeExperiment(experiment) });
   } catch (e) {
     console.error("Failed to fetch experiment:", e);
-    return NextResponse.json(
-      { error: (e as Error).message || "Failed to fetch experiment" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch experiment" }, { status: 500 });
   }
 }
+
+const EXPERIMENT_STATUSES = ["draft", "running", "paused", "completed", "winner"] as const;
 
 /** PATCH /api/experiments/[id] — update an experiment (requires auth, workspace check, member+) */
 export async function PATCH(
@@ -69,7 +68,17 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { id } = await params;
-  const body = await request.json();
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object") {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
   try {
     const existing = await prisma.experiment.findUnique({
@@ -81,19 +90,56 @@ export async function PATCH(
       return NextResponse.json({ error: "Experiment not found" }, { status: 404 });
     }
 
+    // Allowlist + validate editable fields. Telemetry metrics (traffic,
+    // conversions, rates, high-intent counts) are server-derived from public
+    // events only — clients must never be able to overwrite evidence.
     const data: Record<string, unknown> = {};
-    if (body.name !== undefined) data.name = body.name;
-    if (body.status !== undefined) data.status = body.status;
-    if (body.budget !== undefined) data.budget = body.budget;
-    if (body.channel !== undefined) data.channel = JSON.stringify(body.channel);
-    if (body.startDate !== undefined) data.startDate = body.startDate ? new Date(body.startDate) : null;
-    if (body.endDate !== undefined) data.endDate = body.endDate ? new Date(body.endDate) : null;
-    if (body.traffic !== undefined) data.traffic = body.traffic;
-    if (body.conversions !== undefined) data.conversions = body.conversions;
-    if (body.conversionRate !== undefined) data.conversionRate = body.conversionRate;
-    if (body.highIntentActions !== undefined) data.highIntentActions = body.highIntentActions;
-    if (body.highIntentRate !== undefined) data.highIntentRate = body.highIntentRate;
-    if (body.costPerAction !== undefined) data.costPerAction = body.costPerAction;
+    if (body.name !== undefined) {
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      if (!name) return NextResponse.json({ error: "Name cannot be empty" }, { status: 400 });
+      data.name = name;
+    }
+    if (body.status !== undefined) {
+      if (
+        typeof body.status !== "string" ||
+        !(EXPERIMENT_STATUSES as readonly string[]).includes(body.status)
+      ) {
+        return NextResponse.json(
+          { error: `Invalid status. Allowed: ${EXPERIMENT_STATUSES.join(", ")}` },
+          { status: 400 }
+        );
+      }
+      data.status = body.status;
+    }
+    if (body.budget !== undefined) {
+      const budget = Number(body.budget);
+      if (!Number.isFinite(budget) || budget < 0) {
+        return NextResponse.json({ error: "budget must be a non-negative number" }, { status: 400 });
+      }
+      data.budget = Math.round(budget);
+    }
+    if (body.channel !== undefined) {
+      if (!Array.isArray(body.channel) || !body.channel.every((c) => typeof c === "string")) {
+        return NextResponse.json({ error: "channel must be an array of strings" }, { status: 400 });
+      }
+      data.channel = JSON.stringify(body.channel);
+    }
+    for (const key of ["startDate", "endDate"] as const) {
+      if (body[key] !== undefined) {
+        if (body[key] === null || body[key] === "") {
+          data[key] = null;
+        } else {
+          const date = new Date(String(body[key]));
+          if (Number.isNaN(date.getTime())) {
+            return NextResponse.json({ error: `${key} must be a valid date or null` }, { status: 400 });
+          }
+          data[key] = date;
+        }
+      }
+    }
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json({ error: "No supported fields provided" }, { status: 400 });
+    }
 
     const experiment = await prisma.experiment.update({
       where: { id },

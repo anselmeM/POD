@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { dispatchAdWebhooks } from "@/lib/webhooks";
+import { resolveAppUrl } from "@/lib/app-url";
 import type Stripe from "stripe";
 
 export async function POST(req: NextRequest) {
@@ -81,6 +82,15 @@ export async function POST(req: NextRequest) {
           });
 
           let leadId = existingLead?.id;
+          // Stripe retries deliveries; only send the confirmation notification
+          // and ad conversion events once per confirmed checkout session.
+          const alreadyConfirmed = Boolean(
+            existingLead &&
+              existingLead.isPreorder &&
+              existingLead.stripeSessionId === session.id
+          );
+          // Lead.experimentId is a foreign key — never synthesize a fake id.
+          const resolvedExperimentId = page?.experimentId || experimentId || "";
 
           if (existingLead) {
             await prisma.lead.update({
@@ -93,7 +103,7 @@ export async function POST(req: NextRequest) {
                 status: "preorder_placed",
               },
             });
-          } else if (page) {
+          } else if (page && resolvedExperimentId) {
             leadId = "lead_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
             await prisma.lead.create({
               data: {
@@ -104,7 +114,7 @@ export async function POST(req: NextRequest) {
                 role: backerRole || "",
                 source: utm_source || `/p/${page.slug}`,
                 variantId: page.id,
-                experimentId: experimentId || page.experimentId || "exp-default",
+                experimentId: resolvedExperimentId,
                 intentScore: 98,
                 pricingInteraction: true,
                 isPreorder: true,
@@ -114,11 +124,18 @@ export async function POST(req: NextRequest) {
               },
             });
 
-            // Increment conversions
+            // Increment conversions atomically and refresh the page rate.
+            const updatedPage = await prisma.landingPage.update({
+              where: { id: page.id },
+              data: { conversions: { increment: 1 } },
+              select: { visitors: true, conversions: true },
+            });
+            const visitors = updatedPage?.visitors ?? page.visitors ?? 0;
+            const conversions = updatedPage?.conversions ?? page.conversions ?? 0;
             await prisma.landingPage.update({
               where: { id: page.id },
               data: {
-                conversions: { increment: 1 },
+                conversionRate: visitors > 0 ? Number(((conversions / visitors) * 100).toFixed(1)) : 0,
               },
             });
 
@@ -133,48 +150,50 @@ export async function POST(req: NextRequest) {
             }
           }
 
-          // Create notification for the founder
-          if (wsId) {
-            await prisma.notification.create({
-              data: {
-                workspaceId: wsId,
-                title: "💳 Verified Pre-Order Payment Received!",
-                message: `${name} (${email}) completed a $${(depositAmount / 100).toFixed(
-                  2
-                )} founding pre-order reservation on "${page?.name || slug}".`,
-                type: "preorder",
-              },
+          if (!alreadyConfirmed) {
+            // Create notification for the founder
+            if (wsId) {
+              await prisma.notification.create({
+                data: {
+                  workspaceId: wsId,
+                  title: "💳 Verified Pre-Order Payment Received!",
+                  message: `${name} (${email}) completed a $${(depositAmount / 100).toFixed(
+                    2
+                  )} founding pre-order reservation on "${page?.name || slug}".`,
+                  type: "preorder",
+                },
+              });
+            }
+
+            // Dispatch outbound conversion webhooks (Meta CAPI, Google Ads, LinkedIn, Zapier)
+            await dispatchAdWebhooks(wsId, {
+              leadId: leadId || session.id,
+              email,
+              name,
+              company: backerCompany || "",
+              role: backerRole || "",
+              source: utm_source || "stripe_preorder",
+              intentScore: 98,
+              isPreorder: true,
+              depositAmount,
+              stripeSessionId: session.id,
+              landingPageName: page?.name || "Smoke Test",
+              landingPageSlug: page?.slug || slug || "",
+              landingPageUrl: `${resolveAppUrl(req.nextUrl?.origin)}/p/${page?.slug || slug}`,
+              experimentId: resolvedExperimentId || undefined,
+              utmSource: utm_source || undefined,
+              utmMedium: utm_medium || undefined,
+              utmCampaign: utm_campaign || undefined,
+              utmContent: utm_content || undefined,
+              utmTerm: utm_term || undefined,
+              gclid: gclid || undefined,
+              fbclid: fbclid || undefined,
+              liFatId: li_fat_id || undefined,
+              timestamp: Date.now(),
+            }).catch((err) => {
+              console.warn("Ad webhook dispatch error in Stripe webhook:", err);
             });
           }
-
-          // Dispatch outbound conversion webhooks (Meta CAPI, Google Ads, LinkedIn, Zapier)
-          await dispatchAdWebhooks(wsId, {
-            leadId: leadId || session.id,
-            email,
-            name,
-            company: backerCompany || "",
-            role: backerRole || "",
-            source: utm_source || "stripe_preorder",
-            intentScore: 98,
-            isPreorder: true,
-            depositAmount,
-            stripeSessionId: session.id,
-            landingPageName: page?.name || "Smoke Test",
-            landingPageSlug: page?.slug || slug || "",
-            landingPageUrl: `https://pod.app/p/${page?.slug || slug}`,
-            experimentId: experimentId || page?.experimentId || undefined,
-            utmSource: utm_source || undefined,
-            utmMedium: utm_medium || undefined,
-            utmCampaign: utm_campaign || undefined,
-            utmContent: utm_content || undefined,
-            utmTerm: utm_term || undefined,
-            gclid: gclid || undefined,
-            fbclid: fbclid || undefined,
-            liFatId: li_fat_id || undefined,
-            timestamp: Date.now(),
-          }).catch((err) => {
-            console.warn("Ad webhook dispatch error in Stripe webhook:", err);
-          });
 
           break;
         }

@@ -4,14 +4,16 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     lead: { create: vi.fn() },
-    experiment: { findUnique: vi.fn() },
+    experiment: { findUnique: vi.fn(), findFirst: vi.fn() },
     workspace: { findUnique: vi.fn() },
   },
 }));
+vi.mock("@/lib/workspace", () => ({ getAuthenticatedWorkspace: vi.fn() }));
 vi.mock("@/lib/notifications", () => ({ createNotification: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(), leadAlertEmail: vi.fn(() => ({ subject: "s", text: "t" })) }));
 
 import { prisma } from "@/lib/prisma";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { createNotification } from "@/lib/notifications";
 import { POST as captureLead } from "@/app/api/leads/route";
 
@@ -34,6 +36,14 @@ const validLead = {
 describe("POST /api/leads — workspace-scoped alerts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      user: { id: "usr-1", email: "team@example.com" },
+      workspace: { id: "ws-1", name: "WS", plan: "trial" },
+      role: "owner",
+    });
+    (prisma.experiment.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "exp-1",
+    });
     (prisma.lead.create as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       async ({ data }: { data: Record<string, unknown> }) => ({
         id: "lead-1",
@@ -67,7 +77,27 @@ describe("POST /api/leads — workspace-scoped alerts", () => {
     );
     const arg = (createNotification as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(arg.message).toContain("Acme Robotics — Copilot");
-    expect(arg.message).toContain("88/100");
+    expect(arg.message).toContain("0/100");
+  });
+
+  it("requires authentication and workspace ownership of the experiment", async () => {
+    (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
+    expect((await captureLead(req(validLead))).status).toBe(401);
+
+    (prisma.experiment.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
+    const res = await captureLead(req(validLead));
+    expect(res.status).toBe(404);
+    expect(prisma.lead.create).not.toHaveBeenCalled();
+  });
+
+  it("ignores client-supplied id, intent score and status", async () => {
+    await captureLead(
+      req({ ...validLead, id: "forged-id", status: "qualified", intentScore: 100 })
+    );
+    const leadData = (prisma.lead.create as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0].data;
+    expect(leadData.id).not.toBe("forged-id");
+    expect(leadData.intentScore).toBe(0);
+    expect(leadData.status).toBe("new");
   });
 
   it("still captures the lead when the alert lookup fails", async () => {

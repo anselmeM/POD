@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+vi.mock("node:dns/promises", () => {
+  const lookup = vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]);
+  return { lookup, default: { lookup } };
+});
 
 // Mock auth & workspace dependencies
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
@@ -102,6 +106,7 @@ describe("High-Intent Micro-Surveys on Fake-Door Clicks & Price Elasticity", () 
         body: JSON.stringify({
           slug: "ai-copilot",
           visitorId: "vis-abc",
+          email: "lead@example.com",
           problem: "Current tools are too slow, bloated, or overpriced",
           willingPrice: "$49/mo",
           customNotes: "Urgent (This week)",

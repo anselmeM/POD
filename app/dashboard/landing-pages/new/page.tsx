@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight, Layout, Sparkles, Target, Megaphone, Check, Wand2, Globe, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Layout, Target, Megaphone, Check, Wand2, Globe, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,8 +55,6 @@ export default function NewLandingPagePage() {
   const [depositAmount, setDepositAmount] = useState(100);
   const [priceAnchor, setPriceAnchor] = useState(4900);
   const [surveyEnabled, setSurveyEnabled] = useState(true);
-  const [generating, setGenerating] = useState(false);
-  const [generated, setGenerated] = useState(false);
 
   const templateMap: Record<string, LandingPageTemplate> = {
     "tpl-hero": "hero",
@@ -107,14 +105,6 @@ export default function NewLandingPagePage() {
     router.push("/dashboard/landing-pages");
   };
 
-  const handleGenerate = () => {
-    setGenerating(true);
-    setTimeout(() => {
-      setGenerating(false);
-      setGenerated(true);
-    }, 2000);
-  };
-
   const selectedTpl = templates.find((t) => t.id === selectedTemplate);
   const previewTemplate = templateMap[selectedTemplate] || "hero";
 
@@ -123,7 +113,7 @@ export default function NewLandingPagePage() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <Link href="/dashboard/landing-pages"><Button variant="ghost" size="icon"><ArrowLeft className="w-4 h-4" /></Button></Link>
-        <div><h1 className="text-2xl font-bold">Create Landing Page</h1><p className="text-sm text-text-secondary">AI-generated landing page for your validation experiment.</p></div>
+        <div><h1 className="text-2xl font-bold">Create Landing Page</h1><p className="text-sm text-text-secondary">Create a smoke-test landing page for your validation experiment.</p></div>
       </div>
 
       {/* Step Indicator */}
@@ -380,35 +370,23 @@ export default function NewLandingPagePage() {
                   </div>
                 </div>
 
-                {!generated ? (
-                  <Button onClick={handleGenerate} disabled={generating} className="w-full">
-                    {generating ? (
-                      <><Sparkles className="w-4 h-4 mr-2 animate-spin" />{previewTemplate === "custom" ? "Preparing Custom Page..." : "Generating Landing Page..."}</>
-                    ) : previewTemplate === "custom" ? (
-                      <><Layout className="w-4 h-4 mr-2" />Prepare Custom Page</>
-                    ) : (
-                      <><Sparkles className="w-4 h-4 mr-2" />Generate with AI</>
-                    )}
-                  </Button>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="bg-green/5 border border-green/20 rounded-lg p-4 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-green/10 flex items-center justify-center"><Check className="w-4 h-4 text-green" /></div>
-                      <div>
-                        <p className="text-sm font-medium text-green">{previewTemplate === "custom" ? "Custom HTML Page Ready" : "Landing Page Generated"}</p>
-                        <p className="text-xs text-text-secondary">
-                          {previewTemplate === "custom"
-                            ? "Create the page, then upload your index.html from its editor."
-                            : "Your page is ready to publish."}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <Button className="flex-1" onClick={handlePublish}>{previewTemplate === "custom" ? "Create Page & Upload HTML" : "Publish Page"}</Button>
-                      <Button variant="secondary">Preview</Button>
+                <div className="space-y-3">
+                  <div className="bg-green/5 border border-green/20 rounded-lg p-4 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-green/10 flex items-center justify-center"><Check className="w-4 h-4 text-green" /></div>
+                    <div>
+                      <p className="text-sm font-medium text-green">{previewTemplate === "custom" ? "Custom HTML Page Ready" : "Ready to Publish"}</p>
+                      <p className="text-xs text-text-secondary">
+                        {previewTemplate === "custom"
+                          ? "Create the page, then upload your index.html from its editor."
+                          : "Your page is ready to publish."}
+                      </p>
                     </div>
                   </div>
-                )}
+                  <div className="flex gap-3">
+                    <Button className="flex-1" onClick={handlePublish}>{previewTemplate === "custom" ? "Create Page & Upload HTML" : "Publish Page"}</Button>
+                    <Button variant="secondary">Preview</Button>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </motion.div>

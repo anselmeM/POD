@@ -133,13 +133,16 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
         const sessionId = preorderData?.sessionId || `preorder_${Date.now()}`;
         setReservationId(sessionId);
 
+        // Record the checkout START only — the lead stays non-preorder (90)
+        // until Stripe confirms payment via checkout.session.completed, so
+        // abandoned checkouts are never counted as verified preorders.
         await fetch("/api/track", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             slug: page.slug,
             variantId: page.variantId || undefined,
-            eventType: "preorder_placed",
+            eventType: "checkout_initiate",
             visitorId,
             leadData: {
               name: name || "Founding Backer",
@@ -147,8 +150,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
               company,
               role,
               source: leadSource,
-              isPreorder: true,
-              depositAmount,
+              isPreorder: false,
               stripeSessionId: sessionId,
               pricingInteraction: true,
             },
@@ -156,7 +158,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
               cta: page.cta,
               positioning: page.positioning,
               depositAmount,
-              isPreorder: true,
+              checkoutInitiated: true,
               problemFriction: effectiveProblem,
               willingPrice: selectedPrice,
               urgency,

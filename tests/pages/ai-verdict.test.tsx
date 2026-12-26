@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
 }));
 
-describe("Streamline 4-Pillar Validation Suite", () => {
+describe("AI Verdict & Analyst page", () => {
   beforeEach(() => {
     vi.stubGlobal(
       "fetch",
@@ -95,7 +95,7 @@ describe("Streamline 4-Pillar Validation Suite", () => {
     );
   });
 
-  it("Pillar 4 (AI Verdict): Renders the Hero Decision Verdict banner computed from real fixture data (no fabricated fallbacks)", async () => {
+  it("renders the Hero Decision Verdict banner computed from real fixture data (no fabricated fallbacks)", async () => {
     render(<AIAnalystPage />);
     await waitFor(() => {
       expect(screen.getByText(/AI Verdict & Analyst/i)).toBeTruthy();
@@ -103,9 +103,12 @@ describe("Streamline 4-Pillar Validation Suite", () => {
       // shared scorer = 35 (sample) + 25 (conv) + ~21 (intent) + 0 ≈ 81 → GO
       expect(screen.getByText(/GO — Statistically Validated Market Demand/i)).toBeTruthy();
       expect(screen.getByText(/Export Executive Brief/i)).toBeTruthy();
+      expect(screen.getByText(/1-Click Executive Brief/i)).toBeTruthy();
       expect(screen.getByText(/0 waitlist signups · 1200 visitors/i)).toBeTruthy();
       expect(screen.queryByText(/Optimal Conversion Elasticity/i)).toBeNull();
       expect(screen.queryByText(/Live Model Active/i)).toBeNull();
+      expect(screen.queryByText(/Benchmark: 3\.5%/i)).toBeNull();
+      expect(screen.queryByText(/Investor Brief/i)).toBeNull();
     });
   });
 });

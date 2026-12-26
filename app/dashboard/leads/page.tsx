@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLeadStore } from "@/lib/store";
 import { apiGet } from "@/lib/api-client";
+import { buildLeadsCsv } from "@/lib/leads-csv";
 import type {
   FunnelResponse,
   FunnelStage,
@@ -152,20 +153,7 @@ export default function LeadsPage() {
 
   const handleExportCSV = () => {
     if (safeLeads.length === 0) return;
-    const headers = ["ID", "Name", "Email", "Company", "Role", "Source", "Intent Score", "Pricing Interacted", "Status", "Created At"];
-    const rows = filteredLeads.map((l) => [
-      `"${l.id || ""}"`,
-      `"${(l.name || "").replace(/"/g, '""')}"`,
-      `"${(l.email || "").replace(/"/g, '""')}"`,
-      `"${(l.company || "").replace(/"/g, '""')}"`,
-      `"${(l.role || "").replace(/"/g, '""')}"`,
-      `"${(l.source || "").replace(/"/g, '""')}"`,
-      l.intentScore ?? 0,
-      l.pricingInteraction ? "Yes" : "No",
-      `"${l.status || "new"}"`,
-      `"${l.createdAt ? new Date(l.createdAt).toISOString() : ""}"`,
-    ]);
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvContent = buildLeadsCsv(filteredLeads);
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

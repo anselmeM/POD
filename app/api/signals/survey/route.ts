@@ -254,16 +254,9 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    // Aggregate Problem Distribution
+    // Aggregate Problem Distribution (only observed responses)
     const problemCounts: Record<string, number> = {};
-    const priceCounts: Record<string, number> = {
-      "$19/mo": 0,
-      "$49/mo": 0,
-      "$99/mo": 0,
-      "$199/mo": 0,
-      Other: 0,
-    };
-
+    const priceCounts: Record<string, number> = {};
     let numericPriceSum = 0;
     let numericPriceCount = 0;
 
@@ -273,17 +266,13 @@ export async function GET(request: NextRequest) {
       }
 
       if (item.willingPrice && item.willingPrice !== "Unspecified") {
-        const wp = item.willingPrice.toLowerCase();
-        if (wp.includes("19") && !wp.includes("199")) priceCounts["$19/mo"]++;
-        else if (wp.includes("49")) priceCounts["$49/mo"]++;
-        else if (wp.includes("99") && !wp.includes("199")) priceCounts["$99/mo"]++;
-        else if (wp.includes("199")) priceCounts["$199/mo"]++;
-        else priceCounts["Other"]++;
+        const wp = item.willingPrice.trim();
+        if (wp) priceCounts[wp] = (priceCounts[wp] || 0) + 1;
 
-        const match = item.willingPrice.match(/\d+/);
+        const match = wp.match(/\d[\d,]*/);
         if (match) {
-          const val = parseInt(match[0], 10);
-          if (val > 0 && val < 1000) {
+          const val = parseInt(match[0].replace(/,/g, ""), 10);
+          if (val > 0 && val < 100000) {
             numericPriceSum += val;
             numericPriceCount++;
           }
@@ -297,13 +286,23 @@ export async function GET(request: NextRequest) {
       percentage: parsed.length > 0 ? Math.round((count / parsed.length) * 100) : 0,
     })).sort((a, b) => b.count - a.count);
 
-    const priceElasticity = Object.entries(priceCounts).map(([tier, count]) => ({
-      tier,
-      count,
-      percentage: parsed.length > 0 ? Math.round((count / parsed.length) * 100) : 0,
-    }));
+    const numericValue = (tier: string): number => {
+      const match = tier.match(/\d[\d,]*/);
+      return match ? parseInt(match[0].replace(/,/g, ""), 10) : Number.POSITIVE_INFINITY;
+    };
 
-    const avgAcceptablePrice = numericPriceCount > 0 ? Math.round(numericPriceSum / numericPriceCount) : 49;
+    const priceElasticity = Object.entries(priceCounts)
+      .filter(([, count]) => count > 0)
+      .map(([tier, count]) => ({
+        tier,
+        count,
+        percentage: parsed.length > 0 ? Math.round((count / parsed.length) * 100) : 0,
+      }))
+      .sort((a, b) => numericValue(a.tier) - numericValue(b.tier) || a.tier.localeCompare(b.tier));
+
+    // Honest empty state: no numeric price answers means no average (never a default price).
+    const avgAcceptablePrice =
+      numericPriceCount > 0 ? Math.round(numericPriceSum / numericPriceCount) : null;
 
     return NextResponse.json({
       success: true,

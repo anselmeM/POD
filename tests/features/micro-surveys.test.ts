@@ -273,5 +273,61 @@ describe("High-Intent Micro-Surveys on Fake-Door Clicks & Price Elasticity", () 
       expect(json.data.recentResponses).toHaveLength(3);
       expect(json.data.recentResponses[0].email).toBe("user1@test.com");
     });
+
+    it("returns null average and no tiers when there are no price answers", async () => {
+      (prisma.experiment.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "exp-001" });
+      (prisma.signalEvent.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+
+      const req = new NextRequest("http://localhost:3000/api/signals/survey?experimentId=exp-001");
+      const res = await surveyGet(req);
+      expect(res.status).toBe(200);
+      const json = await res.json();
+
+      expect(json.data.totalResponses).toBe(0);
+      expect(json.data.avgAcceptablePrice).toBeNull();
+      expect(json.data.priceElasticity).toEqual([]);
+      expect(json.data.problemDistribution).toEqual([]);
+      expect(JSON.stringify(json.data)).not.toContain("$49");
+    });
+
+    it("buckets custom price options dynamically and averages them", async () => {
+      (prisma.experiment.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "exp-001" });
+      const mockEvents = [
+        {
+          id: "e1",
+          timestamp: new Date().toISOString(),
+          experimentId: "exp-001",
+          variantId: "v1",
+          metadata: JSON.stringify({ problem: "Custom problem", willingPrice: "$79/mo" }),
+        },
+        {
+          id: "e2",
+          timestamp: new Date().toISOString(),
+          experimentId: "exp-001",
+          variantId: "v1",
+          metadata: JSON.stringify({ problem: "Custom problem", willingPrice: "$29/mo" }),
+        },
+        {
+          id: "e3",
+          timestamp: new Date().toISOString(),
+          experimentId: "exp-001",
+          variantId: "v1",
+          metadata: JSON.stringify({ problem: "Other issue", willingPrice: "$79/mo" }),
+        },
+      ];
+      (prisma.signalEvent.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockEvents);
+
+      const req = new NextRequest("http://localhost:3000/api/signals/survey?experimentId=exp-001");
+      const res = await surveyGet(req);
+      expect(res.status).toBe(200);
+      const json = await res.json();
+
+      expect(json.data.avgAcceptablePrice).toBe(62); // (79 + 29 + 79) / 3 = 62.33 -> 62
+      expect(json.data.priceElasticity).toEqual([
+        { tier: "$29/mo", count: 1, percentage: 33 },
+        { tier: "$79/mo", count: 2, percentage: 67 },
+      ]);
+      expect(json.data.priceElasticity.some((t: { tier: string }) => t.tier === "Other")).toBe(false);
+    });
   });
 });

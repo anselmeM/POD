@@ -457,8 +457,14 @@ export default function LeadsPage() {
                 <div className="text-center">
                   <div className="p-3 rounded-xl bg-blue/10 border border-blue/20 inline-block mx-auto mb-2">
                     <p className="text-3xl font-black font-mono text-blue">
-                      ${surveyAnalytics?.avgAcceptablePrice || 49}
-                      <span className="text-xs font-normal text-text-tertiary">/mo</span>
+                      {typeof surveyAnalytics?.avgAcceptablePrice === "number" ? (
+                        <>
+                          ${surveyAnalytics.avgAcceptablePrice}
+                          <span className="text-xs font-normal text-text-tertiary">/mo</span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </p>
                     <p className="text-[11px] text-text-tertiary">Avg Acceptable Price</p>
                   </div>
@@ -482,20 +488,9 @@ export default function LeadsPage() {
                       </div>
                     ))
                   ) : (
-                    <div className="text-xs text-text-tertiary space-y-1.5">
-                      <p className="flex items-center justify-between">
-                        <span>Starter ($19/mo)</span>
-                        <span className="font-mono">Pending</span>
-                      </p>
-                      <p className="flex items-center justify-between">
-                        <span>Pro ($49/mo)</span>
-                        <span className="font-mono">Pending</span>
-                      </p>
-                      <p className="flex items-center justify-between">
-                        <span>Growth ($99/mo)</span>
-                        <span className="font-mono">Pending</span>
-                      </p>
-                    </div>
+                    <p className="text-xs text-text-tertiary py-2">
+                      No pricing responses yet.
+                    </p>
                   )}
                 </div>
               </CardContent>

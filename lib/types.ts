@@ -395,7 +395,8 @@ export interface SurveyResponseRecord {
 /** Aggregated micro-survey analytics from `GET /api/signals/survey`. */
 export interface SurveyAnalytics {
   totalResponses: number;
-  avgAcceptablePrice: number;
+  /** Average of numeric price answers, or null when no numeric answer exists. */
+  avgAcceptablePrice: number | null;
   problemDistribution: SurveyProblemShare[];
   priceElasticity: SurveyPriceTier[];
   recentResponses: SurveyResponseRecord[];

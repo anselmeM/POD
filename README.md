@@ -12,7 +12,7 @@ PoD runs client validation sprints: create smoke-test landing pages, drive real 
 | Language | TypeScript 5.9 (strict) |
 | Styling | Tailwind CSS 4 |
 | State | Zustand 5 (API-backed stores) |
-| Database | SQLite via Prisma 7 - local `better-sqlite3`, production Turso/LibSQL |
+| Database | SQLite via Prisma 7 — local `better-sqlite3`, production Turso/LibSQL |
 | Auth | Better Auth (email/password, admin-provisioned accounts; production sign-up closed) |
 | AI | OpenAI-compatible endpoint with deterministic statistical fallback |
 | Charts | Recharts 3 |
@@ -20,7 +20,7 @@ PoD runs client validation sprints: create smoke-test landing pages, drive real 
 | Icons | Lucide React |
 | Testing | Vitest + Testing Library, Playwright E2E |
 
-Requires **Node 20.19+ or 22** (see `.nvmrc` - native `better-sqlite3` prebuilds don't cover newer majors).
+Requires **Node 20.19+ or 22** (see `.nvmrc` — native `better-sqlite3` prebuilds don't cover newer majors).
 
 ## Getting Started
 
@@ -53,21 +53,25 @@ See `scripts/create-user.mts` for the required environment variables and target-
 | `npm test` | Vitest unit/integration suite |
 | `npm run test:e2e` | Playwright E2E (needs running server) |
 | `npm run db:push:turso` | Apply migrations to Turso target |
+| `npm run db:backup` | Logical NDJSON backup of a database target |
+| `npm run db:restore` | Restore a logical backup into an empty database |
 
 ## Project Structure
 
 ```
 ├── app/
-│   ├── api/              # Route handlers (experiments, leads, signals, track, ai, workspaces, intake, reports)
-│   ├── dashboard/        # Overview · Tests · Demand · Traffic · Portfolio · AI Analyst · Team · Settings
-│   ├── onboarding/       # 6-step wizard: project + experiment + draft smoke page
-│   ├── p/[slug]/         # Public smoke-test pages (templates + intent modal)
+│   ├── api/              # Route handlers (experiments, leads, signals, track, ai, workspaces, intake, reports, webhooks)
+│   ├── dashboard/        # Overview · Experiments · Demand · Traffic · Portfolio · AI Analyst · History · Team · Settings · Help
+│   ├── p/[slug]/         # Public smoke-test pages (templates + intent modal + custom HTML)
 │   ├── r/[token]/        # Client-safe aggregate report view
 │   ├── sign-in/          # Better Auth sign-in screen
-│   └── forgot-password/  # Password reset request/flow
+│   ├── forgot-password/  # Password reset request
+│   └── reset-password/   # Token-based password reset
 ├── components/
-│   ├── internal/         # Internal landing
-│   ├── dashboard/        # Dashboard widgets and editors
+│   ├── internal/         # Internal FirstMileDev landing
+│   ├── dashboard/        # Dashboard widgets (AI generator, custom HTML panel)
+│   ├── wizard/           # Experiment wizard pieces (survey builder, preview, launch success)
+│   ├── report/           # Client report print/view tracking actions
 │   └── ui/               # Primitives (button, card, command palette, etc.)
 ├── lib/
 │   ├── prisma.ts         # Dual-driver client (local SQLite / Turso), fail-closed in prod
@@ -77,32 +81,34 @@ See `scripts/create-user.mts` for the required environment variables and target-
 │   ├── scoring.ts        # Single-source PoD score/verdict/confidence
 │   ├── projects.ts       # Shared project + experiment + draft page creation
 │   ├── report-data.ts    # PII-free report aggregation
-│   └── store.ts          # Zustand stores (wizard, experiments, leads, landing pages)
-├── prisma/               # schema.prisma, migrations, seed
+│   ├── webhooks.ts       # SSRF-guarded ad conversion webhook dispatch
+│   ├── leads-csv.ts      # Lead CSV export builder
+│   ├── ai-fallback.ts    # Deterministic AI Analyst fallback helpers
+│   └── store.ts          # Zustand stores (experiments, leads, landing pages)
+├── prisma/               # schema.prisma + migrations
 ├── scripts/              # Admin provisioning, DB backup/restore, Turso push
 └── tests/                # Vitest (unit/api/pages/features) + Playwright E2E
 ```
 
 ## Features
 
-- **Internal Landing** - team entrance and sign-in for FirstMileDev
-- **Onboarding Wizard** - guided setup; creates project + experiment + draft smoke page
-- **AI Smoke-Test Generator** - one sentence -> experiment, 2 variants, 2 live pages
-- **Landing Pages** - public `/p/[slug]` templates, custom HTML upload, waitlist capture, micro-surveys
-- **Behavioral Telemetry** - page views, scroll, CTA/pricing interactions, UTM/click-ID attribution (`/api/track`)
-- **Leads** - intent scoring (waitlist leads 90), CSV export
-- **Portfolio & Engagement Ops** - client pipeline, stage-gate checklist, fees/ad spend, retention purge, attention queue
-- **Client Reports** - revocable signed aggregate links at `/r/[token]`
-- **Website Intake** - `POST /api/internal/intake` converts FirstMileDev site leads into projects
-- **AI Analyst** - grounded chat over workspace data (LLM with labelled statistical fallback), verdicts, PDF briefs
-- **Traffic & Attribution** - UTM builder, channel performance, Meta/Google/LinkedIn webhook dispatch (SSRF-guarded)
-- **Workspace Access** - Better Auth sign-in, workspace switcher, owner/admin/member RBAC
+- **Internal Landing** — team entrance and sign-in for FirstMileDev
+- **Experiments Wizard** — create a project, experiment and two variant smoke pages with intent survey and branding; optional AI smoke-test generator from a one-sentence concept
+- **Landing Pages** — public `/p/[slug]` templates, custom HTML upload, waitlist capture, micro-surveys; add extra pages to an existing project/experiment
+- **Behavioral Telemetry** — page views, scroll, CTA/pricing interactions, UTM/click-ID attribution (`/api/track`)
+- **Demand Hub** — leads CRM with intent scoring and CSV export, live telemetry, micro-survey friction & price signals
+- **Portfolio & Engagement Ops** — client pipeline, stage-gate checklist, service fees/ad spend, retention purge, attention queue
+- **Client Reports** — revocable signed aggregate links at `/r/[token]`, FirstMileDev-branded, print/PDF
+- **Website Intake** — `POST /api/internal/intake` converts FirstMileDev site leads into projects
+- **AI Analyst** — grounded chat over workspace data (LLM with labelled statistical fallback), shared verdicts, Executive Brief PDF
+- **Traffic & Attribution** — UTM builder, channel performance, Meta/Google/LinkedIn webhook dispatch (SSRF-guarded)
+- **Workspace Access** — Better Auth sign-in, read-only workspace badge, owner/admin/member RBAC
 
 ## Documentation
 
-- [`DEPLOYMENT.md`](DEPLOYMENT.md) - Vercel/Turso deployment, env reference, backups, smoke-test checklist
-- [`FIRSTMILEDEV_INTERNAL_PLAN.md`](FIRSTMILEDEV_INTERNAL_PLAN.md) - internal rollout phases and pilot gates
-- [`docs/engagement-conventions.md`](docs/engagement-conventions.md) - how client engagements are run and timed
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) — Vercel/Turso deployment, env reference, backups, smoke-test checklist
+- [`FEATURE_ROADMAP.md`](FEATURE_ROADMAP.md) — current internal scope, removed features and pilot-gated next steps
+- [`USER_JOURNEY.md`](USER_JOURNEY.md) — internal FirstMileDev workflow from intake to client report
 
 ## License
 

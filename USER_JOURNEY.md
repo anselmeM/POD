@@ -1,140 +1,51 @@
-# Proof of Demand (PoD) — The Founder's Journey
+# PoD Engine — Internal Validation Journey (FirstMileDev)
 
-**How a founder uses PoD to go from an unvalidated idea to a data-backed GO / PIVOT / KILL verdict in 7 days without writing a single line of product code.**
+This is how the FirstMileDev team uses PoD to take a client concept from intake to an evidence-backed decision and client report.
 
----
+## 1. Intake — create the engagement
 
-## 🗺️ Visual Workflow
+- **Website intake:** FirstMileDev's site posts `{ clientName, contactName, contactEmail, concept, source }` to `POST /api/internal/intake` with the `x-internal-secret` header. PoD creates a Project (`ClientName — ConceptName`), a draft Experiment and a draft LandingPage. Duplicate submissions within 10 minutes return the existing project.
+- **Manual:** create the project/experiment from **Experiments → New Experiment** (or the AI Smoke Test generator from Overview).
+- **Engagement details:** complete stage, client contact, contract ref, service fee/paid date, sprint dates, ad spend and retention date in **Portfolio → edit**.
 
-```mermaid
-journey
-    title The Founder's Journey on Proof of Demand
-    section 1. Setup
-      Have an unvalidated idea: 3: Founder
-      Sign up & name workspace: 5: Founder
-      Define initial hypothesis: 5: Founder
-    section 2. Test Creation
-      Launch Guided Wizard: 5: Founder
-      Generate 2 Smoke Test variants: 5: Founder
-      Publish live /p/[slug] URL: 5: Founder
-    section 3. Traffic & Tracking
-      Plug in Meta/Google pixels: 4: Founder
-      Share link on social/ads: 4: Founder
-      Start 7-day validation countdown: 5: Founder
-    section 4. Live Telemetry
-      Watch real-time clicks & scroll depth: 5: Founder
-      Receive high-intent lead notifications: 5: Founder
-      Inspect channel attribution (Meta vs LinkedIn): 5: Founder
-    section 5. Decision Day
-      Review Bayesian confidence (e.g. 98.2%): 5: Founder
-      Get AI Verdict (GO / PIVOT / KILL): 5: Founder
-      Download 1-Click Executive Brief (PDF): 5: Founder
-```
+## 2. Build the smoke test
 
----
+- **Experiments → New Experiment** (3 steps): client concept + headline, offer model and CTA text, page copy/branding/survey questions, then a template. Launching sets the experiment to Running with a 7-day end date and publishes **two public variant pages** (`/p/<slug>` and `/p/<slug>-b`) linked to Variant A/B.
+- **AI Smoke Test** (Overview): type a one-sentence client concept; PoD generates two contrasting positioning variants and publishes two public pages. Without an LLM key it uses a deterministic fallback with neutral, prompt-grounded copy.
+- **Add extra page:** **Experiments → [experiment] → Create Smoke Page** (or `/dashboard/landing-pages/new`) attaches an additional page to an existing project/experiment.
+- **Custom HTML:** choose the Custom HTML template, then upload a self-contained `index.html` from the page editor. Buttons marked `data-pod-cta` open the intent modal.
+- Draft, paused and archived pages are preview-only for signed-in workspace members; only **live** pages are public.
 
-## ⏱️ Step-by-Step Breakdown
+## 3. Instrument traffic
 
-### Step 1: The Spark (60 Seconds)
-* **The Problem**: A founder has an exciting startup idea (e.g., *"An AI receipt scanner that does automated tax prep for freelance designers"*). Traditionally, founders spend 3–6 months coding an MVP before showing it to anyone, only to discover nobody will pay for it.
-* **What they do in PoD**:
-  1. Sign in via Clerk at `/sign-in`.
-  2. Complete the rapid 3-step onboarding:
-     - **Workspace Name**: `FinAI Studio`
-     - **Project**: `TaxSnap AI`
-     - **Core Hypothesis**: *"Freelance designers will pay $39/mo to never deal with receipt spreadsheets again."*
-  3. Land on the **Command Center (`/dashboard`)** with a clean slate ready to launch test #1.
+1. Add client ad pixels/tags in **Settings → Integrations** (Meta Pixel, Google Ads/GA4, LinkedIn Partner ID).
+2. Generate tracked links in **Traffic & Attribution → UTM Builder** (choose the target page, channel preset, campaign fields) and share only those links.
+3. Optionally register outbound ad conversion webhooks in **Traffic → Ad Webhooks & Tracking** (admin-only, SSRF-guarded public https targets).
 
----
+## 4. Collect evidence (Days 1–6)
 
-### Step 2: Generate the Smoke Test (Under 3 Minutes)
-* **Goal**: Launch an authentic, conversion-focused smoke test web page to measure real user buying intent.
-* **What they do in PoD**:
-  1. Click **"New Experiment"** in the Experiments Hub (`/dashboard/experiments`).
-  2. Select an experiment template: **Value Proposition & Pricing Test**.
-  3. PoD automatically generates a responsive, high-converting public landing page (`/p/taxsnap`) with two competing variants:
-     - **Variant A**: *"Save 10 hours every month on bookkeeping"* (Priced at $19/mo).
-     - **Variant B**: *"Never worry about an IRS audit again"* (Priced at $39/mo).
-  4. Both variants feature high-intent conversion hooks:
-     - *"Join Early Access Waitlist"* (Name, Email, Job Title).
-     - *"Reserve Early Founder Seat ($1 refundable deposit)"*.
-  5. Click **Publish** — the page is live immediately.
+- Public pages send first-party events to `POST /api/track` (`page_view`, scroll thresholds, `cta_click`, `pricing_interaction`, `lead_captured`) and micro-survey responses to `POST /api/signals/survey`.
+- **Demand → Leads CRM:** search/filter leads, inspect intent score and source, export CSV.
+- **Demand → Live Telemetry:** funnel, willingness-to-pay card (shows `—` / "No pricing responses yet" until real answers exist), friction distribution, voice-of-customer responses.
+- New waitlist leads create a workspace-scoped in-app notification (and email the owner when Resend env is configured).
 
----
+## 5. Evaluate
 
-### Step 3: Plug in Tracking & Start the Sprint
-* **Goal**: Measure traffic attribution and set a strict timebox to avoid endless testing.
-* **What they do in PoD**:
-  1. Navigate to **Settings > Integrations** (`/dashboard/settings/integrations`).
-  2. Paste their **Meta Pixel ID**, **Google Tag (gtag)**, or **LinkedIn Partner ID** (PoD automatically injects these scripts into the live `/p/taxsnap` page).
-  3. Copy their tracked launch URL:
-     ```text
-     https://pod.engine/p/taxsnap?utm_source=linkedin&utm_campaign=launch
-     ```
-  4. Start a **7-Day Validation Sprint** (`/dashboard/sprint`) with measurable targets:
-     - **Visitor Quota**: 200 targeted visitors
-     - **Lead Quota**: 30 qualified email signups
-     - **WTP Quota**: 5 deposit clicks
+- **Overview** and **AI Verdict & Analyst** compute the same PoD Score/verdict from `lib/scoring.ts` (sample 35 / conversion 25 / high-intent 25 / lead volume 15; zero data = 0 + Insufficient Data; Strong ≥ 80, Promising ≥ 60, Needs Iteration ≥ 40, Weak < 40).
+- Use grounded prompts in the AI Analyst; the deterministic fallback and Executive Brief PDF only cite recorded workspace data and real insights (no invented stats/benchmarks).
+- Export **Executive Brief (PDF)** when a snapshot is needed.
 
----
+## 6. Deliver & close out
 
-### Step 4: Watch Live Telemetry & Demand Signals (Days 1–6)
-* **Goal**: Observe how real prospects behave when evaluating the offer.
-* **What they do in PoD**:
-  1. **Notification Drawer**: The bell icon in the dashboard navbar rings with real-time updates:
-     - 🔔 *"New high-intent lead: Sarah Jenkins (Creative Director) joined waitlist."*
-     - 🧪 *"Variant B reached 95% statistical significance over control."*
-  2. **Demand Signals Feed (`/dashboard/signals`)**:
-     - Monitor real visitor telemetry: CTA button clicks, scroll depth past the hero section, dwell time on pricing cards, and bounce rates.
-  3. **Attribution & Audience Analytics (`/dashboard/audiences`)**:
-     - **Channel Discovery**: Discovers that **LinkedIn traffic converts at 16%**, while **Twitter/X traffic converts at only 2%**.
-     - **Copy Discovery**: Sees that **Variant B (Audit Fear / $39)** is outperforming **Variant A (Time Saving / $19)** by 3:1 in conversion volume.
+- **Client Report Link** (experiment detail / Overview): mints a signed aggregate link at `/r/<token>` — FirstMileDev-branded, PII-free, print/save-as-PDF, tracks opens, can be revoked/reissued. Old links stop working immediately after reissue.
+- **Portfolio:** track stages, revenue/ad spend/CPL, 5-point deliverables checklist (client identified, live page, ≥1 lead or ≥100 visitors, report sent, follow-up decided), attention queue (pending purges, unpaid fees, due reports).
+- When the retention date passes or the client asks for deletion, purge the project with the Portfolio trash action (`DELETE /api/projects/[id]`).
 
----
+## 7. What "done" looks like per engagement
 
-### Step 5: The AI Verdict & Decision Day (Day 7)
-* **Goal**: Get an unvarnished, mathematical answer: **Should I build this, pivot, or kill it?**
-* **What they do in PoD**:
-  1. Open the **AI Analyst (`/dashboard/ai-analyst`)**.
-  2. The statistical engine confirms:
-     > *"Variant B reached 98.4% statistical significance over Control with a +184% lift in conversion."*
-  3. The AI reviews conversion rates, willingness-to-pay clustering, and bounce rates, delivering an unambiguous verdict:
-     - 🟢 **VERDICT: GO**
-     - **Core Insight**: *"Target audience values risk mitigation (audit protection) far higher than raw time savings. The $39–$49/mo price elasticity band shows strong commitment."*
-  4. Click **"Download Executive Brief (PDF)"** (`/dashboard/reports`) to generate a clean 2-page brief with one click.
-
----
-
-### Step 6: What Happens Next?
-
-```mermaid
-graph TD
-  V{What is the AI Verdict?}
-  
-  V -->|🟢 GO| G1[Export 45 Leads from /dashboard/leads]
-  G1 --> G2[Contact prospects for discovery interviews]
-  G2 --> G3[Start coding MVP with guaranteed Day-1 buyers]
-  
-  V -->|🟡 PIVOT| P1[Change value prop or adjust pricing tiers]
-  P1 --> P2[Launch Sprint #2 in 10 minutes]
-  
-  V -->|🔴 KILL| K1[Spent $0 on engineers & saved 4 months of life]
-  K1 --> K2[Archive test in /dashboard/history]
-  K2 --> K3[Test next startup idea this afternoon!]
-```
-
-| If the Verdict is 🟢 GO | If the Verdict is 🔴 KILL |
-| :--- | :--- |
-| • Export the captured leads from `/dashboard/leads` as a Day-1 customer waitlist.<br>• Reach out to early signups for customer discovery interviews.<br>• Start engineering the MVP knowing **100% that paying demand exists**. | • Celebrate! The founder spent **$0 on engineering** and **saved 3–6 months** of wasted life.<br>• Archive the test into `/dashboard/history` so the team remembers why it failed.<br>• Spin up their next startup idea in the same afternoon! |
-
----
-
-## 💡 Summary: Why This Changes Startup Building
-
-| Traditional Founder Path | The Proof of Demand (PoD) Path |
-| :--- | :--- |
-| 1. Have an idea | 1. Have an idea |
-| 2. Spend 4–6 months coding an MVP | 2. Spend 5 minutes deploying a PoD smoke test |
-| 3. Launch on Product Hunt to silence | 3. Run a 7-day validation sprint with targeted traffic |
-| 4. Realize nobody wants it | 4. Get a definitive, data-backed **GO / PIVOT / KILL** verdict |
-| 5. Lose \$10,000–\$50,000 and months of time | 5. Only build things that people are already eager to pay for |
+- [ ] Client & concept identified
+- [ ] ≥1 live page collecting page views
+- [ ] ≥1 lead OR ≥100 visitors backing the verdict
+- [ ] Client report link sent
+- [ ] Follow-up decided (MVP proposal / iterate / kill)
+- [ ] Project archived or purged after retention

@@ -175,7 +175,7 @@ PoD dispatches an asynchronous HTTP POST webhook every time a visitor converts o
     }
   }
   ```
-Configure destination webhook URLs in **Dashboard** -> **Integrations & Webhooks**.
+Configure destination webhook URLs in **Dashboard → Traffic → Ad Webhooks & Tracking** (or **Settings → Integrations**).
 
 ---
 
@@ -232,16 +232,14 @@ Once your deployment is live, run through this 5-minute sanity test:
   - Visit `https://pod.yourdomain.com/sign-in`
   - Sign in with an admin or test account
   - Confirm redirect lands cleanly on `/dashboard`
-- [ ] **3. Demo Seeder Verification**:
-  - On `/dashboard`, click **"Load Demo Dataset"**
-  - Verify metrics cards update (Demand Score, Views, Leads, Conversion Rate)
-- [ ] **4. Public Landing Page**:
-  - Navigate to any campaign public link: `https://pod.yourdomain.com/p/[campaign-slug]`
-  - Verify OG social card tags and layout render with 0 client-side errors
-  - Submit an email into the lead form; confirm the success state appears
+- [ ] **3. Portfolio & Client Report**:
+  - Sign in and open `/dashboard/portfolio`; confirm the engagement pipeline and attention queue render.
+  - Copy a client report link from an experiment or the Overview; open `/r/<token>` and confirm it is FirstMileDev-branded and shows aggregates only (no lead emails/names)
+- [ ] **4. Smoke Test & Public Landing Page**:
+  - Navigate to `/dashboard/experiments/new`, run the wizard and confirm two live URLs open at `/p/[slug]` and `/p/[slug]-b` with 0 client-side errors
+  - Submit an email through the CTA intent modal; confirm the success state appears
 - [ ] **5. Lead CRM & CSV Download**:
-  - Open `/dashboard/leads`
-  - Verify the newly submitted lead appears with its computed intent score
+  - Open `/dashboard/leads`; verify the newly submitted lead appears with its computed intent score
   - Click **"Export CSV"** and verify that `pod-leads-[timestamp].csv` downloads properly
 - [ ] **6. Internal-Only Surface Checks**:
   - Visit `/`; confirm the FirstMileDev internal landing renders

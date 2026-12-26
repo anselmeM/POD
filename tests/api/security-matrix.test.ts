@@ -81,8 +81,8 @@ describe("Phase 4 Security Matrix (launch hardening)", () => {
     });
   });
 
-  describe("Workspace plan is never client-assigned", () => {
-    it("POST /api/workspaces ignores a supplied plan and always creates trial", async () => {
+  describe("Workspace plan/billing fields are gone", () => {
+    it("POST /api/workspaces ignores client-supplied plan fields", async () => {
       (prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "usr-1" });
       (prisma.workspace.create as unknown as ReturnType<typeof vi.fn>).mockImplementation(
         async ({ data }: { data: Record<string, unknown> }) => ({ id: "ws-new", ...data })
@@ -95,14 +95,12 @@ describe("Phase 4 Security Matrix (launch hardening)", () => {
       });
       const res = await workspacesPost(req);
       expect(res.status).toBe(201);
-      expect(prisma.workspace.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ plan: "trial" }),
-        })
-      );
+      const createArg = (prisma.workspace.create as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
+      expect(createArg.data).toEqual({ name: "Free Studio Attempt", ownerId: "usr-1" });
+      expect(createArg.data).not.toHaveProperty("plan");
     });
 
-    it("PATCH /api/workspaces/[id] cannot change plan", async () => {
+    it("PATCH /api/workspaces/[id] ignores a client-supplied plan", async () => {
       (prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "usr-1" });
       (prisma.workspaceMember.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
         id: "m-1",

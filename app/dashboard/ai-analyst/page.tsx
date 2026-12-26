@@ -13,7 +13,7 @@ import {
   AlertTriangle,
   XCircle,
   TrendingUp,
-  DollarSign,
+  Users,
   Target,
   Sparkles,
   ArrowUpRight,
@@ -171,26 +171,17 @@ function AIAnalystContent() {
   const totalConversions = experiments.reduce((sum, e) => sum + (e.conversions || 0), 0);
   const totalHighIntent = experiments.reduce((sum, e) => sum + (e.highIntentActions || 0), 0);
   const totalLeadsCount = leads.length;
-  const preorderLeads = leads.filter((l: any) => l.isPreorder);
-  const preorderCount = preorderLeads.length;
-  const totalDepositsDollars = Math.round(
-    preorderLeads.reduce((s: number, l: any) => s + (l.depositAmount || 0), 0) / 100
-  );
   const podScore = computePodScore({
     traffic: totalVisitors,
     conversions: totalConversions,
     highIntentActions: totalHighIntent,
     totalLeads: totalLeadsCount,
-    preorders: preorderCount,
   });
   const confidence = sampleConfidence(totalVisitors);
   const projectName = project?.name || "Your workspace";
   const convRate = Math.round((totalConversions / Math.max(totalVisitors, 1)) * 1000) / 10;
   const highIntentRate = Math.round((totalHighIntent / Math.max(totalVisitors, 1)) * 1000) / 10;
-  const wtpSummary =
-    preorderCount > 0
-      ? `$${totalDepositsDollars.toLocaleString()} collected across ${preorderCount} pre-orders`
-      : "No paid signals yet";
+  const leadsSummary = `${totalLeadsCount} waitlist lead${totalLeadsCount === 1 ? "" : "s"} captured`;
   const sharedVerdict = verdictFromScore(podScore, {
     traffic: totalVisitors,
     totalLeads: totalLeadsCount,
@@ -205,7 +196,7 @@ function AIAnalystContent() {
     badgeText: string;
     variant: "green" | "amber" | "red" | "blue";
     icon: typeof CheckCircle2;
-    wtpSummary: string;
+    leadsSummary: string;
     nextSteps: string[];
   };
 
@@ -218,10 +209,10 @@ function AIAnalystContent() {
       badgeText: "Insufficient Data",
       variant: "blue",
       icon: AlertTriangle,
-      wtpSummary,
+      leadsSummary,
       nextSteps: [
         "Share your smoke-page link with 20–50 people from your target audience.",
-        "Enable the refundable deposit hold so visitors can prove willingness to pay.",
+        "Review micro-survey answers as they arrive to gauge price sensitivity.",
         "Check back after ~100 visitors for a meaningful first read.",
       ],
     };
@@ -230,13 +221,13 @@ function AIAnalystContent() {
       type: "GO",
       headline: "🟢 GO — Statistically Validated Market Demand",
       description:
-        "Traffic resonance, waitlist conversion, and willingness-to-pay signals exceed viability thresholds. Proceed to production MVP build and pre-order execution.",
+        "Traffic resonance, waitlist conversion, and behavioral signals exceed viability thresholds. Proceed to production MVP build.",
       badgeText: "High Demand Pull (GO)",
       variant: "green",
       icon: CheckCircle2,
-      wtpSummary,
+      leadsSummary,
       nextSteps: [
-        "Launch your founding pre-sale tier to lock in initial ARR.",
+        "Validate pricing directly with your highest-intent waitlist leads.",
         "Double budget on top-performing LinkedIn B2B channel.",
         "Schedule 5 onboarding interviews with high-intent waitlist leads.",
       ],
@@ -246,16 +237,14 @@ function AIAnalystContent() {
       type: "PIVOT",
       headline: "🟡 PIVOT — Angle or Pricing Adjustment Required",
       description:
-        "Audience demonstrates engagement with the core problem, but conversion or paid commitment indicates packaging needs iteration before scaling.",
+        "Audience demonstrates engagement with the core problem, but conversion or buying-intent signals indicate packaging needs iteration before scaling.",
       badgeText: "Iteration Required (PIVOT)",
       variant: "amber",
       icon: AlertTriangle,
-      wtpSummary,
+      leadsSummary,
       nextSteps: [
         "Test secondary value angle focusing on time savings over cost reduction.",
-        preorderCount > 0
-          ? "Test a higher founding price anchor against the current deposit."
-          : "Add a refundable deposit hold to separate payers from polite signups.",
+        "Review micro-survey price answers and test a higher price anchor.",
         "Survey non-converting visitors to pinpoint primary objection.",
       ],
     };
@@ -270,7 +259,7 @@ function AIAnalystContent() {
       badgeText: "Weak Demand Signal (KILL)",
       variant: "red",
       icon: XCircle,
-      wtpSummary,
+      leadsSummary,
       nextSteps: [
         "Archive current test variants to avoid wasted advertising spend.",
         "Pivot hypothesis to an adjacent burning pain-point.",
@@ -327,14 +316,14 @@ function AIAnalystContent() {
       doc.text("PoD Score", margin + 8, y + 7);
       doc.text("Sample Confidence", margin + 50, y + 7);
       doc.text("High-Intent Conv.", margin + 105, y + 7);
-      doc.text("Willingness to Pay", margin + 145, y + 7);
+      doc.text("Leads Captured", margin + 145, y + 7);
 
       doc.setFontSize(12);
       doc.setTextColor(15, 23, 42);
       doc.text(`${podScore} / 100`, margin + 8, y + 16);
       doc.text(`${confidence}%`, margin + 50, y + 16);
       doc.text(`${highIntentRate}%`, margin + 105, y + 16);
-      doc.text(preorderCount > 0 ? `$${totalDepositsDollars} / ${preorderCount} preorders` : "No paid signals", margin + 145, y + 16);
+      doc.text(`${totalLeadsCount} leads`, margin + 145, y + 16);
       y += 30;
 
       // Key Findings & Insights
@@ -620,13 +609,13 @@ function AIAnalystContent() {
 
               <div className="p-4 rounded-xl bg-surface-elevated border border-border">
                 <div className="flex items-center justify-between text-xs text-text-tertiary mb-1">
-                  <span>WTP Elasticity</span>
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Leads Captured</span>
+                  <Users className="w-3.5 h-3.5 text-emerald-500" />
                 </div>
                 <div className="text-lg sm:text-xl font-bold text-text-primary truncate">
-                  {wtpSummary}
+                  {leadsSummary}
                 </div>
-                <p className="text-[11px] text-text-secondary mt-1 truncate">{preorderCount} pre-orders · {totalLeadsCount} leads</p>
+                <p className="text-[11px] text-text-secondary mt-1 truncate">{totalLeadsCount} waitlist signups · {totalVisitors} visitors</p>
               </div>
 
               <div className="p-4 rounded-xl bg-surface-elevated border border-border">

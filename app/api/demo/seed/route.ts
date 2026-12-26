@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 
 export async function POST(request: NextRequest) {
-  // Demo seeding fabricates experiments/leads and bypasses plan quotas —
+  // Demo seeding fabricates experiments/leads -
   // it must never be reachable in production (404, not 403, to avoid
   // advertising the endpoint's existence).
   if (process.env.NODE_ENV === "production") {

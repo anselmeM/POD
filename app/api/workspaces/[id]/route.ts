@@ -18,8 +18,8 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
   const workspace = await prisma.workspace.findUnique({ where: { id } });
   if (!workspace) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
 
-  // Caller must be a member — workspace names, plans, and billing ids are
-  // not enumerable by arbitrary authenticated users.
+  // Caller must be a member — workspace names and settings are not
+  // enumerable by arbitrary authenticated users.
   const membership = await prisma.workspaceMember.findFirst({
     where: { workspaceId: id, userId: user.id },
   });
@@ -63,8 +63,6 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     where: { id },
     data: {
       ...(body.name !== undefined ? { name: String(body.name).trim() } : {}),
-      // NOTE: `plan` is deliberately not patchable here — plans are not
-      // client-writable. Allowing it would let any workspace admin self-upgrade.
       ...(body.metaPixelId !== undefined ? { metaPixelId: body.metaPixelId ? String(body.metaPixelId).trim() : null } : {}),
       ...(body.googleAdsId !== undefined ? { googleAdsId: body.googleAdsId ? String(body.googleAdsId).trim() : null } : {}),
       ...(body.linkedinPartnerId !== undefined ? { linkedinPartnerId: body.linkedinPartnerId ? String(body.linkedinPartnerId).trim() : null } : {}),

@@ -117,10 +117,10 @@ describe("Streamline 4-Pillar Validation Suite", () => {
     await waitFor(() => {
       expect(screen.getByText(/AI Verdict & Analyst/i)).toBeTruthy();
       // Fixture: 1200 visitors / 140 conv / 80 high-intent, 0 leads fetched →
-      // shared scorer = 35 (sample) + 20 (conv) + ~17 (intent) + 0 + 0 ≈ 72 → PIVOT
-      expect(screen.getByText(/PIVOT — Angle or Pricing Adjustment Required/i)).toBeTruthy();
+      // shared scorer = 35 (sample) + 25 (conv) + ~21 (intent) + 0 ≈ 81 → GO
+      expect(screen.getByText(/GO — Statistically Validated Market Demand/i)).toBeTruthy();
       expect(screen.getByText(/Export Executive Brief/i)).toBeTruthy();
-      expect(screen.getByText(/0 pre-orders · 0 leads/i)).toBeTruthy();
+      expect(screen.getByText(/0 waitlist signups · 1200 visitors/i)).toBeTruthy();
       expect(screen.queryByText(/Optimal Conversion Elasticity/i)).toBeNull();
       expect(screen.queryByText(/Live Model Active/i)).toBeNull();
     });

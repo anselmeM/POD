@@ -34,8 +34,6 @@ export interface PortfolioRow {
   traffic: number;
   conversions: number;
   leads: number;
-  preorders: number;
-  depositTotal: number;
   score: number;
   verdict: string;
   verdictStatus: "strong" | "promising" | "needs_iteration" | "weak" | "insufficient_data";

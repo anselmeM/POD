@@ -108,12 +108,7 @@ export default function ExperimentDetailPage() {
     : 0;
   const safeFunnel = Array.isArray(funnel) ? funnel : [];
   const safeLeads = experiment.leads ?? [];
-  const payingLeads = safeLeads.filter((l) => l.isPreorder || (l.depositAmount && l.depositAmount > 0));
-  const waitlistLeads = safeLeads.filter((l) => !l.isPreorder && (!l.depositAmount || l.depositAmount === 0));
-  const preorderRevenueCents = payingLeads.reduce((sum, l) => sum + (l.depositAmount || 0), 0);
-  const preorderRevenueDollars = (preorderRevenueCents / 100).toFixed(2);
-  const totalBackers = safeLeads.length;
-  const wtpRatio = totalBackers > 0 ? Math.round((payingLeads.length / totalBackers) * 100) : 0;
+  const totalLeads = safeLeads.length;
 
   const primaryLandingPage = experiment.landingPages?.[0] ?? null;
   const primarySlug: string | null = primaryLandingPage?.slug ?? null;
@@ -161,13 +156,12 @@ export default function ExperimentDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Total Traffic", value: experiment.traffic.toLocaleString(), sub: "Unique Page Views" },
-          { label: "Skin-In-The-Game", value: `$${preorderRevenueDollars}`, sub: `${payingLeads.length} Paid Deposits`, highlight: true },
+          { label: "Leads Captured", value: totalLeads.toLocaleString(), sub: "Email waitlist signups", highlight: true },
           { label: "Conversion Rate", value: `${experiment.conversionRate}%`, sub: `${experiment.conversions} Total Signups` },
-          { label: "WTP Conviction", value: `${wtpRatio}%`, sub: `${payingLeads.length} Paid / ${waitlistLeads.length} Free` },
-          { label: "High Intent", value: experiment.highIntentActions.toString(), sub: "Pricing & Checkout Clicks" },
+          { label: "High Intent", value: experiment.highIntentActions.toString(), sub: "CTA, Pricing & Survey Actions" },
         ].map((m) => (
           <Card key={m.label} className={m.highlight ? "border-emerald-500/30 bg-emerald-500/5" : ""}>
             <CardContent className="p-4 text-center">
@@ -351,11 +345,10 @@ export default function ExperimentDetailPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-sm flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-emerald-400" />
-                <span>Verified Backers & Inbound Demand ({safeLeads.length})</span>
+                <span>Inbound Leads ({safeLeads.length})</span>
               </CardTitle>
-              <Badge variant="green" className="text-[10px]">
-                ${preorderRevenueDollars} Captured
+              <Badge variant="blue" className="text-[10px]">
+                Waitlist
               </Badge>
             </CardHeader>
             <CardContent className="p-0">
@@ -363,9 +356,9 @@ export default function ExperimentDetailPage() {
                 {safeLeads.slice(0, 8).map((lead) => (
                   <div key={lead.id} className="p-3 sm:px-4 flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-2 h-2 rounded-full ${lead.isPreorder ? "bg-emerald-400 animate-pulse" : "bg-blue"}`} />
+                      <div className="w-2 h-2 rounded-full bg-blue" />
                       <div className="truncate">
-                        <p className="font-semibold text-text-primary truncate">{lead.name || "Anonymous Backer"}</p>
+                        <p className="font-semibold text-text-primary truncate">{lead.name || "Anonymous Lead"}</p>
                         <p className="text-[11px] text-text-tertiary truncate">{lead.email}</p>
                       </div>
                     </div>
@@ -375,15 +368,9 @@ export default function ExperimentDetailPage() {
                           {lead.source.replace("/p/", "")}
                         </Badge>
                       )}
-                      {lead.isPreorder ? (
-                        <span className="font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                          ${((lead.depositAmount || 100) / 100).toFixed(2)} Hold
-                        </span>
-                      ) : (
-                        <span className="text-[11px] text-text-tertiary bg-surface-elevated px-2 py-0.5 rounded border border-border">
-                          Waitlist
-                        </span>
-                      )}
+                      <span className="text-[11px] text-text-tertiary bg-surface-elevated px-2 py-0.5 rounded border border-border">
+                        Waitlist
+                      </span>
                     </div>
                   </div>
                 ))}

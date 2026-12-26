@@ -10,8 +10,6 @@ interface ExperimentLead {
   email: string;
   company: string;
   source: string;
-  isPreorder: boolean;
-  depositAmount: number;
   intentScore: number;
   status: string;
 }

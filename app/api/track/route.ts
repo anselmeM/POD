@@ -395,8 +395,6 @@ export async function POST(request: NextRequest) {
           role: leadData.role || "",
           source: effectiveSource,
           intentScore: 90,
-          isPreorder: false,
-          depositAmount: 0,
           landingPageName: page.name,
           landingPageSlug: page.slug,
           landingPageUrl: `${origin}/p/${page.slug}`,

@@ -18,8 +18,6 @@ interface AdWebhookDispatcherProps {
   onRefreshWebhooks: () => void;
   webhookTestUrl: string;
   setWebhookTestUrl: (url: string) => void;
-  testIsPreorder: boolean;
-  setTestIsPreorder: (val: boolean) => void;
   testingWebhook: boolean;
   webhookTestResult: WebhookTestResult | null;
   onTestWebhook: () => void;
@@ -37,8 +35,6 @@ export function AdWebhookDispatcher({
   onRefreshWebhooks,
   webhookTestUrl,
   setWebhookTestUrl,
-  testIsPreorder,
-  setTestIsPreorder,
   testingWebhook,
   webhookTestResult,
   onTestWebhook,
@@ -52,8 +48,6 @@ export function AdWebhookDispatcher({
 }: AdWebhookDispatcherProps) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newUrl, setNewUrl] = useState("");
-  const [subscribePreorder, setSubscribePreorder] = useState(true);
-  const [subscribeLead, setSubscribeLead] = useState(true);
   const [addingWebhook, setAddingWebhook] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
@@ -63,10 +57,7 @@ export function AdWebhookDispatcher({
     setAddingWebhook(true);
     setAddError(null);
     try {
-      const events: string[] = [];
-      if (subscribePreorder) events.push("preorder.reserved");
-      if (subscribeLead) events.push("lead.captured");
-      await onAddWebhook(newUrl, events);
+      await onAddWebhook(newUrl, ["lead.captured"]);
       setNewUrl("");
       setShowAddForm(false);
       onRefreshWebhooks();
@@ -107,7 +98,7 @@ export function AdWebhookDispatcher({
               <Badge variant="blue" className="text-[9px]">fbclid</Badge>
             </div>
             <p className="text-[11px] text-text-tertiary">
-              Sends <code className="text-text-secondary">Purchase</code> for paid pre-orders and <code className="text-text-secondary">Lead</code> for waitlists with SHA-256 hashed email and deposit value.
+              Sends <code className="text-text-secondary">Lead</code> events with SHA-256 hashed email and click attribution.
             </p>
           </div>
 
@@ -175,26 +166,11 @@ export function AdWebhookDispatcher({
                   className="text-xs font-mono"
                 />
               </div>
-              <div className="flex items-center gap-4 text-xs">
-                <span className="text-text-tertiary">Subscribe Events:</span>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={subscribePreorder}
-                    onChange={(e) => setSubscribePreorder(e.target.checked)}
-                    className="rounded accent-blue"
-                  />
-                  <span>Pre-order Purchases</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={subscribeLead}
-                    onChange={(e) => setSubscribeLead(e.target.checked)}
-                    className="rounded accent-blue"
-                  />
-                  <span>Waitlist Leads</span>
-                </label>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-text-tertiary">Subscribes to:</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 font-medium text-text-primary">
+                  Waitlist Leads (lead.captured)
+                </span>
               </div>
               {addError && <p className="text-xs text-red-400">{addError}</p>}
               <div className="flex justify-end gap-2 pt-1">
@@ -346,46 +322,6 @@ export function AdWebhookDispatcher({
               )}
             </div>
 
-            {/* Event Simulation Selector */}
-            <div className="space-y-3">
-              <label className="text-xs font-medium text-text-secondary">
-                Simulation Event Type:
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTestIsPreorder(true)}
-                  className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
-                    testIsPreorder
-                      ? "border-emerald-500 bg-emerald-500/10 text-emerald-400 font-semibold"
-                      : "border-border bg-surface-elevated/50 text-text-tertiary hover:text-text-primary"
-                  }`}
-                >
-                  <div className="text-xs flex items-center gap-1">
-                    💳 $100 Pre-Order
-                  </div>
-                  <div className="text-[10px] text-text-tertiary mt-0.5">
-                    Purchase (High Intent)
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTestIsPreorder(false)}
-                  className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
-                    !testIsPreorder
-                      ? "border-blue bg-blue/10 text-blue font-semibold"
-                      : "border-border bg-surface-elevated/50 text-text-tertiary hover:text-text-primary"
-                  }`}
-                >
-                  <div className="text-xs flex items-center gap-1">
-                    ✉️ Waitlist Lead
-                  </div>
-                  <div className="text-[10px] text-text-tertiary mt-0.5">
-                    Lead (Soft Interest)
-                  </div>
-                </button>
-              </div>
-            </div>
           </div>
 
           {/* Test Response Notice */}

@@ -53,7 +53,7 @@ describe("Traffic Attribution", () => {
       expect(res.status).toBe(403);
     });
 
-    it("aggregates traffic, leads, and preorders by channel with conversion rates", async () => {
+    it("aggregates traffic and leads by channel with conversion rates", async () => {
       const mockEvents = [
         { id: "e1", metadata: JSON.stringify({ utm_source: "linkedin", utm_campaign: "beta_q1" }) },
         { id: "e2", metadata: JSON.stringify({ utm_source: "linkedin", utm_campaign: "beta_q1" }) },
@@ -62,8 +62,8 @@ describe("Traffic Attribution", () => {
       ];
 
       const mockLeads = [
-        { id: "l1", source: "linkedin", isPreorder: true },
-        { id: "l2", source: "facebook", isPreorder: false },
+        { source: "linkedin" },
+        { source: "facebook" },
       ];
 
       (prisma.signalEvent.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(mockEvents);
@@ -82,7 +82,6 @@ describe("Traffic Attribution", () => {
       expect(linkedin).toBeDefined();
       expect(linkedin.visitors).toBe(2);
       expect(linkedin.leads).toBe(1);
-      expect(linkedin.preorders).toBe(1);
       expect(linkedin.conversionRate).toBe(50); // 1 / 2 * 100
 
       // Check Meta channel

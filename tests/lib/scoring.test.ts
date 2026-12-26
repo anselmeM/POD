@@ -7,13 +7,13 @@ import {
 
 describe("lib/scoring — single-source PoD score & verdict (W7)", () => {
   it("scores zero data as 0 with an explicit insufficient_data verdict", () => {
-    const inputs = { traffic: 0, conversions: 0, highIntentActions: 0, totalLeads: 0, preorders: 0 };
+    const inputs = { traffic: 0, conversions: 0, highIntentActions: 0, totalLeads: 0 };
     expect(computePodScore(inputs)).toBe(0);
     expect(verdictFromScore(0, inputs).status).toBe("insufficient_data");
   });
 
-  it("never calls a single preorder on a tiny sample 'strong'", () => {
-    const inputs = { traffic: 2, conversions: 2, highIntentActions: 4, totalLeads: 1, preorders: 1 };
+  it("never calls a single lead on a tiny sample 'strong'", () => {
+    const inputs = { traffic: 2, conversions: 2, highIntentActions: 4, totalLeads: 1 };
     const score = computePodScore(inputs);
     expect(score).toBeGreaterThan(0);
     expect(score).toBeLessThan(80);
@@ -21,15 +21,15 @@ describe("lib/scoring — single-source PoD score & verdict (W7)", () => {
   });
 
   it("rewards large, converting samples with a strong verdict", () => {
-    const inputs = { traffic: 1200, conversions: 140, highIntentActions: 80, totalLeads: 30, preorders: 10 };
+    const inputs = { traffic: 1200, conversions: 140, highIntentActions: 80, totalLeads: 30 };
     const score = computePodScore(inputs);
     expect(score).toBeGreaterThanOrEqual(80);
     expect(verdictFromScore(score, inputs).status).toBe("strong");
   });
 
   it("is sample-weighted: identical rates score higher with more traffic", () => {
-    const small = computePodScore({ traffic: 25, conversions: 3, highIntentActions: 2, totalLeads: 3, preorders: 1 });
-    const large = computePodScore({ traffic: 250, conversions: 30, highIntentActions: 20, totalLeads: 30, preorders: 10 });
+    const small = computePodScore({ traffic: 25, conversions: 3, highIntentActions: 2, totalLeads: 3 });
+    const large = computePodScore({ traffic: 250, conversions: 30, highIntentActions: 20, totalLeads: 30 });
     expect(large).toBeGreaterThan(small);
   });
 

@@ -86,9 +86,7 @@ export function ChannelAttribution({
                       <th className="py-3 px-4">Channel Source</th>
                       <th className="py-3 px-4">Visitors</th>
                       <th className="py-3 px-4">Leads</th>
-                      <th className="py-3 px-4">Pre-Orders</th>
                       <th className="py-3 px-4">CVR (%)</th>
-                      <th className="py-3 px-4">Est. Cost/Lead</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -106,20 +104,14 @@ export function ChannelAttribution({
                         <td className="py-3.5 px-4 font-mono font-semibold text-text-primary">
                           {ch.leads}
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-emerald-400">
-                          {ch.preorders}
-                        </td>
                         <td className="py-3.5 px-4 font-mono font-bold">
                           {ch.conversionRate}%
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-text-tertiary">
-                          {ch.costPerLead ? `$${ch.costPerLead.toFixed(2)}` : "—"}
                         </td>
                       </tr>
                     ))}
                     {attribution.length === 0 && !attributionLoading && (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-text-tertiary">
+                        <td colSpan={4} className="py-8 text-center text-text-tertiary">
                           No attribution data recorded yet. Share your tracked links to see incoming ad traffic!
                         </td>
                       </tr>

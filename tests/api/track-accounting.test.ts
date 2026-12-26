@@ -40,7 +40,6 @@ function pageFixture(overrides: Record<string, unknown> = {}) {
     headline: "Acme",
     visitors: 99,
     conversions: 4,
-    depositAmount: 100,
     experimentId: "exp-1",
     variantId: "var-1",
     project: { workspaceId: "ws-1" },

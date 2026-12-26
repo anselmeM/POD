@@ -17,8 +17,8 @@ async function main() {
 
   const workspace = await prisma.workspace.upsert({
     where: { id: "ws-001" },
-    update: { name: "Acme Inc.", plan: "trial", ownerId: demoUser.id },
-    create: { id: "ws-001", name: "Acme Inc.", plan: "trial", ownerId: demoUser.id },
+    update: { name: "Acme Inc.", ownerId: demoUser.id },
+    create: { id: "ws-001", name: "Acme Inc.", ownerId: demoUser.id },
   });
   console.log(`  ✅ Workspace: ${workspace.name}`);
 

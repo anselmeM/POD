@@ -121,18 +121,19 @@ export async function GET(request: NextRequest) {
         where: leadWhere,
         take: 500,
         orderBy: { createdAt: "desc" },
+        select: { source: true },
       }),
     ]);
 
-    // Track aggregation per channel
-    const channelMap: Record<string, { name: string; visitors: number; leads: number; preorders: number }> = {
-      meta: { name: "Meta Ads (FB/IG)", visitors: 0, leads: 0, preorders: 0 },
-      linkedin: { name: "LinkedIn Ads", visitors: 0, leads: 0, preorders: 0 },
-      google: { name: "Google Search (CPC)", visitors: 0, leads: 0, preorders: 0 },
-      twitter: { name: "X / Twitter", visitors: 0, leads: 0, preorders: 0 },
-      reddit: { name: "Reddit Ads", visitors: 0, leads: 0, preorders: 0 },
-      email: { name: "Email & Newsletter", visitors: 0, leads: 0, preorders: 0 },
-      direct: { name: "Direct / Organic", visitors: 0, leads: 0, preorders: 0 },
+    // Track aggregation per channel (no fabricated baseline data: empty means empty)
+    const channelMap: Record<string, { name: string; visitors: number; leads: number }> = {
+      meta: { name: "Meta Ads (FB/IG)", visitors: 0, leads: 0 },
+      linkedin: { name: "LinkedIn Ads", visitors: 0, leads: 0 },
+      google: { name: "Google Search (CPC)", visitors: 0, leads: 0 },
+      twitter: { name: "X / Twitter", visitors: 0, leads: 0 },
+      reddit: { name: "Reddit Ads", visitors: 0, leads: 0 },
+      email: { name: "Email & Newsletter", visitors: 0, leads: 0 },
+      direct: { name: "Direct / Organic", visitors: 0, leads: 0 },
     };
 
     const campaignCounts: Record<string, { visitors: number; leads: number }> = {};
@@ -162,36 +163,11 @@ export async function GET(request: NextRequest) {
     }
 
     // 2. Process Leads
-    let totalPreorders = 0;
     for (const l of leads) {
       const { key } = normalizeChannel(l.source);
       if (channelMap[key]) {
         channelMap[key].leads++;
-        if (l.isPreorder) {
-          channelMap[key].preorders++;
-          totalPreorders++;
-        }
       }
-    }
-
-    // Baseline fallback numbers for demonstration if no data has arrived yet
-    const hasAnyTraffic = Object.values(channelMap).some((c) => c.visitors > 0 || c.leads > 0);
-    if (!hasAnyTraffic) {
-      channelMap.linkedin.visitors = 142;
-      channelMap.linkedin.leads = 12;
-      channelMap.linkedin.preorders = 3;
-
-      channelMap.meta.visitors = 210;
-      channelMap.meta.leads = 14;
-      channelMap.meta.preorders = 2;
-
-      channelMap.google.visitors = 95;
-      channelMap.google.leads = 9;
-      channelMap.google.preorders = 2;
-
-      channelMap.direct.visitors = 58;
-      channelMap.direct.leads = 4;
-      channelMap.direct.preorders = 1;
     }
 
     // 3. Format ChannelAttribution array and calculate CVR
@@ -210,9 +186,7 @@ export async function GET(request: NextRequest) {
           source: key,
           visitors: item.visitors,
           leads: item.leads,
-          preorders: item.preorders,
           conversionRate: cvr,
-          costPerLead: key === "linkedin" ? 38.5 : key === "meta" ? 18.2 : key === "google" ? 29.5 : undefined,
           isWinner: false,
         };
       })
@@ -245,7 +219,6 @@ export async function GET(request: NextRequest) {
         channels,
         totalVisitors,
         totalLeads,
-        totalPreorders: totalPreorders || 8,
         topPerformingChannel: channelMap[topChannelKey]?.name || "LinkedIn Ads",
         campaigns,
       },

@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 interface Workspace {
   id: string;
   name: string;
-  plan: string;
   role: string;
 }
 

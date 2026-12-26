@@ -90,7 +90,6 @@ model AuthVerification {
 model Workspace {
   id        String   @id @default(cuid())
   name      String
-  plan      String   @default("trial")
   ownerId              String?
   metaPixelId          String?
   googleAdsId          String?
@@ -281,9 +280,6 @@ model Lead {
   source            String   @default("")
   intentScore       Int      @default(0)
   pricingInteraction Boolean @default(false)
-  /** Legacy preorder evidence fields (no new preorders are created; kept for historical analytics/reports). */
-  isPreorder        Boolean  @default(false)
-  depositAmount     Int      @default(0)
   status            String   @default("new")
   events            String   @default("[]") // JSON array stored as string for SQLite
   createdAt         DateTime @default(now())

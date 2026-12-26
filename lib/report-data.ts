@@ -2,8 +2,8 @@
  * Sanitized client-report data (Phase 4).
  *
  * Builds the aggregate view served at /r/<token>. Privacy contract:
- * - leads are read with `select: { isPreorder, depositAmount }` only —
- *   no emails, names, companies, or event blobs ever enter this module.
+ * - leads are only counted via Prisma `_count` — no lead fields (emails,
+ *   names, companies, events) ever enter this module.
  * - only the requested project is loaded.
  * Tests (tests/lib/report-data.test.ts) assert the serialized output has no
  * PII-shaped fields and that unrelated projects are never touched.
@@ -20,8 +20,6 @@ interface ReportExperimentRow {
   conversionRate: number;
   highIntent: number;
   leads: number;
-  preorders: number;
-  depositTotal: number;
   score: number;
   verdict: string;
   variantCount: number;
@@ -36,8 +34,6 @@ export interface ClientReportData {
     conversions: number;
     conversionRate: number;
     leads: number;
-    preorders: number;
-    depositTotal: number;
     /** Project ad spend in dollars (0 when not recorded). */
     adSpend: number;
     /** Ad spend / leads in dollars; null when either is zero. */
@@ -71,8 +67,7 @@ export async function buildClientReport(
           conversions: true,
           conversionRate: true,
           highIntentActions: true,
-          _count: { select: { variants: true } },
-          leads: { select: { isPreorder: true, depositAmount: true } },
+          _count: { select: { variants: true, leads: true } },
         },
       },
     },
@@ -81,15 +76,12 @@ export async function buildClientReport(
   if ((project.reportTokenVersion ?? 0) !== tokenVersion) return null;
 
   const rows: ReportExperimentRow[] = project.experiments.map((e) => {
-    const leads = e.leads.length;
-    const preorders = e.leads.filter((l) => l.isPreorder).length;
-    const depositTotal = e.leads.reduce((sum, l) => sum + (l.depositAmount || 0), 0) / 100;
+    const leads = e._count.leads;
     const inputs: PodScoreInputs = {
       traffic: e.traffic,
       conversions: e.conversions,
       highIntentActions: e.highIntentActions,
       totalLeads: leads,
-      preorders,
     };
     const score = computePodScore(inputs);
     return {
@@ -101,8 +93,6 @@ export async function buildClientReport(
       conversionRate: e.conversionRate,
       highIntent: e.highIntentActions,
       leads,
-      preorders,
-      depositTotal,
       score,
       verdict: verdictFromScore(score, { traffic: e.traffic, totalLeads: leads }).label,
       variantCount: e._count.variants,
@@ -115,10 +105,8 @@ export async function buildClientReport(
       traffic: acc.traffic + r.traffic,
       conversions: acc.conversions + r.conversions,
       leads: acc.leads + r.leads,
-      preorders: acc.preorders + r.preorders,
-      depositTotal: acc.depositTotal + r.depositTotal,
     }),
-    { experiments: 0, traffic: 0, conversions: 0, leads: 0, preorders: 0, depositTotal: 0 }
+    { experiments: 0, traffic: 0, conversions: 0, leads: 0 }
   );
 
   const overallInputs: PodScoreInputs = {
@@ -126,7 +114,6 @@ export async function buildClientReport(
     conversions: totals.conversions,
     highIntentActions: rows.reduce((s, r) => s + r.highIntent, 0),
     totalLeads: totals.leads,
-    preorders: totals.preorders,
   };
   const score = computePodScore(overallInputs);
   const verdict = verdictFromScore(score, { traffic: totals.traffic, totalLeads: totals.leads });

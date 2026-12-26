@@ -43,7 +43,7 @@ export default function IntegrationsPage() {
       const res = await fetch("/api/webhooks/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: targetUrl, isPreorder: true }),
+        body: JSON.stringify({ url: targetUrl }),
       });
       const data = await res.json();
       if (res.ok && data.success) {

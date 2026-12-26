@@ -22,13 +22,13 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
 
     const arg = (prisma.project.findUnique as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(arg.where).toEqual({ id: "proj-1" });
-    const leadSelect = arg.select.experiments.select.leads.select;
-    expect(Object.keys(leadSelect).sort()).toEqual(["depositAmount", "isPreorder"]);
-    expect(leadSelect).not.toHaveProperty("email");
-    expect(leadSelect).not.toHaveProperty("name");
+    const experimentSelect = arg.select.experiments.select;
+    // Leads are only counted; no lead fields are selected at all.
+    expect(experimentSelect.leads).toBeUndefined();
+    expect(experimentSelect._count.select).toEqual({ variants: true, leads: true });
   });
 
-  it("aggregates counts, deposits and a sample-weighted verdict", async () => {
+  it("aggregates counts and a sample-weighted verdict", async () => {
     (prisma.project.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: "proj-1",
       name: "Acme — Copilot",
@@ -42,11 +42,7 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
           conversions: 40,
           conversionRate: 10,
           highIntentActions: 30,
-          _count: { variants: 2 },
-          leads: [
-            { isPreorder: true, depositAmount: 1000 },
-            { isPreorder: false, depositAmount: 0 },
-          ],
+          _count: { variants: 2, leads: 2 },
         },
       ],
     });
@@ -56,8 +52,6 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
     expect(report!.totals.experiments).toBe(1);
     expect(report!.totals.traffic).toBe(400);
     expect(report!.totals.leads).toBe(2);
-    expect(report!.totals.preorders).toBe(1);
-    expect(report!.totals.depositTotal).toBe(10);
     expect(report!.totals.adSpend).toBe(300);
     expect(report!.totals.costPerLead).toBe(150);
     expect(report!.totals.costPerVisitor).toBe(0.75);
@@ -95,8 +89,7 @@ describe("lib/report-data — client-safe aggregates (no lead PII)", () => {
           conversions: 5,
           conversionRate: 5,
           highIntentActions: 3,
-          _count: { variants: 0 },
-          leads: [{ isPreorder: true, depositAmount: 100 }],
+          _count: { variants: 0, leads: 1 },
         },
       ],
     });

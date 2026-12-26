@@ -122,8 +122,6 @@ export interface AdConversionData {
   role?: string;
   source?: string;
   intentScore?: number;
-  isPreorder: boolean;
-  depositAmount?: number; // in cents, e.g. 10000 = $100.00
   landingPageName?: string;
   landingPageSlug?: string;
   landingPageUrl?: string;
@@ -163,7 +161,7 @@ export function formatMetaCapiPayload(data: AdConversionData) {
   const firstNameHash = firstName ? hashForAdNetwork(firstName) : undefined;
 
   return {
-    event_name: data.isPreorder ? "Purchase" : "Lead",
+    event_name: "Lead",
     event_time: ts,
     event_source_url: data.landingPageUrl || `https://pod.app/p/${data.landingPageSlug || "smoke-test"}`,
     action_source: "website",
@@ -175,12 +173,10 @@ export function formatMetaCapiPayload(data: AdConversionData) {
       client_user_agent: data.userAgent || undefined,
     },
     custom_data: {
-      currency: "USD",
-      value: data.depositAmount ? Number((data.depositAmount / 100).toFixed(2)) : 0,
       content_name: data.landingPageName || "Smoke Test Validation",
       content_category: "Proof of Demand Validation",
-      status: data.isPreorder ? "preorder_reserved" : "lead_captured",
-      intent_score: data.intentScore || (data.isPreorder ? 98 : 90),
+      status: "lead_captured",
+      intent_score: data.intentScore || 90,
     },
   };
 }
@@ -193,10 +189,10 @@ export function formatGoogleAdsPayload(data: AdConversionData) {
   const isoTime = new Date(data.timestamp || Date.now()).toISOString();
 
   return {
-    conversion_action: data.isPreorder ? "preorder_deposit" : "lead_signup",
+    conversion_action: "lead_signup",
     conversion_date_time: isoTime,
     gclid: data.gclid || undefined,
-    conversion_value: data.depositAmount ? Number((data.depositAmount / 100).toFixed(2)) : 0,
+    conversion_value: 0,
     currency_code: "USD",
     user_identifiers: [
       ...(emailHash ? [{ hashed_email: emailHash }] : []),
@@ -215,7 +211,7 @@ export function formatLinkedInPayload(data: AdConversionData) {
   const emailHash = data.email ? hashForAdNetwork(data.email) : undefined;
 
   return {
-    conversion: data.isPreorder ? "PreOrderReservation" : "LeadGenForm",
+    conversion: "LeadGenForm",
     conversion_happened_at: data.timestamp || Date.now(),
     user: {
       user_id: {
@@ -226,7 +222,7 @@ export function formatLinkedInPayload(data: AdConversionData) {
     },
     value: {
       currency_code: "USD",
-      amount: data.depositAmount ? (data.depositAmount / 100).toFixed(2) : "0.00",
+      amount: "0.00",
     },
   };
 }
@@ -236,20 +232,17 @@ export function formatLinkedInPayload(data: AdConversionData) {
  * (Zapier, Make, n8n, Meta CAPI endpoint, Google Ads webhook intake, etc.).
  */
 export function buildAdConversionPayload(data: AdConversionData) {
-  const eventName = data.isPreorder ? "preorder.reserved" : "lead.captured";
   const timestamp = data.timestamp || Date.now();
   const isoTimestamp = new Date(timestamp).toISOString();
 
   const leadPayload = {
     id: data.leadId,
-    name: data.name || (data.isPreorder ? "Founding Backer" : "Anonymous Lead"),
+    name: data.name || "Anonymous Lead",
     email: data.email || "",
     company: data.company || "",
     role: data.role || "",
     source: data.source || "",
-    intentScore: data.intentScore || (data.isPreorder ? 98 : 90),
-    isPreorder: data.isPreorder,
-    depositAmount: data.depositAmount || 0,
+    intentScore: data.intentScore || 90,
     landingPage: {
       name: data.landingPageName || "",
       slug: data.landingPageSlug || "",
@@ -269,16 +262,13 @@ export function buildAdConversionPayload(data: AdConversionData) {
   };
 
   return {
-    event: eventName,
+    event: "lead.captured",
     timestamp: isoTimestamp,
     soloFounderSignal: {
-      willingToPay: data.isPreorder,
-      intentScore: data.intentScore || (data.isPreorder ? 98 : 90),
-      depositCapturedUsd: data.depositAmount ? Number((data.depositAmount / 100).toFixed(2)) : 0,
-      verdict: data.isPreorder ? "STRONG_PAYING_DEMAND" : "SOFT_INTEREST",
-      recommendation: data.isPreorder
-        ? "Audience has demonstrated hard financial commitment. Scale ad spend to capture market."
-        : "Audience has soft interest. Validate pricing elasticity before committing engineering resources.",
+      intentScore: data.intentScore || 90,
+      verdict: "SOFT_INTEREST",
+      recommendation:
+        "Audience has shown interest. Validate pricing elasticity before committing engineering resources.",
     },
     lead: leadPayload,
     data: leadPayload, // Backwards-compatibility for existing Zapier/Make receivers
@@ -337,7 +327,7 @@ export async function dispatchAdWebhooks(workspaceId: string | null | undefined,
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "X-PoD-Event": data.isPreorder ? "preorder.reserved" : "lead.captured",
+              "X-PoD-Event": "lead.captured",
               ...(wh.secret ? { "X-PoD-Signature": wh.secret } : {}),
             },
             body: bodyStr,
@@ -361,7 +351,7 @@ export async function dispatchAdWebhooks(workspaceId: string | null | undefined,
 /**
  * Creates realistic sample conversion payload for ad network testing.
  */
-export function createSampleAdPayload(isPreorder: boolean = true) {
+export function createSampleAdPayload() {
   const sampleData: AdConversionData = {
     leadId: "lead_demo_" + Math.random().toString(36).slice(2, 8),
     email: "sarah.connor@acme-robotics.com",
@@ -369,9 +359,7 @@ export function createSampleAdPayload(isPreorder: boolean = true) {
     company: "Acme Cybernetics",
     role: "VP of Operations",
     source: "meta_paid_ad",
-    intentScore: isPreorder ? 98 : 90,
-    isPreorder,
-    depositAmount: isPreorder ? 10000 : 0, // $100.00
+    intentScore: 90,
     landingPageName: "AI Workflow Copilot",
     landingPageSlug: "ai-copilot",
     landingPageUrl: "https://pod.app/p/ai-copilot",

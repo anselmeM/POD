@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import {
   ArrowUpRight, TrendingUp, Users, Target, Plus, Activity,
   AlertCircle, RefreshCw, Sparkles, Share2, Copy, Check,
-  ExternalLink, CreditCard, Zap, DollarSign, ArrowRight
+  ExternalLink, Zap, ArrowRight
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useExperimentStore } from "@/lib/store";
@@ -118,20 +118,8 @@ export default function DashboardPage() {
 
   const safeExperiments = Array.isArray(experiments) ? experiments : [];
 
-  // Compute Solo Founder Willingness-To-Pay (WTP) metrics
-  const preorderLeads = leads.filter((l) => l.isPreorder);
-  const waitlistLeads = leads.filter((l) => !l.isPreorder);
-  const preorderCount = preorderLeads.length;
-  const waitlistCount = waitlistLeads.length;
+  // Lead evidence: every captured signup is a waitlist lead (no paid deposits).
   const totalLeadsCount = leads.length;
-
-  const totalDepositDollars = Math.round(
-    preorderLeads.reduce((sum, l) => sum + (l.depositAmount || 0), 0) / 100
-  );
-
-  const wtpConversionRate = totalLeadsCount > 0
-    ? Number(((preorderCount / totalLeadsCount) * 100).toFixed(1))
-    : 0;
 
   const primaryPage = landingPages[0] || null;
   const primarySlug: string | null = primaryPage?.slug || null;
@@ -175,9 +163,12 @@ export default function DashboardPage() {
     conversions: aggConversions,
     highIntentActions: aggHighIntent,
     totalLeads: totalLeadsCount,
-    preorders: preorderCount,
   });
   const verdict = verdictFromScore(podScore, { traffic: aggTraffic, totalLeads: totalLeadsCount });
+  const conversionRatePct =
+    aggTraffic > 0 ? Number(((aggConversions / aggTraffic) * 100).toFixed(1)) : 0;
+  const highIntentRatePct =
+    aggTraffic > 0 ? Number(((aggHighIntent / aggTraffic) * 100).toFixed(1)) : 0;
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -195,9 +186,9 @@ export default function DashboardPage() {
   const channelDisplay = attribution.length > 0
     ? attribution
     : [
-        { channel: "Meta Ads (FB/IG)", source: "meta", visitors: 0, leads: 0, preorders: 0, conversionRate: 0, isWinner: false, costPerLead: 0 },
-        { channel: "Google Ads (CPC)", source: "google", visitors: 0, leads: 0, preorders: 0, conversionRate: 0, isWinner: false, costPerLead: 0 },
-        { channel: "LinkedIn Ads", source: "linkedin", visitors: 0, leads: 0, preorders: 0, conversionRate: 0, isWinner: false, costPerLead: 0 },
+        { channel: "Meta Ads (FB/IG)", source: "meta", visitors: 0, leads: 0, conversionRate: 0, isWinner: false, costPerLead: 0 },
+        { channel: "Google Ads (CPC)", source: "google", visitors: 0, leads: 0, conversionRate: 0, isWinner: false, costPerLead: 0 },
+        { channel: "LinkedIn Ads", source: "linkedin", visitors: 0, leads: 0, conversionRate: 0, isWinner: false, costPerLead: 0 },
       ];
 
   return (
@@ -281,42 +272,37 @@ export default function DashboardPage() {
           <div className="space-y-3 max-w-2xl">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue/10 text-blue font-bold uppercase tracking-wider">
-                Skin-In-The-Game Gauge
+                Demand Evidence Gauge
               </span>
               <span className="text-xs text-text-tertiary">
-                Are people willing to pay for this?
+                Are people taking action on this?
               </span>
             </div>
 
             <div className="space-y-1">
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-text-primary flex items-center gap-2 flex-wrap">
-                <span>Willingness to Pay:</span>
+                <span>Captured Leads:</span>
                 <span className="text-emerald-400 font-mono">
-                  ${totalDepositDollars.toLocaleString()}
+                  {totalLeadsCount.toLocaleString()}
                 </span>
-                <span className="text-sm font-normal text-text-tertiary">in verified deposits</span>
+                <span className="text-sm font-normal text-text-tertiary">waitlist signups</span>
               </h2>
               <p className="text-sm text-text-secondary leading-relaxed">
-                Empirical validation prioritizes skin-in-the-game commitment &mdash; separating paying backers ($10 – $100 card holds) from non-committal waitlist emails.
+                Empirical validation combines email waitlist signups, micro-survey answers and behavioral signals (CTA clicks, pricing interactions, scroll depth) into one evidence-backed verdict.
               </p>
             </div>
 
             {/* Empirical Verdict Pill — derived from the same shared verdict as the PoD Score card */}
             <div className="pt-1">
-              {verdict.status === "strong" && preorderCount > 0 ? (
+              {verdict.status === "strong" ? (
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                  STRONG PAYING DEMAND: ${totalDepositDollars.toLocaleString()} secured across {preorderCount} pre-orders ({wtpConversionRate}% paying ratio)
+                  STRONG DEMAND SIGNAL: {totalLeadsCount} lead{totalLeadsCount === 1 ? "" : "s"} captured — PoD Score {podScore} ({verdict.label})
                 </div>
-              ) : preorderCount > 0 ? (
+              ) : totalLeadsCount > 0 ? (
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold">
                   <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  EARLY PAID SIGNAL: ${totalDepositDollars.toLocaleString()} across {preorderCount} pre-order{preorderCount === 1 ? "" : "s"} — PoD Score {podScore} ({verdict.label}); grow your sample before scaling
-                </div>
-              ) : waitlistCount > 0 ? (
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  SOFT INTEREST ONLY: {waitlistCount} free signups captured, $0 paid deposits
+                  EARLY SIGNAL: {totalLeadsCount} lead{totalLeadsCount === 1 ? "" : "s"} captured — PoD Score {podScore} ({verdict.label}); grow your sample before scaling
                 </div>
               ) : (
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-blue/15 border border-blue/30 text-blue text-xs font-bold">
@@ -402,40 +388,40 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-border/60">
           <div className="p-4 rounded-xl bg-surface/70 border border-border space-y-1">
             <div className="flex items-center justify-between text-xs text-text-tertiary">
-              <span className="font-medium">Hard Intent ($)</span>
-              <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
-            </div>
-            <div className="text-2xl font-black font-mono text-emerald-400">
-              ${totalDepositDollars.toLocaleString()}
-            </div>
-            <p className="text-[11px] text-text-tertiary">
-              {preorderCount} paid pre-order holds
-            </p>
-          </div>
-
-          <div className="p-4 rounded-xl bg-surface/70 border border-border space-y-1">
-            <div className="flex items-center justify-between text-xs text-text-tertiary">
-              <span className="font-medium">Soft Intent (Leads)</span>
+              <span className="font-medium">Leads Captured</span>
               <Users className="w-3.5 h-3.5 text-blue" />
             </div>
             <div className="text-2xl font-black font-mono text-text-primary">
-              <AnimatedCounter target={waitlistCount} />
+              <AnimatedCounter target={totalLeadsCount} />
             </div>
             <p className="text-[11px] text-text-tertiary">
-              Waitlist signups ($0 friction)
+              Email waitlist signups
             </p>
           </div>
 
           <div className="p-4 rounded-xl bg-surface/70 border border-border space-y-1">
             <div className="flex items-center justify-between text-xs text-text-tertiary">
-              <span className="font-medium">WTP Conviction</span>
-              <DollarSign className="w-3.5 h-3.5 text-amber-400" />
+              <span className="font-medium">Conversion Rate</span>
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
             </div>
-            <div className="text-2xl font-black font-mono text-amber-400">
-              {wtpConversionRate}%
+            <div className="text-2xl font-black font-mono text-emerald-400">
+              {conversionRatePct}%
             </div>
             <p className="text-[11px] text-text-tertiary">
-              Paying backers / total leads
+              Conversions / visitors
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-surface/70 border border-border space-y-1">
+            <div className="flex items-center justify-between text-xs text-text-tertiary">
+              <span className="font-medium">High-Intent Rate</span>
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
+            </div>
+            <div className="text-2xl font-black font-mono text-amber-400">
+              {highIntentRatePct}%
+            </div>
+            <p className="text-[11px] text-text-tertiary">
+              CTA &amp; survey actions / visitors
             </p>
           </div>
 
@@ -506,7 +492,7 @@ export default function DashboardPage() {
                   </span>
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
-                  <div className="grid grid-cols-3 gap-2 py-1 text-center bg-surface-elevated/50 rounded-lg border border-border/50">
+                  <div className="grid grid-cols-2 gap-2 py-1 text-center bg-surface-elevated/50 rounded-lg border border-border/50">
                     <div>
                       <span className="text-[10px] text-text-tertiary block">Visitors</span>
                       <strong className="font-mono text-text-primary">{ch.visitors}</strong>
@@ -514,10 +500,6 @@ export default function DashboardPage() {
                     <div>
                       <span className="text-[10px] text-text-tertiary block">Leads</span>
                       <strong className="font-mono text-text-primary">{ch.leads}</strong>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-text-tertiary block">Pre-Orders</span>
-                      <strong className="font-mono text-emerald-400">{ch.preorders}</strong>
                     </div>
                   </div>
 
@@ -637,8 +619,6 @@ export default function DashboardPage() {
             <CardContent className="p-3 space-y-2">
               {leads.length > 0 ? (
                 leads.slice(0, 6).map((ld) => {
-                  const isPre = ld.isPreorder;
-                  const depAmt = ld.depositAmount ? (ld.depositAmount / 100).toFixed(0) : "100";
                   const src = ld.source || "direct";
 
                   return (
@@ -667,15 +647,9 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="shrink-0 text-right">
-                        {isPre ? (
-                          <Badge variant="green" className="text-[10px] font-mono">
-                            +${depAmt} Hold
-                          </Badge>
-                        ) : (
-                          <Badge variant="default" className="text-[10px]">
-                            Waitlist
-                          </Badge>
-                        )}
+                        <Badge variant="default" className="text-[10px]">
+                          Waitlist
+                        </Badge>
                       </div>
                     </div>
                   );

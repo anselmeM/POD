@@ -28,13 +28,8 @@
 import type { AdConversionPayload } from "@/lib/webhooks";
 
 // ============================================================================
-// 1. Workspaces, Members & Subscriptions
+// 1. Workspaces & Members
 // ============================================================================
-
-/**
- * Subscription plan tiers controlling quotas for active tests, AI generations, and team seats.
- */
-type Plan = "sprint" | "self-serve" | "studio" | "trial";
 
 /**
  * Multi-tenant organization workspace container.
@@ -42,7 +37,6 @@ type Plan = "sprint" | "self-serve" | "studio" | "trial";
 interface Workspace {
   id: string;
   name: string;
-  plan: Plan;
   /** Meta/Facebook Pixel ID injected into public landing pages */
   metaPixelId?: string | null;
   /** Google Ads conversion tag or GA4 Measurement ID */
@@ -168,7 +162,6 @@ type EventType =
   | "checkout_initiate"
   | "payment_start"
   | "form_submit"
-  | "preorder_placed"
   | "survey_response";
 
 export type LeadStatus =
@@ -193,10 +186,6 @@ export interface Lead {
   /** Intent score (0-100) reflecting depth of engagement. */
   intentScore: number;
   pricingInteraction: boolean;
-  /** Legacy preorder evidence fields (kept for historical analytics/reports). */
-  isPreorder?: boolean;
-  /** Legacy deposit amount in cents (e.g. 100 for $1.00 or 2500 for $25.00). */
-  depositAmount?: number;
   status: LeadStatus;
   events: string[];
   createdAt: string;
@@ -315,7 +304,6 @@ export interface ChannelAttribution {
   source: string;
   visitors: number;
   leads: number;
-  preorders: number;
   conversionRate: number;
   costPerLead?: number;
   isWinner?: boolean;
@@ -334,7 +322,6 @@ export interface TrafficAttribution {
   channels: ChannelAttribution[];
   totalVisitors: number;
   totalLeads: number;
-  totalPreorders: number;
   topPerformingChannel: string;
   campaigns: CampaignAttribution[];
 }

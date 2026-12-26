@@ -49,10 +49,9 @@ export async function POST(request: NextRequest) {
   const user = await prisma.user.findUnique({ where: { email: session.user.email } });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  // Plan is never client-assigned: new workspaces always start on trial and
-  // Internal-only app: no paid plans, never accept a client-supplied plan.
+  // Internal-only app: no plans or billing — never accept a client-supplied plan.
   const workspace = await prisma.workspace.create({
-    data: { name: String(body.name).trim(), plan: "trial", ownerId: user.id },
+    data: { name: String(body.name).trim(), ownerId: user.id },
   });
 
   await prisma.workspaceMember.create({

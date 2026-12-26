@@ -58,7 +58,6 @@ export interface AuthenticatedWorkspaceContext {
   workspace: {
     id: string;
     name: string;
-    plan: string;
     ownerId: string | null;
   };
   /** Role in the resolved workspace: "owner" | "admin" | "member" */
@@ -174,7 +173,6 @@ export async function getAuthenticatedWorkspace(
     const workspace = await prisma.workspace.create({
       data: {
         name: defaultName,
-        plan: "trial",
         ownerId: dbUser.id,
       },
     });

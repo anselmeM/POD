@@ -6,23 +6,21 @@
  * demo traffic when data was missing), so the same workspace could show
  * "STRONG PAYING DEMAND" and "PoD Score 0 — Weak Demand" simultaneously.
  *
- * Design: the score is sample-weighted, so a single $1 preorder on 2
- * visitors cannot produce a "strong" verdict — evidence volume matters as
- * much as rates. Zero data scores 0 and yields an explicit
- * "insufficient_data" verdict instead of a fabricated one.
+ * Design: the score is sample-weighted, so a single lead on 2 visitors
+ * cannot produce a "strong" verdict — evidence volume matters as much as
+ * rates. Zero data scores 0 and yields an explicit "insufficient_data"
+ * verdict instead of a fabricated one.
  */
 
 export interface PodScoreInputs {
   /** Total page visitors across experiments */
   traffic: number;
-  /** Total conversions (cta + lead/preorder conversions) across experiments */
+  /** Total conversions (lead conversions) across experiments */
   conversions: number;
   /** Total high-intent actions across experiments */
   highIntentActions: number;
   /** Total captured leads */
   totalLeads: number;
-  /** Leads with a paid preorder deposit */
-  preorders: number;
 }
 
 type PodVerdictStatus =
@@ -44,27 +42,24 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 /**
  * Composite PoD Score (0–100):
  *  - Sample size (35): traffic toward 250 visitors — no sample, no score.
- *  - Conversion rate (20): conversions/traffic, capped at 10%.
- *  - High-intent rate (20): highIntent/traffic, capped at 8%.
- *  - Paid conviction (15): preorders/totalLeads ratio.
- *  - Lead volume (10): totalLeads toward 30.
+ *  - Conversion rate (25): conversions/traffic, capped at 10%.
+ *  - High-intent rate (25): highIntent/traffic, capped at 8%.
+ *  - Lead volume (15): totalLeads toward 30.
  */
 export function computePodScore(inputs: PodScoreInputs): number {
   const traffic = Math.max(0, inputs.traffic || 0);
   const conversions = Math.max(0, inputs.conversions || 0);
   const highIntent = Math.max(0, inputs.highIntentActions || 0);
   const totalLeads = Math.max(0, inputs.totalLeads || 0);
-  const preorders = Math.max(0, inputs.preorders || 0);
 
   if (traffic === 0 && totalLeads === 0) return 0;
 
   const sample = clamp01(traffic / 250) * 35;
-  const convRate = traffic > 0 ? clamp01((conversions / traffic) * 100 / 10) * 20 : 0;
-  const intentRate = traffic > 0 ? clamp01((highIntent / traffic) * 100 / 8) * 20 : 0;
-  const paid = totalLeads > 0 ? clamp01(preorders / totalLeads) * 15 : 0;
-  const leadVolume = clamp01(totalLeads / 30) * 10;
+  const convRate = traffic > 0 ? clamp01((conversions / traffic) * 100 / 10) * 25 : 0;
+  const intentRate = traffic > 0 ? clamp01((highIntent / traffic) * 100 / 8) * 25 : 0;
+  const leadVolume = clamp01(totalLeads / 30) * 15;
 
-  return Math.round(sample + convRate + intentRate + paid + leadVolume);
+  return Math.round(sample + convRate + intentRate + leadVolume);
 }
 
 /**

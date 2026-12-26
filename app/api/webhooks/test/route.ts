@@ -29,9 +29,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const { url, isPreorder = true } = body;
+    const { url } = body;
 
-    const samplePayload = createSampleAdPayload(isPreorder);
+    const samplePayload = createSampleAdPayload();
 
     if (!url) {
       // Just return sample payload for schema inspection
@@ -113,6 +113,6 @@ export async function GET(req?: NextRequest) {
 
   return NextResponse.json({
     success: true,
-    samplePayload: createSampleAdPayload(true),
+    samplePayload: createSampleAdPayload(),
   });
 }

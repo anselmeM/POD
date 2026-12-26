@@ -93,12 +93,11 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
           <p className="text-sm mt-2 leading-relaxed opacity-90">{totals.verdictDescription}</p>
         </section>
 
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
             { label: "Visitors", value: totals.traffic.toLocaleString() },
             { label: "Conversions", value: totals.conversions.toLocaleString() },
             { label: "Leads captured", value: totals.leads.toLocaleString() },
-            { label: "Refundable preorders", value: totals.preorders.toLocaleString() },
           ].map((m) => (
             <div key={m.label} className="rounded-xl border border-border bg-surface p-4">
               <p className="text-xs text-text-tertiary">{m.label}</p>
@@ -148,7 +147,6 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
                   <th className="px-3 py-3 font-medium text-right">Visitors</th>
                   <th className="px-3 py-3 font-medium text-right">Conv.</th>
                   <th className="px-3 py-3 font-medium text-right">Leads</th>
-                  <th className="px-3 py-3 font-medium text-right">Preorders</th>
                   <th className="px-5 py-3 font-medium text-right">Score</th>
                 </tr>
               </thead>
@@ -160,13 +158,12 @@ export default async function ClientReportPage({ params }: { params: Promise<{ t
                     <td className="px-3 py-3 text-right font-mono">{e.traffic.toLocaleString()}</td>
                     <td className="px-3 py-3 text-right font-mono">{e.conversions.toLocaleString()}</td>
                     <td className="px-3 py-3 text-right font-mono">{e.leads.toLocaleString()}</td>
-                    <td className="px-3 py-3 text-right font-mono">{e.preorders.toLocaleString()}</td>
                     <td className="px-5 py-3 text-right font-mono">{e.score}</td>
                   </tr>
                 ))}
                 {report.experiments.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center text-xs text-text-tertiary">
+                    <td colSpan={6} className="px-5 py-8 text-center text-xs text-text-tertiary">
                       No experiments recorded yet.
                     </td>
                   </tr>

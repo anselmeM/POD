@@ -43,10 +43,7 @@ function project(overrides: Record<string, unknown> = {}) {
         traffic: 400,
         conversions: 40,
         highIntentActions: 30,
-        leads: [
-          { isPreorder: true, depositAmount: 1000 },
-          { isPreorder: false, depositAmount: 0 },
-        ],
+        _count: { leads: 2 },
       },
     ],
     ...overrides,
@@ -76,11 +73,12 @@ describe("GET /api/portfolio — stage-gate rows", () => {
     expect(res.status).toBe(200);
     const arg = (prisma.project.findMany as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(arg.where).toEqual({ workspaceId: "ws-1" });
-    const leadSelect = arg.select.experiments.select.leads.select;
-    expect(Object.keys(leadSelect).sort()).toEqual(["depositAmount", "isPreorder"]);
+    const experimentSelect = arg.select.experiments.select;
+    expect(experimentSelect.leads).toBeUndefined();
+    expect(experimentSelect._count.select).toEqual({ leads: true });
   });
 
-  it("aggregates traffic/leads/preorders and derives verdict from shared scoring", async () => {
+  it("aggregates traffic and leads and derives verdict from shared scoring", async () => {
     (prisma.project.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([project()]);
     const res = await portfolioGet(req());
     expect(res.status).toBe(200);
@@ -89,8 +87,6 @@ describe("GET /api/portfolio — stage-gate rows", () => {
     const row = json.data[0];
     expect(row.traffic).toBe(400);
     expect(row.leads).toBe(2);
-    expect(row.preorders).toBe(1);
-    expect(row.depositTotal).toBe(10);
     expect(row.score).toBeGreaterThan(40);
     expect(row.latestExperimentId).toBe("exp-1");
     expect(row.lastActivity).toBe("2026-12-11T10:00:00.000Z");

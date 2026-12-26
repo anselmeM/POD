@@ -1,10 +1,10 @@
 /**
  * GET /api/portfolio — stage-gate portfolio rows for the caller's workspace.
  *
- * One row per Project with aggregate traffic/leads/preorders and the shared
+ * One row per Project with aggregate traffic/leads and the shared
  * PoD score/verdict (lib/scoring.ts) so the portfolio always agrees with the
- * Overview and AI Analyst screens. Leads are read as {isPreorder,
- * depositAmount} only — no PII leaves this endpoint.
+ * Overview and AI Analyst screens. Leads are only counted (no PII leaves this
+ * endpoint).
  */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -40,8 +40,6 @@ interface PortfolioRow {
   traffic: number;
   conversions: number;
   leads: number;
-  preorders: number;
-  depositTotal: number;
   score: number;
   verdict: string;
   verdictStatus: string;
@@ -87,7 +85,7 @@ export async function GET(request: NextRequest) {
             traffic: true,
             conversions: true,
             highIntentActions: true,
-            leads: { select: { isPreorder: true, depositAmount: true } },
+            _count: { select: { leads: true } },
           },
         },
       },
@@ -95,19 +93,13 @@ export async function GET(request: NextRequest) {
 
     const rows: PortfolioRow[] = projects.map((p) => {
       const totals = p.experiments.reduce(
-        (acc, e) => {
-          const leads = e.leads.length;
-          return {
-            traffic: acc.traffic + e.traffic,
-            conversions: acc.conversions + e.conversions,
-            highIntent: acc.highIntent + e.highIntentActions,
-            leads: acc.leads + leads,
-            preorders: acc.preorders + e.leads.filter((l) => l.isPreorder).length,
-            depositCents:
-              acc.depositCents + e.leads.reduce((s, l) => s + (l.depositAmount || 0), 0),
-          };
-        },
-        { traffic: 0, conversions: 0, highIntent: 0, leads: 0, preorders: 0, depositCents: 0 }
+        (acc, e) => ({
+          traffic: acc.traffic + e.traffic,
+          conversions: acc.conversions + e.conversions,
+          highIntent: acc.highIntent + e.highIntentActions,
+          leads: acc.leads + e._count.leads,
+        }),
+        { traffic: 0, conversions: 0, highIntent: 0, leads: 0 }
       );
 
       const inputs = {
@@ -115,7 +107,6 @@ export async function GET(request: NextRequest) {
         conversions: totals.conversions,
         highIntentActions: totals.highIntent,
         totalLeads: totals.leads,
-        preorders: totals.preorders,
       };
       const score = computePodScore(inputs);
       const verdict = verdictFromScore(score, { traffic: totals.traffic, totalLeads: totals.leads });
@@ -165,8 +156,6 @@ export async function GET(request: NextRequest) {
         traffic: totals.traffic,
         conversions: totals.conversions,
         leads: totals.leads,
-        preorders: totals.preorders,
-        depositTotal: totals.depositCents / 100,
         score,
         verdict: verdict.label,
         verdictStatus: verdict.status,

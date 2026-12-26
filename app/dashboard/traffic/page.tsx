@@ -52,7 +52,6 @@ export default function TrafficCampaignPage() {
   // Webhooks State
   const [registeredWebhooks, setRegisteredWebhooks] = useState<WebhookRecord[]>([]);
   const [webhookTestUrl, setWebhookTestUrl] = useState("");
-  const [testIsPreorder, setTestIsPreorder] = useState(true);
   const [testingWebhook, setTestingWebhook] = useState(false);
   const [webhookTestResult, setWebhookTestResult] = useState<WebhookTestResult | null>(null);
   const [samplePayload, setSamplePayload] = useState<AdConversionPayload | null>(null);
@@ -194,7 +193,6 @@ export default function TrafficCampaignPage() {
     try {
       const data = await apiSend<WebhookTestResult>("/api/webhooks/test", "POST", {
         url: webhookTestUrl,
-        isPreorder: testIsPreorder,
       });
       setWebhookTestResult(data);
       if (data.payload) {
@@ -353,8 +351,6 @@ export default function TrafficCampaignPage() {
           onRefreshWebhooks={fetchWebhooks}
           webhookTestUrl={webhookTestUrl}
           setWebhookTestUrl={setWebhookTestUrl}
-          testIsPreorder={testIsPreorder}
-          setTestIsPreorder={setTestIsPreorder}
           testingWebhook={testingWebhook}
           webhookTestResult={webhookTestResult}
           onTestWebhook={handleTestWebhook}

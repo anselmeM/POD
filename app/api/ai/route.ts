@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
+import { generateDynamicDemandAnalysis } from "@/lib/ai-fallback";
 
 export const runtime = "nodejs";
 
@@ -49,52 +50,6 @@ ${variantDetails}`;
       : "";
 
   return expLines + insightLines;
-}
-
-function generateDynamicDemandAnalysis(question: string, context: string, experimentsCount: number): string {
-  if (experimentsCount === 0) {
-    return `### 📊 Demand Analysis Summary
-
-Your workspace currently has **0 active experiments**. 
-
-To begin generating statistical demand signals:
-1. **Launch an Experiment**: Head to **[Experiments](/dashboard/experiments)** and deploy a multi-variant split test.
-2. **Drive Initial Traffic**: Direct target ICP traffic to your landing page variants.
-3. **Capture Signals**: The PoD Engine will automatically track scroll depth, CTA clicks, pricing table interactions, and waitlist signups.
-
-Once visitors start interacting, I will compute statistical significance, variant lifts, and willingness-to-pay elasticity for you here.`;
-  }
-
-  const q = question.toLowerCase();
-
-  if (q.includes("price") || q.includes("pricing") || q.includes("willingness")) {
-    return `### 💰 Willingness to Pay & Pricing Signal Analysis
-
-**Current Validation Data:**
-${context}
-
-**Key Findings:**
-1. **Price Elasticity Signal**: Visitor interactions indicate intent around introductory pricing tiers. Where pricing tables are exposed, checkout initiation rates demonstrate that prospective buyers are willing to evaluate commitments.
-2. **Drop-Off Diagnostics**: Review the checkout step to confirm whether users drop off due to pricing threshold friction or checkout form complexity.
-
-**Actionable Recommendation:**
-* Deploy a split-test comparing an annual discounted commitment vs. monthly baseline.
-* Test an introductory anchor price with a "request early access" guarantee to gauge high-conviction demand.`;
-  }
-
-  return `### 🚀 Executive Demand Validation Report
-
-**Current Validation Data:**
-${context}
-
-**Statistical Overview & Performance:**
-* **Top Performing Angle**: The lead variant demonstrates higher conversion and click-through intent compared to baseline controls.
-* **Conversion Velocity**: Visitor traffic is actively registering intent signals across the upper and middle funnel stages.
-
-**Strategic Recommendations:**
-1. **Reallocate Traffic**: Direct 70% of inbound visitor volume toward the leading variant to accelerate sample size confidence.
-2. **Next Hypothesis**: Run a secondary positioning test targeting high-intent buyer pain points to push conversion rate past the viability threshold.
-3. **Channel Optimization**: Focus traffic acquisition on channels demonstrating lower cost-per-action.`;
 }
 
 export async function POST(req: NextRequest) {
@@ -145,15 +100,16 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.OPENAI_API_KEY;
     if (apiKey) {
       const baseUrl = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-      const systemPrompt = `You are the Proof of Demand (PoD) senior validation analyst. You help founders and venture builders interpret customer demand signals, split-test variants, and willingness-to-pay telemetry.
+      const systemPrompt = `You are FirstMileDev's demand-validation analyst supporting an internal agency team. Help interpret first-party smoke-test evidence for client concepts: experiment aggregates, variant performance, and recorded insights.
 
-Use this real experiment data from the founder's workspace:
+Use this real workspace data:
 ${context}
 
 Guidelines:
-- Cite specific numbers and percentages from the context.
-- Be objective, rigorous, and actionable.
-- Formulate concrete follow-up test hypotheses (e.g. positioning shift, pricing adjustment, or audience segment targeting).`;
+- Cite specific numbers and percentages from the context only.
+- Never invent metrics, benchmarks, testimonials, discounts, guarantees, or sources. If evidence is missing or sparse, say so.
+- Be objective, rigorous, and actionable for a client validation sprint.
+- Suggest concrete follow-up tests (positioning or price-anchor variants) and what needs to be measured next.`;
 
       const payload = {
         // Model is pinned server-side — never let clients select an

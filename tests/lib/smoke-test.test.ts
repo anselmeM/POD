@@ -17,7 +17,7 @@ describe("lib/smoke-test", () => {
 
   it("uses a fixed CTA for waitlist offers", () => {
     expect(buildDefaultCta({ offerType: "waitlist", priceDollars: "49" })).toBe(
-      "Request Founder Access"
+      "Request Early Access"
     );
   });
 

@@ -5,9 +5,9 @@
  *
  * Route: POST /api/ai/smoke-test
  *
- * This endpoint allows founders to type a single-sentence idea (e.g. "Loom for
- * code reviews" or "Automated freelancer tax filings") and transforms it into
- * a complete, live smoke test in under 15 seconds.
+ * This endpoint allows the agency team to type a single-sentence client
+ * concept (e.g. "Loom for code reviews" or "Automated freelancer tax filings")
+ * and transforms it into a complete, live smoke test in under 15 seconds.
  *
  * Automated Generation Pipeline:
  * ------------------------------
@@ -20,7 +20,7 @@
  *
  * 2. Database Record Orchestration:
  *    Atomically provisions the full experimentation graph:
- *    - `Experiment`: Configured with a 50/50 traffic allocation.
+ *    - `Experiment`: Configured with two contrasting variants (one public page each).
  *    - `Variant` A: Urgent speed-oriented angle.
  *    - `Variant` B: Reliability / risk-mitigation angle.
  *    - `LandingPage`: Live public fake-door landing page at `/p/[slug]`.
@@ -66,7 +66,7 @@ interface SmokeTestGenerated {
 /**
  * Deterministic heuristic synthesizer providing immediate fallbacks when LLM is unavailable.
  *
- * @param {string} prompt Raw 1-sentence idea from founder
+ * @param {string} prompt Raw 1-sentence concept from the agency team
  * @returns {SmokeTestGenerated} Structured smoke test positioning
  */
 function synthesizeHeuristicSmokeTest(prompt: string): SmokeTestGenerated {
@@ -88,22 +88,22 @@ function synthesizeHeuristicSmokeTest(prompt: string): SmokeTestGenerated {
 
   return {
     conceptTitle,
-    targetPersona: `Early adopters, founders, and engineering leaders seeking: ${clean}`,
-    coreFriction: `Current manual workflows for "${clean}" cause unnecessary bottlenecks, delays, and context-switching.`,
+    targetPersona: `Prospects evaluating: ${clean}`,
+    coreFriction: `Current manual workflows for "${clean}" may create bottlenecks, delays, and context-switching.`,
     slug,
     variantA: {
-      name: "Speed & Velocity",
+      name: "Speed & Efficiency",
       positioning: "Speed & Productivity",
-      headline: `${conceptTitle} — 5x Faster Workflow Automation`,
-      subheadline: `Eliminate manual friction and save hours each week with intelligent automation tailored for ${clean.toLowerCase()}.`,
-      cta: "Reserve Early Access",
+      headline: `${conceptTitle} — Cut Manual Work`,
+      subheadline: `A faster way to handle ${clean.toLowerCase()} without repetitive manual steps.`,
+      cta: "Request Early Access",
     },
     variantB: {
-      name: "Quality & Assurance",
-      positioning: "Risk Reduction & Quality",
-      headline: `The High-Reliability Platform for ${conceptTitle}`,
-      subheadline: `Ensure zero missed details and bulletproof execution with enterprise-grade safeguards and seamless integrations.`,
-      cta: "Join Founding Cohort",
+      name: "Reliability & Control",
+      positioning: "Quality & Reliability",
+      headline: `A More Reliable Way to Handle ${conceptTitle}`,
+      subheadline: `Designed for teams that need consistent, dependable results for ${clean.toLowerCase()}.`,
+      cta: "Join Early Access",
     },
   };
 }
@@ -135,7 +135,11 @@ async function generateWithLLM(prompt: string): Promise<SmokeTestGenerated | nul
         messages: [
           {
             role: "system",
-            content: `You are a world-class growth engineer and startup validator. Given a 1-sentence startup concept, generate a structured smoke test experiment with 2 contrasting positioning variants (e.g. Speed/Productivity vs Quality/Security), target persona, and an SEO slug.
+            content: `You are a demand-validation strategist supporting FirstMileDev's agency team. Given a one-sentence client concept, generate a structured smoke-test experiment with 2 contrasting positioning variants, a brief target persona description, and a kebab-case slug.
+Rules:
+- Do not invent statistics, percentages, guarantees, discounts, testimonials, social proof, or specific competitor claims.
+- Keep copy grounded in the provided concept and plausible for a smoke-test landing page.
+- CTAs should be waitlist/intent actions such as "Request Early Access" or "Join Early Access".
 Output valid JSON with the exact schema:
 {
   "conceptTitle": "string",
@@ -277,7 +281,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Step 5: Create 2 contrasting variants (50/50 split)
+    // Step 5: Create 2 contrasting variants (one public page per variant)
     const varAId = `VAR-${expId}-A`;
     const varBId = `VAR-${expId}-B`;
 
@@ -371,7 +375,7 @@ export async function POST(request: NextRequest) {
         recommendation: `Drive at least 50 targeted visitors across both variants to establish statistical divergence.`,
         evidence: JSON.stringify([
           "Contrasting value propositions configured",
-          "50/50 traffic split initialized",
+          "Two variant pages created for separate traffic links",
           "Email waitlist intent modal enabled",
         ]),
       },

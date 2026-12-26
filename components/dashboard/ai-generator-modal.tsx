@@ -160,7 +160,7 @@ export function AIGeneratorModal({
               <form onSubmit={handleGenerate} className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                    Your Startup Concept
+                    Client Concept
                   </label>
                   <textarea
                     rows={3}
@@ -244,7 +244,7 @@ export function AIGeneratorModal({
                   Smoke Test Live & Collecting Signals!
                 </h3>
                 <p className="text-xs text-slate-300 max-w-md mx-auto">
-                  We published your live landing page, initialized 2 contrasting variants with 50/50 split testing, and activated telemetry.
+                  We published two contrasting variant pages with attribution and activated telemetry.
                 </p>
               </div>
 

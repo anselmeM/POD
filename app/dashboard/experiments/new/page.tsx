@@ -195,7 +195,7 @@ export default function NewExperimentPage() {
     (offerType === "paid" ? "Paid Early Access" : "High-Intent Waitlist");
   const effectiveSubheadline =
     subheadline.trim() ||
-    `Join early adopters testing ${productName.trim() || "this product"} and lock in founder pricing.`;
+    `Be first to hear when ${productName.trim() || "this product"} launches.`;
 
   const variantAHeadlineValue = variantAHeadline.trim() || oneLiner.trim();
   const variantACtaValue = variantACta.trim() || ctaText.trim() || "Get Early Access";
@@ -681,7 +681,7 @@ export default function NewExperimentPage() {
                       value={ctaText}
                       onChange={(e) => setCtaText(e.target.value)}
                       className="text-sm bg-card"
-                      placeholder="Reserve Founder Spot"
+                      placeholder="Join Early Access"
                     />
                   </div>
                 </div>
@@ -844,16 +844,16 @@ export default function NewExperimentPage() {
                   </span>
                 </div>
 
-                {/* Automated 7-Day Sprint Defaults Info Box */}
+                {/* 7-Day Sprint Defaults Info Box */}
                 <div className="bg-muted/30 border border-border/60 rounded-xl p-4 space-y-2 text-xs">
                   <div className="font-semibold text-foreground flex items-center gap-1.5">
                     <Zap className="w-4 h-4 text-amber-500" />
-                    Automated 7-Day Sprint Configuration
+                    7-Day Sprint Configuration
                   </div>
                   <ul className="text-muted-foreground space-y-1 pl-5 list-disc">
-                    <li>Experiment status set to <strong className="text-foreground">Running</strong> for 7 days.</li>
-                    <li>2 A/B variant pages published (one per variant) for attribution.</li>
-                    <li>Meta, Google Ads, and LinkedIn conversion webhooks ready to receive traffic.</li>
+                    <li>Experiment starts in <strong className="text-foreground">Running</strong> status with a 7-day end date.</li>
+                    <li>2 variant pages published (one per variant) for separate tracked links.</li>
+                    <li>Optional Meta, Google Ads and LinkedIn conversion webhooks can be configured in Settings.</li>
                   </ul>
                 </div>
 

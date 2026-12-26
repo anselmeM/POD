@@ -17,7 +17,7 @@ export function buildDefaultCta({
   if (offerType === "paid") {
     return `Get Early Access ($${priceDollars || DEFAULT_PRICE_ANCHOR_DOLLARS}/mo)`;
   }
-  return "Request Founder Access";
+  return "Request Early Access";
 }
 
 /** Result of publishing a smoke test: the two variant page slugs. */

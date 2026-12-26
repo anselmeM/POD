@@ -44,7 +44,7 @@ export function LaunchSuccess({ launch, copiedLink, onCopyLink }: LaunchSuccessP
             {launch.name} is Live!
           </h2>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Your public smoke-test landing page is published and ready to capture visitor intent and willingness-to-pay.
+            Your public smoke-test pages are published and ready to capture visitor intent and willingness-to-pay.
           </p>
         </div>
 
@@ -95,7 +95,7 @@ export function LaunchSuccess({ launch, copiedLink, onCopyLink }: LaunchSuccessP
           <Link href="/dashboard/traffic">
             <Button variant="secondary" className="w-full justify-center gap-2 text-xs py-5 cursor-pointer">
               <Megaphone className="w-4 h-4 text-primary" />
-              <span>Start Google Ads Campaign</span>
+              <span>Open Traffic & UTM Tools</span>
             </Button>
           </Link>
           <Link href={`/dashboard/experiments/${launch.experimentId}`}>

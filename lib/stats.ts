@@ -187,7 +187,7 @@ export function significance(
  * between baseline conversion rate $p_1$ and minimum detectable effect $p_2$.
  *
  * Assumptions:
- * - Equal 50/50 traffic split between variants.
+ * - Equal traffic allocation between variants (planning assumption).
  * - Significance level $\alpha = 0.05$ (two-tailed, $z_{\alpha/2} = 1.96$).
  * - Statistical power $1 - \beta = 0.80$ (80% power, $z_\beta = 0.84$).
  *

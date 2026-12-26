@@ -247,6 +247,8 @@ describe("Flagship Features: Waitlist Telemetry & Instant AI Smoke Test", () => 
       expect(pageCreates[1].variantId).toBeTruthy();
       expect(pageCreates[0].variantId).not.toBe(pageCreates[1].variantId);
       expect(json.persona).toBeDefined();
+      expect(json.persona).not.toMatch(/founders|early adopters/i);
+      expect(JSON.stringify(json)).not.toMatch(/5x|Founding Cohort|enterprise-grade|bulletproof/i);
 
       // Verify 2 contrasting variants were created
       expect(prisma.variant.create).toHaveBeenCalledTimes(2);

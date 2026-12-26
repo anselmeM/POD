@@ -38,7 +38,7 @@ export function PreviewPanel({ page, slug, variant, onVariantChange }: PreviewPa
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border/40 text-xs font-mono text-muted-foreground">
           <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
           <span className="truncate">
-            yourdomain.com/p/<span className="text-foreground font-semibold">{previewSlug}</span>
+            Public URL /p/<span className="text-foreground font-semibold">{previewSlug}</span>
           </span>
         </div>
 
@@ -67,9 +67,9 @@ export function PreviewPanel({ page, slug, variant, onVariantChange }: PreviewPa
         <div className="space-y-2 pt-2 text-xs border-t border-border/40">
           <div className="font-semibold text-foreground text-[11px]">Included with 1-Click Launch:</div>
           {[
-            "Custom public URL with UTM tracking",
-            "Meta, Google & LinkedIn ad webhook ready",
-            "Willingness-to-pay intent analytics",
+            "Two public variant URLs with UTM tracking",
+            "Optional ad webhooks configurable in Settings",
+            "Micro-survey price & friction analytics",
           ].map((item) => (
             <div key={item} className="flex items-center gap-2 text-muted-foreground">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />

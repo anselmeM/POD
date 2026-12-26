@@ -7,10 +7,8 @@ test("experiment wizard creates, lists, and deletes a smoke test", async ({ page
   const experimentName = `${productName} Smoke Test`;
 
   try {
-    // On the trial plan the wizard's launch publishes two variant pages, so
-    // the draft page created with the project would push it past the quota.
-    // Pre-create the project and drop that draft page; the wizard then reuses
-    // the project by name (see ensureProjectId) and has room for both variants.
+    // Pre-create the project and drop its draft page; the wizard then reuses
+    // the project by name (see ensureProjectId) and publishes its own variant pages.
     const createRes = await page.request.post("/api/projects", {
       data: { productName, description: "Created by tests/e2e/experiment-crud.spec.ts" },
     });

@@ -7,7 +7,7 @@ datasource db {
 }
 
 // ---------------------------------------------------------------------------
-// Auth & User Profile (Clerk Identity Bridge)
+// Auth & User Profile (Better Auth)
 // ---------------------------------------------------------------------------
 
 model User {
@@ -30,9 +30,8 @@ model User {
   accounts      AuthAccount[]
 }
 
-// Better Auth core tables (see lib/auth-server.ts modelName mappings).
-// Named auth_* to avoid colliding with the legacy NextAuth-era
-// Session/Account/VerificationToken tables left by the init migration.
+// Better Auth core tables (see lib/auth-server.ts modelName mappings),
+// explicitly mapped to auth_* table names.
 model AuthSession {
   id        String   @id
   expiresAt DateTime

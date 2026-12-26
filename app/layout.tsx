@@ -3,10 +3,10 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Proof of Demand — Prove demand before you build.",
+  title: "PoD Engine — FirstMileDev Demand Validation",
   description:
-    "AI-powered demand validation for founders who want evidence—not opinions—before spending months building a product.",
-  keywords: ["startup validation", "demand testing", "lean startup", "MVP validation", "proof of demand"],
+    "FirstMileDev's internal demand-validation engine: smoke-test landing pages, first-party telemetry, waitlist leads, and evidence-backed client reports.",
+  keywords: ["demand validation", "smoke test", "client validation", "FirstMileDev", "proof of demand"],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

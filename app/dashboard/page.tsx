@@ -572,12 +572,12 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* Real-time Backer & Conversion Feed */}
+        {/* Real-time Lead & Conversion Feed */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-text-primary flex items-center gap-2">
               <Activity className="w-4 h-4 text-blue" />
-              Live Backer & Lead Stream
+              Live Lead Stream
             </h3>
             <Link
               href="/dashboard/history/activity"

@@ -13,11 +13,11 @@ import { cn } from "@/lib/utils";
 interface CommandItem { label: string; href: string; icon: React.ElementType; section: string; keywords?: string[]; }
 
 const commands: CommandItem[] = [
-  { label: "Overview & WTP Scorecard", href: "/dashboard", icon: LayoutDashboard, section: "Solo Validation", keywords: ["home", "dashboard", "sprint", "summary", "wtp", "paying"] },
-  { label: "Tests & Smoke Pages", href: "/dashboard/experiments", icon: FlaskConical, section: "Solo Validation", keywords: ["test", "ab", "variant", "smoke", "pages", "landing"] },
-  { label: "Demand & Backers CRM", href: "/dashboard/leads", icon: Contact, section: "Solo Validation", keywords: ["crm", "waitlist", "attribution", "telemetry", "traffic", "signals", "leads"] },
-  { label: "AI Verdict & Executive Brief", href: "/dashboard/ai-analyst", icon: Brain, section: "Solo Validation", keywords: ["verdict", "go", "pivot", "kill", "pdf", "export", "report", "brief"] },
-  { label: "Traffic & Ad Webhooks Studio", href: "/dashboard/traffic", icon: Megaphone, section: "Solo Growth & Ads", keywords: ["traffic", "ads", "utm", "campaign", "meta", "capi", "linkedin", "google", "webhooks"] },
+  { label: "Overview & Demand Scorecard", href: "/dashboard", icon: LayoutDashboard, section: "Validation", keywords: ["home", "dashboard", "sprint", "summary", "wtp", "paying"] },
+  { label: "Tests & Smoke Pages", href: "/dashboard/experiments", icon: FlaskConical, section: "Validation", keywords: ["test", "ab", "variant", "smoke", "pages", "landing"] },
+  { label: "Demand & Leads CRM", href: "/dashboard/leads", icon: Contact, section: "Validation", keywords: ["crm", "waitlist", "attribution", "telemetry", "traffic", "signals", "leads"] },
+  { label: "AI Verdict & Executive Brief", href: "/dashboard/ai-analyst", icon: Brain, section: "Validation", keywords: ["verdict", "go", "pivot", "kill", "pdf", "export", "report", "brief"] },
+  { label: "Traffic & Attribution", href: "/dashboard/traffic", icon: Megaphone, section: "Traffic & Attribution", keywords: ["traffic", "ads", "utm", "campaign", "meta", "capi", "linkedin", "google", "webhooks"] },
   { label: "Ad Pixels & Outbound Webhooks", href: "/dashboard/settings/integrations", icon: Settings, section: "Operations", keywords: ["pixel", "meta", "google", "linkedin", "webhook", "zapier"] },
   { label: "Audit & Activity Log", href: "/dashboard/history/activity", icon: Activity, section: "Operations", keywords: ["audit", "history", "logs", "events"] },
   { label: "Workspace Settings", href: "/dashboard/settings", icon: Settings, section: "Operations", keywords: ["workspace", "account", "keys"] },

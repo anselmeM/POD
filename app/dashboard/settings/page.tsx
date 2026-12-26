@@ -357,7 +357,7 @@ export default function SettingsPage() {
                 label="Workspace Name"
                 value={workspaceName}
                 onChange={(e) => setWorkspaceName(e.target.value)}
-                placeholder="My Startup Workspace"
+                placeholder="FirstMileDev Workspace"
               />
               <div className="flex items-center gap-3 pt-2">
                 <Button onClick={handleSaveWorkspace} disabled={saving || !workspaceName.trim()}>

@@ -142,7 +142,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const user = session?.user;
-  const userName = user?.name || user?.email?.split("@")[0] || "Founder";
+  const userName = user?.name || user?.email?.split("@")[0] || "Team";
   const userEmail = user?.email || "";
   const userInitial = (userName[0] || "F").toUpperCase();
 

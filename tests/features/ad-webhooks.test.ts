@@ -132,8 +132,8 @@ describe("Ad Network Conversion Webhooks Engine", () => {
 
       const payload = buildAdConversionPayload(data);
       expect(payload.event).toBe("lead.captured");
-      expect(payload.soloFounderSignal.intentScore).toBe(90);
-      expect(payload.soloFounderSignal.verdict).toBe("SOFT_INTEREST");
+      expect("soloFounderSignal" in payload).toBe(false);
+      expect(payload.lead.intentScore).toBe(90);
 
       // Backwards compatibility for legacy webhook listeners
       expect(payload.data.id).toBe("lead-xyz");
@@ -151,7 +151,9 @@ describe("Ad Network Conversion Webhooks Engine", () => {
     it("returns a realistic lead payload for simulation and verification", () => {
       const sample = createSampleAdPayload();
       expect(sample.event).toBe("lead.captured");
-      expect(sample.soloFounderSignal.intentScore).toBe(90);
+      expect("soloFounderSignal" in sample).toBe(false);
+      expect(sample.lead.name).toBe("Sample Lead");
+      expect(sample.lead.email).toBe("sample.lead@example.com");
       expect(sample.adNetworks.meta_capi).toBeDefined();
       expect(sample.adNetworks.google_ads).toBeDefined();
       expect(sample.adNetworks.linkedin_ads).toBeDefined();
@@ -255,7 +257,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
       expect(json.success).toBe(true);
       expect(json.statusCode).toBe(200);
       expect(json.responseTimeMs).toBeGreaterThanOrEqual(0);
-      expect(json.payload.soloFounderSignal.intentScore).toBe(90);
+      expect(json.payload.lead.intentScore).toBe(90);
     });
 
     it("GET returns sample payload for documentation", async () => {

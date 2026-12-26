@@ -8,8 +8,9 @@
  * 2. Google Ads Enhanced / Offline Conversions (gclid, hashed email, value)
  * 3. LinkedIn Ads Conversions (li_fat_id, SHA-256 email)
  *
- * It bridges public smoke-test landing pages (`/p/[slug]`) and solo-founder ad
- * budgets so founders can feed verified "Willingness to Pay" back into ad algos.
+ * It connects public smoke-test landing pages (`/p/[slug]`) to FirstMileDev's
+ * ad-conversion tooling so verified lead events can be forwarded to client
+ * ad platforms and automation pipelines.
  */
 
 import { createHash } from "crypto";
@@ -264,12 +265,6 @@ export function buildAdConversionPayload(data: AdConversionData) {
   return {
     event: "lead.captured",
     timestamp: isoTimestamp,
-    soloFounderSignal: {
-      intentScore: data.intentScore || 90,
-      verdict: "SOFT_INTEREST",
-      recommendation:
-        "Audience has shown interest. Validate pricing elasticity before committing engineering resources.",
-    },
     lead: leadPayload,
     data: leadPayload, // Backwards-compatibility for existing Zapier/Make receivers
     attribution: leadPayload.metadata,
@@ -349,31 +344,31 @@ export async function dispatchAdWebhooks(workspaceId: string | null | undefined,
 }
 
 /**
- * Creates realistic sample conversion payload for ad network testing.
+ * Creates a clearly synthetic sample conversion payload for webhook testing.
  */
 export function createSampleAdPayload() {
   const sampleData: AdConversionData = {
-    leadId: "lead_demo_" + Math.random().toString(36).slice(2, 8),
-    email: "sarah.connor@acme-robotics.com",
-    name: "Sarah Connor",
-    company: "Acme Cybernetics",
-    role: "VP of Operations",
+    leadId: "lead_sample_" + Math.random().toString(36).slice(2, 8),
+    email: "sample.lead@example.com",
+    name: "Sample Lead",
+    company: "Example Co",
+    role: "Operations Lead",
     source: "meta_paid_ad",
     intentScore: 90,
-    landingPageName: "AI Workflow Copilot",
-    landingPageSlug: "ai-copilot",
-    landingPageUrl: "https://pod.app/p/ai-copilot",
-    experimentId: "exp_preview_101",
+    landingPageName: "Sample Smoke Test",
+    landingPageSlug: "sample-smoke-test",
+    landingPageUrl: "https://example.com/p/sample-smoke-test",
+    experimentId: "exp_sample_101",
     utmSource: "meta",
     utmMedium: "paid_social",
-    utmCampaign: "validation_sprint_q3",
-    utmContent: "video_demo_v2",
-    utmTerm: "b2b_automation",
-    fbclid: "fb.1.1717200000.IwAR2xYZ_SAMPLE_CLICK_ID_987",
-    gclid: "Cj0KCQj SAMPLE_GOOGLE_CLICK_ID_123",
-    liFatId: "li_fat_SAMPLE_LINKEDIN_CLICK_ID_456",
+    utmCampaign: "sample_campaign",
+    utmContent: "sample_creative",
+    utmTerm: "sample_term",
+    fbclid: "fb.1.1717200000.SAMPLE_CLICK_ID",
+    gclid: "sample_google_click_id",
+    liFatId: "sample_linkedin_click_id",
     ipAddress: "198.51.100.42",
-    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+    userAgent: "Mozilla/5.0 (compatible; SampleBot/1.0)",
     timestamp: Date.now(),
   };
 

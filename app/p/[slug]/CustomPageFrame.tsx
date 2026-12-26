@@ -95,7 +95,7 @@ export function CustomPageFrame({ page }: { page: LandingPage }) {
         <p className="text-sm text-text-secondary mb-6">
           Upload an index.html file from the landing page editor to publish this page.
         </p>
-        <Link href="/dashboard/landing-pages" className="text-sm text-blue hover:underline">
+        <Link href="/dashboard/experiments?view=pages" className="text-sm text-blue hover:underline">
           Go to dashboard
         </Link>
       </div>

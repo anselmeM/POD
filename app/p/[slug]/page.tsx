@@ -250,7 +250,7 @@ export default function PublicLandingPage() {
         <div className="sticky top-0 z-50 px-4 py-2 bg-amber/10 border-b border-amber/20 text-center">
           <p className="text-xs text-amber font-medium">
             This page is currently {page.status} — only you can see it.
-            <Link href="/dashboard/landing-pages" className="ml-2 underline hover:text-amber">Go to dashboard</Link>
+            <Link href="/dashboard/experiments?view=pages" className="ml-2 underline hover:text-amber">Go to dashboard</Link>
           </p>
         </div>
       )}

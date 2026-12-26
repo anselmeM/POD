@@ -1,7 +1,7 @@
 {
   "name": "pod-engine",
   "version": "1.0.0",
-  "description": "Proof of Demand — AI-powered demand validation for founders",
+  "description": "PoD Engine — FirstMileDev's internal demand-validation engine",
   "private": true,
   "engines": {
     "node": "^20.19.0 || ^22.12.0"

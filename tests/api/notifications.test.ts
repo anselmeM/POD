@@ -38,7 +38,7 @@ describe("Notifications API & Dispatcher", { timeout: 15000 }, () => {
     expect(res.status).toBe(401);
   });
 
-  it("GET /api/notifications seeds starter notifications on first load and returns list", async () => {
+  it("GET /api/notifications returns only real rows and never seeds demo notifications", async () => {
     (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       user: { email: "founder@example.com" },
     });
@@ -46,8 +46,6 @@ describe("Notifications API & Dispatcher", { timeout: 15000 }, () => {
       id: "usr-founder",
       email: "founder@example.com",
     });
-    (prisma.notification.count as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(0);
-    (prisma.notification.createMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ count: 4 });
     (prisma.notification.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
       {
         id: "notif-1",
@@ -75,7 +73,7 @@ describe("Notifications API & Dispatcher", { timeout: 15000 }, () => {
     expect(body.total).toBe(2);
     expect(body.unread).toBe(1);
     expect(body.data).toHaveLength(2);
-    expect(prisma.notification.createMany).toHaveBeenCalled();
+    expect(prisma.notification.createMany).not.toHaveBeenCalled();
 
     const where = (prisma.notification.findMany as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0].where;
     expect(where.OR).toContainEqual({ userId: null, workspaceId: { in: ["ws-1"] } });

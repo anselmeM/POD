@@ -159,28 +159,31 @@ describe("PATCH /api/landing-pages/[id] — field allowlist", () => {
 });
 
 // ---------------------------------------------------------------------------
-// #11 /api/activity must not seed fictional activity in production.
+// #11 /api/activity must never seed fictional activity in any environment.
 // ---------------------------------------------------------------------------
-describe("GET /api/activity — no fabricated logs in production", () => {
+describe("GET /api/activity — never seeds fabricated logs", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("does not create demo activity entries when NODE_ENV=production", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    fn(getAuthenticatedWorkspace).mockResolvedValue({
-      user: { id: "usr-1", email: "a@example.com" },
-      workspace: { id: "ws-1", name: "WS", plan: "trial" },
-      role: "owner",
-    });
-    fn(prisma.activityLog.count).mockResolvedValue(0);
-    fn(prisma.activityLog.findMany).mockResolvedValue([]);
+  it.each(["production", "development"])(
+    "does not create demo activity entries when NODE_ENV=%s",
+    async (nodeEnv) => {
+      vi.stubEnv("NODE_ENV", nodeEnv);
+      fn(getAuthenticatedWorkspace).mockResolvedValue({
+        user: { id: "usr-1", email: "a@example.com" },
+        workspace: { id: "ws-1", name: "WS" },
+        role: "owner",
+      });
+      fn(prisma.activityLog.count).mockResolvedValue(0);
+      fn(prisma.activityLog.findMany).mockResolvedValue([]);
 
-    const { GET } = await import("@/app/api/activity/route");
-    const req = new NextRequest("http://localhost:3000/api/activity");
-    const res = await GET(req);
+      const { GET } = await import("@/app/api/activity/route");
+      const req = new NextRequest("http://localhost:3000/api/activity");
+      const res = await GET(req);
 
-    expect(res.status).toBe(200);
-    expect(prisma.activityLog.createMany).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(200);
+      expect(prisma.activityLog.createMany).not.toHaveBeenCalled();
+    }
+  );
 });
 
 // ---------------------------------------------------------------------------

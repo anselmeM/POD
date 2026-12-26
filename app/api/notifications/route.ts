@@ -36,49 +36,6 @@ export async function GET() {
     const user = await prisma.user.findUnique({ where: { email: session.user.email } });
     if (!user) return NextResponse.json({ data: [], total: 0, unread: 0 });
 
-    // Seed default starter notifications if user has none (non-production
-    // only — in production these contain fictional demo events/metrics that
-    // must never be presented to paying customers as real account activity)
-    if (process.env.NODE_ENV !== "production") try {
-      const count = await prisma.notification.count({ where: { userId: user.id } });
-      if (count === 0) {
-        await prisma.notification.createMany({
-          data: [
-            {
-              userId: user.id,
-              type: "experiment",
-              title: "Variant B reached significance",
-              message: "EXP-2048 Variant B is outperforming control with 98.2% statistical confidence. Consider scaling.",
-              read: false,
-            },
-            {
-              userId: user.id,
-              type: "lead",
-              title: "New high-intent lead captured",
-              message: "Emily Watson (Streamline Ops) clicked 'Start Pilot' and submitted qualification details.",
-              read: false,
-            },
-            {
-              userId: user.id,
-              type: "insight",
-              title: "AI Analysis: Pricing elasticity update",
-              message: "Willingness-to-pay clustering suggests strong conversion elasticity between $49 and $79/mo.",
-              read: false,
-            },
-            {
-              userId: user.id,
-              type: "system",
-              title: "Validation sprint countdown active",
-              message: "Your current validation sprint ends in 3 days. Check your funnel health score.",
-              read: true,
-            },
-          ],
-        });
-      }
-    } catch (seedErr) {
-      console.warn("Could not seed starter notifications:", seedErr);
-    }
-
     const memberships = await prisma.workspaceMember.findMany({
       where: { userId: user.id },
       select: { workspaceId: true },

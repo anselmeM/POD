@@ -45,13 +45,17 @@ export function ChannelAttribution({
       <div className="p-5 rounded-2xl bg-gradient-to-r from-blue/15 to-emerald-500/10 border border-blue/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xl">🏆</span>
+            <span className="text-xl">{topChannel && attribution.length > 0 ? "🏆" : "📊"}</span>
             <h3 className="text-base font-bold text-text-primary">
-              Top Converting Channel: {topChannel}
+              {topChannel && attribution.length > 0
+                ? `Top Converting Channel: ${topChannel}`
+                : "No winning channel yet"}
             </h3>
           </div>
           <p className="text-xs text-text-secondary">
-            Delivers the highest intent-to-lead conversion rate among your tested acquisition sources.
+            {topChannel && attribution.length > 0
+              ? "Delivers the highest intent-to-lead conversion rate among your tested acquisition sources."
+              : "A top channel appears once a channel has at least 5 tracked visitors."}
           </p>
         </div>
         <div className="flex items-center gap-6">
@@ -130,6 +134,9 @@ export function ChannelAttribution({
               <Calculator className="w-4 h-4 text-blue" />
               <span>Validation Budget Calculator</span>
             </CardTitle>
+            <p className="text-[11px] text-text-tertiary">
+              Planning estimates only — adjust the assumptions to your own numbers.
+            </p>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
@@ -162,11 +169,6 @@ export function ChannelAttribution({
                 onChange={(e) => setEstimatedCpc(Number(e.target.value))}
                 className="w-full accent-blue cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-text-tertiary pt-1">
-                <span>Meta: ~$1.20</span>
-                <span>Google: ~$2.80</span>
-                <span>LinkedIn: ~$4.80</span>
-              </div>
             </div>
 
             <div>

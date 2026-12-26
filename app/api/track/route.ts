@@ -46,6 +46,7 @@ import { prisma } from "@/lib/prisma";
 import { serializeSignalEvent, serializeLead } from "@/lib/serialize";
 import { getClientIp, checkRateLimit, createRateLimitResponse } from "@/lib/rate-limit";
 import { dispatchAdWebhooks } from "@/lib/webhooks";
+import { resolveAppUrl } from "@/lib/app-url";
 
 /**
  * Handles incoming tracking beacons from public landing pages.
@@ -384,7 +385,7 @@ export async function POST(request: NextRequest) {
       try {
         const workspaceId = page.project?.workspaceId || null;
         const userAgent = request.headers.get("user-agent") || undefined;
-        const origin = request.headers.get("origin") || request.nextUrl.origin || "https://pod.app";
+        const origin = resolveAppUrl(request.headers.get("origin") || request.nextUrl.origin);
 
         // Fans out formatted Meta CAPI, Google Ads, and LinkedIn conversion events to active webhooks
         dispatchAdWebhooks(workspaceId, {

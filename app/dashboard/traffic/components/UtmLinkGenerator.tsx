@@ -48,8 +48,9 @@ export function UtmLinkGenerator({
   const [showQrModal, setShowQrModal] = useState(false);
 
   const generatedUrl = useMemo(() => {
+    if (!baseUrl) return "";
     try {
-      const url = new URL(baseUrl || "https://pod.app/p/smoke-test");
+      const url = new URL(baseUrl);
       if (utmSource) url.searchParams.set("utm_source", utmSource);
       if (utmMedium) url.searchParams.set("utm_medium", utmMedium);
       if (utmCampaign) url.searchParams.set("utm_campaign", utmCampaign);

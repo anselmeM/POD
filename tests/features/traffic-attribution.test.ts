@@ -95,6 +95,25 @@ describe("Traffic Attribution", () => {
       const betaCampaign = json.data.campaigns.find((c: any) => c.name === "beta_q1");
       expect(betaCampaign).toBeDefined();
       expect(betaCampaign.visitors).toBe(2);
+
+      // No channel reaches the 5-visitor floor, so no winner/top channel is invented
+      expect(json.data.topPerformingChannel).toBe("");
+      expect(json.data.channels.every((c: any) => c.isWinner === false)).toBe(true);
+    });
+
+    it("returns empty channels and no top channel when there is no data", async () => {
+      (prisma.signalEvent.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+      (prisma.lead.findMany as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+
+      const req = new NextRequest("http://localhost:3000/api/traffic/attribution");
+      const res = await attributionGet(req);
+      expect(res.status).toBe(200);
+      const json = await res.json();
+
+      expect(json.data.channels).toEqual([]);
+      expect(json.data.topPerformingChannel).toBe("");
+      expect(json.data.totalVisitors).toBe(0);
+      expect(json.data.totalLeads).toBe(0);
     });
   });
 });

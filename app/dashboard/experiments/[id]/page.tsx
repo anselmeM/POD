@@ -13,6 +13,7 @@ import { AlertCircle, RefreshCw, ArrowLeft, ArrowRight, Beaker, Layout, BarChart
 
 import { wilsonCI, significance, formatPValue, sampleSize } from "@/lib/stats";
 import { apiSend } from "@/lib/api-client";
+import { resolveAppUrl } from "@/lib/app-url";
 import { copyText } from "@/lib/clipboard";
 import { useExperimentDetail } from "./hooks/use-experiment-detail";
 import { ReportLinkActions } from "./components/report-link-actions";
@@ -564,9 +565,8 @@ export default function ExperimentDetailPage() {
               ].map((item) => {
                 const targetSlug = primarySlug || "";
                 if (!targetSlug) return null;
-                const linkUrl = typeof window !== "undefined"
-                  ? `${window.location.origin}/p/${targetSlug}?utm_source=${item.source}&utm_medium=${item.medium}&utm_campaign=${id}`
-                  : `https://pod.engine/p/${targetSlug}?utm_source=${item.source}&utm_medium=${item.medium}&utm_campaign=${id}`;
+                const origin = typeof window !== "undefined" ? window.location.origin : resolveAppUrl("");
+                const linkUrl = `${origin}/p/${targetSlug}?utm_source=${item.source}&utm_medium=${item.medium}&utm_campaign=${id}`;
 
                 return (
                   <div

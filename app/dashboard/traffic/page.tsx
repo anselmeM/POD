@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
+import Link from "next/link";
 import { Target, Share2, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { apiGet, apiSend } from "@/lib/api-client";
 import type { AdConversionPayload } from "@/lib/webhooks";
 import type {
@@ -25,7 +27,7 @@ export default function TrafficCampaignPage() {
   const [, setExperiments] = useState<Experiment[]>([]);
   const [landingPages, setLandingPages] = useState<LandingPage[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string>("");
-  const [selectedTitle, setSelectedTitle] = useState<string>("B2B Workflow Automation");
+  const [selectedTitle, setSelectedTitle] = useState<string>("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // UTM Builder State
@@ -42,7 +44,7 @@ export default function TrafficCampaignPage() {
   const [attributionLoading, setAttributionLoading] = useState(false);
   const [totalVisitors, setTotalVisitors] = useState(0);
   const [totalLeads, setTotalLeads] = useState(0);
-  const [topChannel, setTopChannel] = useState("LinkedIn Ads");
+  const [topChannel, setTopChannel] = useState("");
 
   // Budget Calculator State
   const [targetVisitors, setTargetVisitors] = useState(250);
@@ -83,7 +85,7 @@ export default function TrafficCampaignPage() {
       apiGet<{ data?: Experiment[] }>("/api/experiments").catch(() => null),
       apiGet<{ data?: LandingPage[] }>("/api/landing-pages").catch(() => null),
     ]).then(([experimentsBody, pagesBody]) => {
-      let defaultSlug = "smoke-test";
+      let initialSlug = "";
 
       if (experimentsBody) {
         const list = Array.isArray(experimentsBody.data) ? experimentsBody.data : [];
@@ -96,13 +98,13 @@ export default function TrafficCampaignPage() {
         const pages = Array.isArray(pagesBody.data) ? pagesBody.data : [];
         setLandingPages(pages);
         if (pages.length > 0) {
-          defaultSlug = pages[0].slug;
+          initialSlug = pages[0].slug;
           setSelectedSlug(pages[0].slug);
         }
       }
 
-      if (typeof window !== "undefined") {
-        setBaseUrl(`${window.location.origin}/p/${defaultSlug}`);
+      if (typeof window !== "undefined" && initialSlug) {
+        setBaseUrl(`${window.location.origin}/p/${initialSlug}`);
       }
     });
 
@@ -127,7 +129,7 @@ export default function TrafficCampaignPage() {
             setAttribution(json.data.channels || []);
             setTotalVisitors(json.data.totalVisitors || 0);
             setTotalLeads(json.data.totalLeads || 0);
-            setTopChannel(json.data.topPerformingChannel || "LinkedIn Ads");
+            setTopChannel(json.data.topPerformingChannel || "");
           }
         })
         .catch(() => {})
@@ -259,7 +261,9 @@ export default function TrafficCampaignPage() {
               </option>
             ))}
             {landingPages.length === 0 && (
-              <option value="smoke-test">Demo Smoke Test (/p/smoke-test)</option>
+              <option value="" disabled>
+                No landing pages yet
+              </option>
             )}
           </select>
         </div>
@@ -307,25 +311,42 @@ export default function TrafficCampaignPage() {
 
       {/* Tab Panels */}
       {activeTab === "utm-builder" && (
-        <UtmLinkGenerator
-          baseUrl={baseUrl}
-          setBaseUrl={setBaseUrl}
-          utmSource={utmSource}
-          setUtmSource={setUtmSource}
-          utmMedium={utmMedium}
-          setUtmMedium={setUtmMedium}
-          utmCampaign={utmCampaign}
-          setUtmCampaign={setUtmCampaign}
-          utmTerm={utmTerm}
-          setUtmTerm={setUtmTerm}
-          utmContent={utmContent}
-          setUtmContent={setUtmContent}
-          applyPreset={applyPreset}
-          recentLinks={recentLinks}
-          copiedKey={copiedKey}
-          onCopy={copyToClipboard}
-          onSaveToRecent={(url) => setRecentLinks((prev) => [url, ...prev.filter((l) => l !== url)].slice(0, 5))}
-        />
+        landingPages.length > 0 ? (
+          <UtmLinkGenerator
+            baseUrl={baseUrl}
+            setBaseUrl={setBaseUrl}
+            utmSource={utmSource}
+            setUtmSource={setUtmSource}
+            utmMedium={utmMedium}
+            setUtmMedium={setUtmMedium}
+            utmCampaign={utmCampaign}
+            setUtmCampaign={setUtmCampaign}
+            utmTerm={utmTerm}
+            setUtmTerm={setUtmTerm}
+            utmContent={utmContent}
+            setUtmContent={setUtmContent}
+            applyPreset={applyPreset}
+            recentLinks={recentLinks}
+            copiedKey={copiedKey}
+            onCopy={copyToClipboard}
+            onSaveToRecent={(url) => setRecentLinks((prev) => [url, ...prev.filter((l) => l !== url)].slice(0, 5))}
+          />
+        ) : (
+          <Card>
+            <CardContent className="p-8 text-center space-y-2">
+              <p className="text-sm font-medium text-text-primary">No landing pages yet</p>
+              <p className="text-xs text-text-secondary">
+                Create a validation experiment first to get a public page and a tracked link.
+              </p>
+              <Link
+                href="/dashboard/experiments/new"
+                className="inline-block text-xs font-medium text-blue hover:underline"
+              >
+                Create a smoke test →
+              </Link>
+            </CardContent>
+          </Card>
+        )
       )}
 
       {activeTab === "attribution" && (

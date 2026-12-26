@@ -171,7 +171,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 3. Format ChannelAttribution array and calculate CVR
-    let topChannelKey = "linkedin";
+    let topChannelKey: string | null = null;
     let maxCvr = -1;
 
     const channels: ChannelAttribution[] = Object.entries(channelMap)
@@ -193,10 +193,12 @@ export async function GET(request: NextRequest) {
       .filter((c) => c.visitors > 0 || c.leads > 0)
       .sort((a, b) => b.leads - a.leads);
 
-    // Mark winner
-    for (const c of channels) {
-      if (c.source === topChannelKey) {
-        c.isWinner = true;
+    // Mark winner only when a channel clears the minimum sample floor
+    if (topChannelKey) {
+      for (const c of channels) {
+        if (c.source === topChannelKey) {
+          c.isWinner = true;
+        }
       }
     }
 
@@ -219,7 +221,7 @@ export async function GET(request: NextRequest) {
         channels,
         totalVisitors,
         totalLeads,
-        topPerformingChannel: channelMap[topChannelKey]?.name || "LinkedIn Ads",
+        topPerformingChannel: topChannelKey ? channelMap[topChannelKey].name : "",
         campaigns,
       },
     });

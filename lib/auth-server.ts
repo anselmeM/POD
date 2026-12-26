@@ -4,8 +4,7 @@
  * - Database: Prisma adapter over the app's existing Prisma client
  *   (local SQLite via better-sqlite3, production Turso/LibSQL).
  * - Model mapping: BA `user` → existing `User` model, with its boolean
- *   `emailVerified` field mapped to the `emailVerifiedStatus` column
- *   (the legacy DATETIME `emailVerified` column is retained unused).
+ *   `emailVerified` field mapped to the `emailVerifiedStatus` column.
  * - Production deployments: public email sign-up is disabled at the auth
  *   layer itself — accounts are provisioned by an administrator (e.g. via
  *   scripts/create-user.mts or direct DB insert + workspace setup via the

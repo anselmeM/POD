@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { createInitialValidation } from "@/lib/projects";
 
-/** POST /api/projects — create a Project + initial Experiment from onboarding wizard (requires auth) */
+/** POST /api/projects - create a Project + initial Experiment (requires auth) */
 export async function POST(request: NextRequest) {
   try {
     const ctx = await getAuthenticatedWorkspace(request);

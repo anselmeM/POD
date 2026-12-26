@@ -224,8 +224,6 @@ export default function NewExperimentPage() {
     accentColor,
     visitors: 0,
     conversions: 0,
-    bounceRate: 0,
-    avgTimeOnPage: 0,
     conversionRate: 0,
     createdAt: "",
     updatedAt: "",

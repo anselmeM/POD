@@ -29,7 +29,7 @@
  *
  * 4. Lead Capture:
  *    When a visitor submits their email:
- *    - Creates an enriched `Lead` record with intent scoring (98 for paid pre-orders, 90 for waitlist).
+ *    - Creates an enriched `Lead` record with intent scoring (90 for waitlist leads).
  *    - Dispatches a real-time in-app `Notification` to the founder's dashboard.
  *    - Asynchronously fans out outbound webhooks to active customer endpoints (Zapier, Slack, Make).
  *

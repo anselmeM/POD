@@ -13,7 +13,7 @@
  * 1. Primary Pillar Navigation (Desktop Topbar & Mobile Drawer):
  *    - Overview (`/dashboard`): High-level conversion funnel, PoD score, and quick actions.
  *    - Experiments (`/dashboard/experiments`): Smoke tests, landing pages, and variant AB splits.
- *    - Demand (`/dashboard/leads`): Captured waitlists, pre-orders, and signal events.
+ *    - Demand (`/dashboard/leads`): Captured waitlist leads and signal events.
  *    - Portfolio (`/dashboard/portfolio`): Multi-idea Stage-Gate leaderboard and capital savings.
  *    - AI Verdict (`/dashboard/ai-analyst`): Synthesis of statistical significance and market recommendations.
  * 
@@ -247,21 +247,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const cleanHref = href.split("?")[0];
     if (cleanHref === "/dashboard") return pathname === "/dashboard";
     if (cleanHref === "/dashboard/leads") {
-      return (
-        pathname.startsWith("/dashboard/leads") ||
-        pathname.startsWith("/dashboard/signals") ||
-        pathname.startsWith("/dashboard/audiences")
-      );
+      return pathname.startsWith("/dashboard/leads");
     }
     if (cleanHref === "/dashboard/experiments") {
       return (
         pathname.startsWith("/dashboard/experiments") ||
-        pathname.startsWith("/dashboard/landing-pages") ||
-        pathname.startsWith("/dashboard/firstmile")
+        pathname.startsWith("/dashboard/landing-pages")
       );
     }
     if (cleanHref === "/dashboard/ai-analyst") {
-      return pathname.startsWith("/dashboard/ai-analyst") || pathname.startsWith("/dashboard/reports");
+      return pathname.startsWith("/dashboard/ai-analyst");
     }
     return pathname.startsWith(cleanHref);
   };

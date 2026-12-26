@@ -1,14 +1,10 @@
 // ============================================================
-// Proof of Demand — Brand Constants & Design Tokens
+// Proof of Demand - Brand Constants
 // ============================================================
 
 export const BRAND = {
   name: "Proof of Demand",
   shortName: "PoD",
   productName: "PoD Engine",
-  tagline: "Prove demand before you build.",
-  description:
-    "AI-powered demand validation for founders who want evidence—not opinions—before spending months building a product.",
-  url: "https://proofofdemand.dev",
-  firstMileDevs: "FirstMileDevs",
+  tagline: "Internal demand validation for FirstMileDev engagements.",
 } as const;

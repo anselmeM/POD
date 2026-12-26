@@ -27,7 +27,6 @@ import { isSafeWebhookUrl } from "@/lib/webhooks";
 import { GET as insightsGet } from "@/app/api/insights/route";
 import { POST as workspacesPost } from "@/app/api/workspaces/route";
 import { PATCH as workspacePatch } from "@/app/api/workspaces/[id]/route";
-import { POST as demoSeedPost } from "@/app/api/demo/seed/route";
 import { POST as webhookTestPost } from "@/app/api/webhooks/test/route";
 import { POST as webhooksPost } from "@/app/api/webhooks/route";
 
@@ -123,16 +122,6 @@ describe("Phase 4 Security Matrix (launch hardening)", () => {
       const updateArg = (prisma.workspace.update as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
       expect(updateArg.data).not.toHaveProperty("plan");
       expect(updateArg.data.name).toBe("Renamed");
-    });
-  });
-
-  describe("POST /api/demo/seed — production gate", () => {
-    it("returns 404 in production even for authenticated owners", async () => {
-      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
-      mockCtx("owner");
-      const req = new NextRequest("http://localhost:3000/api/demo/seed", { method: "POST" });
-      const res = await demoSeedPost(req);
-      expect(res.status).toBe(404);
     });
   });
 

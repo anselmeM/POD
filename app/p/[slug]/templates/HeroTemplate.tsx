@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Users, TrendingUp, Clock } from "lucide-react";
+import { ArrowRight, Users, TrendingUp } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
 import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
 import { AccentBadge, BrandMark } from "./branding";
@@ -60,7 +60,7 @@ export function HeroTemplate({ page }: { page: LandingPage }) {
         </motion.div>
         <motion.div
           variants={fadeIn}
-          className="mt-16 grid grid-cols-3 gap-8 max-w-lg mx-auto"
+          className="mt-16 grid grid-cols-2 gap-8 max-w-sm mx-auto"
         >
           {[
             {
@@ -72,11 +72,6 @@ export function HeroTemplate({ page }: { page: LandingPage }) {
               icon: TrendingUp,
               label: "Live Conv. Rate",
               value: `${page.conversionRate}%`,
-            },
-            {
-              icon: Clock,
-              label: "Avg. Session Time",
-              value: `${page.avgTimeOnPage || 65}s`,
             },
           ].map((s) => (
             <div key={s.label} className="text-center">

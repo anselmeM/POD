@@ -82,10 +82,6 @@ export interface Project {
   name: string;
   description: string;
   status: ProjectStatus;
-  /** Proof of Demand Score (0-100) combining conversion rate, intent, and willingness to pay */
-  podScore: number;
-  /** Statistical confidence percentage (0-100%) */
-  confidence: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -121,7 +117,6 @@ export interface Experiment {
   conversionRate: number;
   highIntentActions: number;
   highIntentRate: number;
-  costPerAction: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -142,7 +137,6 @@ interface Variant {
   conversions: number;
   conversionRate: number;
   highIntent: number;
-  costPerAction: number;
 }
 
 // ============================================================================
@@ -263,8 +257,6 @@ export interface LandingPage {
   previewToken?: string;
   visitors: number;
   conversions: number;
-  bounceRate: number;
-  avgTimeOnPage: number;
   conversionRate: number;
   trackingPixels?: {
     metaPixelId?: string | null;

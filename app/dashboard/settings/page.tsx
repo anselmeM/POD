@@ -140,7 +140,7 @@ export default function SettingsPage() {
         throw new Error(err.error || "Failed to delete workspace");
       }
       setDeleteOpen(false);
-      router.push("/onboarding");
+      router.push("/dashboard");
     } catch (e) {
       setError((e as Error).message);
       setDeleteOpen(false);
@@ -254,7 +254,7 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      {/* Account (Live Clerk Profile) */}
+      {/* Account (Live Better Auth Profile) */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">

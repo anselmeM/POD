@@ -2,7 +2,7 @@
  * Shared creation path for "project + first experiment + draft smoke page".
  *
  * Used by:
- * - POST /api/projects (onboarding wizard)
+ * - POST /api/projects (project creation flow)
  * - POST /api/internal/intake (FirstMileDev website lead intake)
  *
  * Keeping both on one helper guarantees the wizard and intake produce the

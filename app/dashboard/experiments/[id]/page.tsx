@@ -241,7 +241,7 @@ export default function ExperimentDetailPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-border">
-                      {["Variant", "Visitors", "CVR", "95% CI", "vs Control", "High Intent", "Cost/Action"].map((h) => (
+                      {["Variant", "Visitors", "CVR", "95% CI", "vs Control", "High Intent"].map((h) => (
                         <th key={h} className="text-left text-xs font-medium text-text-tertiary pb-3 pr-4">{h}</th>
                       ))}
                     </tr>
@@ -275,7 +275,6 @@ export default function ExperimentDetailPage() {
                               ) : <span className="text-xs text-text-tertiary">—</span>}
                             </td>
                             <td className="py-3 pr-4 text-sm font-mono">{v.highIntent}</td>
-                            <td className="py-3 pr-4 text-sm font-mono">${v.costPerAction.toFixed(2)}</td>
                           </tr>
                         );
                       });

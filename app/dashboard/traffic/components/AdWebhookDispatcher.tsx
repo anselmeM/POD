@@ -75,7 +75,7 @@ export function AdWebhookDispatcher({
         <div className="max-w-3xl space-y-2">
           <div className="flex items-center gap-2">
             <Badge variant="blue" className="text-[10px] font-mono uppercase tracking-wider">
-              Solo Founder Ad Engine
+              Ad Conversion Webhooks
             </Badge>
             <span className="text-xs text-text-tertiary">Direct Server-Side Dispatch</span>
           </div>

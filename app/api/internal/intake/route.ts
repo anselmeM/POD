@@ -6,7 +6,7 @@
  * unset env → 503, wrong/missing secret → 401.
  *
  * Body: { clientName, contactName, contactEmail, concept, source }
- * Creates the same shape as the onboarding wizard: Project
+ * Creates the same shape as the project wizard: Project
  * ("ClientName — Concept") + draft Experiment + draft smoke LandingPage.
  *
  * Target workspace: INTERNAL_WORKSPACE_ID when set, otherwise the oldest

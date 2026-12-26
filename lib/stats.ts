@@ -64,7 +64,7 @@ export interface ProportionStats {
   p: number;
   /** Total unique visitors exposed to this variant */
   visitors: number;
-  /** Total conversions (leads, pre-orders, or fake-door clicks) */
+  /** Total conversions (leads or fake-door clicks) */
   conversions: number;
 }
 

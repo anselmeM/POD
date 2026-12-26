@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import AIAnalystPage from "@/app/dashboard/ai-analyst/page";
-import ReportsPage from "@/app/dashboard/reports/page";
-import SignalsPage from "@/app/dashboard/signals/page";
-import AudiencesPage from "@/app/dashboard/audiences/page";
-import SprintPage from "@/app/dashboard/sprint/page";
 import LandingPagesPage from "@/app/dashboard/landing-pages/page";
 
 // Mock next/navigation
@@ -123,46 +119,6 @@ describe("Streamline 4-Pillar Validation Suite", () => {
       expect(screen.getByText(/0 waitlist signups · 1200 visitors/i)).toBeTruthy();
       expect(screen.queryByText(/Optimal Conversion Elasticity/i)).toBeNull();
       expect(screen.queryByText(/Live Model Active/i)).toBeNull();
-    });
-  });
-
-  it("Legacy Reports: Renders streamline banner linking to AI Verdict Engine", async () => {
-    render(<ReportsPage />);
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Executive reporting is now unified into the AI Verdict & Analyst Engine/i)
-      ).toBeTruthy();
-      expect(screen.getByText(/Open AI Verdict Engine/i)).toBeTruthy();
-    });
-  });
-
-  it("Legacy Signals: Renders streamline notice redirecting to Demand & Signals Hub", async () => {
-    render(<SignalsPage />);
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Behavioral signals are now co-located directly inside the Demand & Signals Hub/i)
-      ).toBeTruthy();
-      expect(screen.getByText(/View in Demand Hub/i)).toBeTruthy();
-    });
-  });
-
-  it("Legacy Audiences: Renders streamline notice redirecting to Demand Hub", async () => {
-    render(<AudiencesPage />);
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Audience and channel attribution are now integrated directly into the Demand Hub/i)
-      ).toBeTruthy();
-      expect(screen.getByText(/View in Demand Hub/i)).toBeTruthy();
-    });
-  });
-
-  it("Legacy Sprint: Renders streamline notice linking to Overview Command Center", async () => {
-    render(<SprintPage />);
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Sprint Mode is now integrated directly into your Command Center Overview/i)
-      ).toBeTruthy();
-      expect(screen.getByText(/View in Command Center/i)).toBeTruthy();
     });
   });
 

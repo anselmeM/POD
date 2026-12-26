@@ -170,7 +170,7 @@ export default function IntegrationsPage() {
             </span>
           </div>
           <CardDescription>
-            Whenever a visitor validates demand or pre-orders on your smoke test page, Proof of Demand dispatches server-side conversion payloads with SHA-256 hashed emails, first-party click IDs (<code>fbclid</code>, <code>gclid</code>, <code>li_fat_id</code>), and financial value to your endpoints (Zapier, Make, n8n, or custom server).
+            Whenever a visitor validates demand on your smoke test page, Proof of Demand dispatches server-side conversion payloads with SHA-256 hashed emails and first-party click IDs (<code>fbclid</code>, <code>gclid</code>, <code>li_fat_id</code>) to your endpoints (Zapier, Make, n8n, or custom server).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

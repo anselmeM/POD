@@ -258,7 +258,7 @@ export function UtmLinkGenerator({
                 PoD landing pages automatically read incoming <code className="text-blue font-mono">utm_source</code>, <code className="text-blue font-mono">gclid</code>, and <code className="text-blue font-mono">fbclid</code>.
               </p>
               <p>
-                When a prospect submits an email, micro-survey response, or pre-order reservation, their source is permanently recorded in your dashboard analytics.
+                When a prospect submits an email or micro-survey response, their source is permanently recorded in your dashboard analytics.
               </p>
               <div className="p-3 rounded-xl bg-surface-elevated border border-border space-y-1.5 text-[11px]">
                 <span className="font-semibold text-text-primary block">Supported Channels:</span>

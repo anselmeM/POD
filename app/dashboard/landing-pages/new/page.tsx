@@ -84,8 +84,6 @@ export default function NewLandingPagePage() {
       surveyEnabled,
       visitors: 0,
       conversions: 0,
-      bounceRate: 0,
-      avgTimeOnPage: 0,
       conversionRate: 0,
     });
     // Custom HTML pages need an index.html upload next — go straight to the editor.
@@ -241,7 +239,7 @@ export default function NewLandingPagePage() {
                     headline: headline || "Your headline here", subheadline: subheadline || "Your subheadline will appear here.", cta: selectedCta,
                     positioning: positioningMap[selectedPositioning] || selectedPositioning, status: "draft", slug: "preview",
                     surveyEnabled,
-                    visitors: 0, conversions: 0, bounceRate: 0, avgTimeOnPage: 0, conversionRate: 0,
+                    visitors: 0, conversions: 0, conversionRate: 0,
                     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
                   };
                   return <div className="scale-[0.55] origin-top-left w-[182%] h-[420px] overflow-hidden"><Preview page={previewPage} /></div>;
@@ -310,7 +308,7 @@ export default function NewLandingPagePage() {
                         id: "preview", projectId: "proj-001", name: pageName || "Preview", template: previewTemplate,
                         headline, subheadline, cta: selectedCta,
                         positioning: positioningMap[selectedPositioning] || selectedPositioning, status: "draft", slug: "preview",
-                        visitors: 0, conversions: 0, bounceRate: 0, avgTimeOnPage: 0, conversionRate: 0,
+                        visitors: 0, conversions: 0, conversionRate: 0,
                         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
                       };
                       return <div className="scale-[0.5] origin-top-left w-[200%] h-[320px] overflow-hidden"><Preview page={previewPage} /></div>;

@@ -14,11 +14,8 @@ model User {
   id            String    @id @default(cuid())
   name          String?
   email         String    @unique
-  // Legacy Clerk-era column (unused since Better Auth migration).
-  emailVerified DateTime?
   // Better Auth maps its boolean `emailVerified` core field to this column
-  // (see user.fields.emailVerified in lib/auth-server.ts) — avoids recreating
-  // the User table on SQLite just to change the legacy column's type.
+  // (see user.fields.emailVerified in lib/auth-server.ts).
   emailVerifiedStatus Boolean @default(false)
   image         String?
   createdAt     DateTime  @default(now())
@@ -179,8 +176,6 @@ model Project {
   name        String
   description String   @default("")
   status      String   @default("active")
-  podScore    Int      @default(0)
-  confidence  Int      @default(0)
 
   // --- Engagement / business-ops fields (FirstMileDev pipeline) ---
   // stage: intake | proposal | paid | sprint | report_due | delivered | archived
@@ -232,7 +227,6 @@ model Experiment {
   conversionRate   Float    @default(0)
   highIntentActions Int     @default(0)
   highIntentRate   Float    @default(0)
-  costPerAction    Float    @default(0)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -260,7 +254,6 @@ model Variant {
   conversions      Int      @default(0)
   conversionRate   Float    @default(0)
   highIntent       Int      @default(0)
-  costPerAction    Float    @default(0)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -347,8 +340,6 @@ model LandingPage {
   visitors       Int      @default(0)
   conversions    Int      @default(0)
   conversionRate Float    @default(0)
-  bounceRate     Float    @default(0)
-  avgTimeOnPage  Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

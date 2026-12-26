@@ -29,8 +29,6 @@ const basePage: LandingPage = {
   customHtmlUpdatedAt: "2026-12-25T10:00:00.000Z",
   visitors: 0,
   conversions: 0,
-  bounceRate: 0,
-  avgTimeOnPage: 0,
   conversionRate: 0,
   createdAt: "2026-12-25T09:00:00.000Z",
   updatedAt: "2026-12-25T10:00:00.000Z",

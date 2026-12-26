@@ -32,7 +32,7 @@ describe("useLandingPageStore", () => {
 
   it("adds a new landing page", async () => {
     const { addLandingPage } = useLandingPageStore.getState();
-    await addLandingPage({ projectId: "proj-001", name: "Test Page", template: "hero", headline: "Test Headline", subheadline: "Test Sub", cta: "Get Started", positioning: "Test", status: "live", slug: "test-page", visitors: 0, conversions: 0, conversionRate: 0, bounceRate: 0, avgTimeOnPage: 0 });
+    await addLandingPage({ projectId: "proj-001", name: "Test Page", template: "hero", headline: "Test Headline", subheadline: "Test Sub", cta: "Get Started", positioning: "Test", status: "live", slug: "test-page", visitors: 0, conversions: 0, conversionRate: 0 });
     const { landingPages } = useLandingPageStore.getState();
     expect(landingPages).toHaveLength(7);
     expect(landingPages.find((lp) => lp.id === "lp-new")?.name).toBe("Test Page");

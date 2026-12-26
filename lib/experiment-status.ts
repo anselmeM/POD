@@ -2,7 +2,7 @@
  * Experiment status helpers.
  *
  * Canonical active status is "running" (see ExperimentStatus in lib/types.ts,
- * the onboarding wizard, seed, and dashboard); "testing"/"active" are legacy
+ * the creation flows, seed, and dashboard); "testing"/"active" are legacy
  * values still present in seed/demo data and older rows, so they must be
  * recognized too.
  */

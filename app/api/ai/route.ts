@@ -60,7 +60,7 @@ Your workspace currently has **0 active experiments**.
 To begin generating statistical demand signals:
 1. **Launch an Experiment**: Head to **[Experiments](/dashboard/experiments)** and deploy a multi-variant split test.
 2. **Drive Initial Traffic**: Direct target ICP traffic to your landing page variants.
-3. **Capture Signals**: The PoD Engine will automatically track scroll depth, CTA clicks, pricing table interactions, and pre-orders.
+3. **Capture Signals**: The PoD Engine will automatically track scroll depth, CTA clicks, pricing table interactions, and waitlist signups.
 
 Once visitors start interacting, I will compute statistical significance, variant lifts, and willingness-to-pay elasticity for you here.`;
   }

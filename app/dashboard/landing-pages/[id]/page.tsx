@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowLeft, Layout, Eye, MousePointerClick, TrendingUp, Clock, Pause, Play, Trash2, Edit3, Check, X, ExternalLink } from "lucide-react";
+import { ArrowLeft, Layout, Eye, MousePointerClick, TrendingUp, Pause, Play, Trash2, Edit3, Check, X, ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -207,13 +207,11 @@ export default function LandingPageDetailPage() {
       </div>
 
       {/* Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: "Visitors", value: page.visitors.toLocaleString(), icon: Eye },
           { label: "Conversions", value: page.conversions.toString(), icon: MousePointerClick },
           { label: "Conv. Rate", value: `${page.conversionRate}%`, icon: TrendingUp },
-          { label: "Bounce Rate", value: `${page.bounceRate}%`, icon: TrendingUp },
-          { label: "Avg Time", value: `${page.avgTimeOnPage}s`, icon: Clock },
         ].map((m, i) => {
           const Icon = m.icon;
           return (

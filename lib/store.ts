@@ -3,84 +3,6 @@
 import { create } from "zustand";
 import type { Experiment, ExperimentStatus, LandingPage, LandingPageStatus, Lead, LeadStatus } from "./types";
 
-export interface WizardState {
-  step: number;
-  productName: string;
-  oneLiner: string;
-  problem: string;
-  alternatives: string;
-  expectedPrice: string;
-  businessModel: string;
-  description: string;
-  selectedHypotheses: string[];
-  audienceConfig: Record<string, string>;
-  selectedVariants: string[];
-  budget: number;
-  channel: string[];
-  setStep: (step: number) => void;
-  updateField: (field: string, value: string | number | string[] | Record<string, string>) => void;
-  toggleHypothesis: (id: string) => void;
-  nextStep: () => void;
-  prevStep: () => void;
-  reset: () => void;
-  createProject: () => Promise<{ projectId: string; experimentId: string; landingPageSlug: string | null }>;
-}
-
-export const useWizardStore = create<WizardState>((set, get) => ({
-  step: 1,
-  productName: "",
-  oneLiner: "",
-  problem: "",
-  alternatives: "",
-  expectedPrice: "",
-  businessModel: "SaaS subscription",
-  description: "",
-  selectedHypotheses: [],
-  audienceConfig: {},
-  selectedVariants: [],
-  budget: 100,
-  channel: ["linkedin", "meta"],
-  setStep: (step) => set({ step }),
-  updateField: (field, value) => set((s) => ({ ...s, [field]: value })),
-  toggleHypothesis: (id) =>
-    set((s) => ({
-      selectedHypotheses: s.selectedHypotheses.includes(id)
-        ? s.selectedHypotheses.filter((h) => h !== id)
-        : [...s.selectedHypotheses, id],
-    })),
-  nextStep: () => set((s) => ({ step: Math.min(s.step + 1, 6) })),
-  prevStep: () => set((s) => ({ step: Math.max(s.step - 1, 1) })),
-  reset: () => set({ step: 1, productName: "", oneLiner: "", problem: "", alternatives: "", expectedPrice: "", businessModel: "", description: "", selectedHypotheses: [], audienceConfig: {}, selectedVariants: [], budget: 100, channel: [] }),
-  createProject: async () => {
-    const state = get();
-    const res = await fetch("/api/projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        productName: state.productName,
-        oneLiner: state.oneLiner,
-        description: state.description,
-        problem: state.problem,
-        alternatives: state.alternatives,
-        expectedPrice: state.expectedPrice,
-        businessModel: state.businessModel,
-        audienceConfig: state.audienceConfig,
-        budget: state.budget,
-        channel: state.channel,
-      }),
-    });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || "Failed to create project");
-    }
-    const json = await res.json();
-    return {
-      projectId: json.project.id,
-      experimentId: json.experiment.id,
-      landingPageSlug: json.landingPage?.slug ?? null,
-    };
-  },
-}));
 
 // ============================================================
 // Landing Page Store — backed by /api/landing-pages (Prisma DB)
@@ -170,7 +92,7 @@ export interface ExperimentStore {
   loading: boolean;
   error: string | null;
   fetchExperiments: (projectId?: string) => Promise<void>;
-  addExperiment: (experiment: Omit<Experiment, "variants" | "traffic" | "conversions" | "conversionRate" | "highIntentActions" | "highIntentRate" | "costPerAction"> & { channel?: string[] }) => Promise<void>;
+  addExperiment: (experiment: Omit<Experiment, "variants" | "traffic" | "conversions" | "conversionRate" | "highIntentActions" | "highIntentRate"> & { channel?: string[] }) => Promise<void>;
   updateExperiment: (id: string, updates: Partial<Experiment>) => Promise<void>;
   deleteExperiment: (id: string) => Promise<void>;
   updateExperimentStatus: (id: string, status: ExperimentStatus) => Promise<void>;

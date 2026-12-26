@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Plus, Layout, TrendingUp, Clock, MousePointerClick, Eye, MoreVertical, Trash2, Pause, Play, FlaskConical, ArrowRight } from "lucide-react";
+import { Plus, Layout, MousePointerClick, Eye, MoreVertical, Trash2, Pause, Play, FlaskConical, ArrowRight } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -64,8 +64,6 @@ export default function LandingPagesPage() {
   const filtered = filter === "all" ? safeLandingPages : safeLandingPages.filter((lp) => lp.status === filter);
   const totalVisitors = safeLandingPages.reduce((s, p) => s + (p?.visitors || 0), 0);
   const totalConversions = safeLandingPages.reduce((s, p) => s + (p?.conversions || 0), 0);
-  const avgBounce = safeLandingPages.length ? Math.round(safeLandingPages.reduce((s, p) => s + (p?.bounceRate || 0), 0) / safeLandingPages.length) : 0;
-  const avgTime = safeLandingPages.length ? Math.round(safeLandingPages.reduce((s, p) => s + (p?.avgTimeOnPage || 0), 0) / safeLandingPages.length) : 0;
 
   return (
     <div className="space-y-6">
@@ -99,12 +97,10 @@ export default function LandingPagesPage() {
 
       {/* Summary Stats */}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4">
         {[
           { label: "Total Visitors", value: totalVisitors.toLocaleString(), icon: Eye },
           { label: "Total Conversions", value: totalConversions.toLocaleString(), icon: MousePointerClick },
-          { label: "Avg Bounce Rate", value: `${avgBounce}%`, icon: TrendingUp },
-          { label: "Avg Time on Page", value: `${avgTime}s`, icon: Clock },
         ].map((m) => {
           const Icon = m.icon;
           return (
@@ -145,8 +141,6 @@ export default function LandingPagesPage() {
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     <div className="bg-surface-elevated rounded-lg p-2.5"><p className="text-[10px] text-text-tertiary mb-0.5">Visitors</p><p className="text-sm font-bold font-mono">{page.visitors.toLocaleString()}</p></div>
                     <div className="bg-surface-elevated rounded-lg p-2.5"><p className="text-[10px] text-text-tertiary mb-0.5">Conversions</p><p className="text-sm font-bold font-mono">{page.conversions}</p></div>
-                    <div className="bg-surface-elevated rounded-lg p-2.5"><p className="text-[10px] text-text-tertiary mb-0.5">Bounce Rate</p><p className="text-sm font-bold font-mono">{page.bounceRate}%</p></div>
-                    <div className="bg-surface-elevated rounded-lg p-2.5"><p className="text-[10px] text-text-tertiary mb-0.5">Avg Time</p><p className="text-sm font-bold font-mono">{page.avgTimeOnPage}s</p></div>
                   </div>
                   <div>
                     <div className="flex items-center justify-between text-[10px] text-text-tertiary mb-1"><span>Conversion Rate</span><span>{page.conversionRate}%</span></div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Plus, FlaskConical, Search, BarChart3, Users, MousePointerClick,
-  AlertCircle, RefreshCw, Layout, Eye, Clock, ExternalLink, ArrowRight, Sparkles, Megaphone,
+  AlertCircle, RefreshCw, Layout, Eye, ExternalLink, ArrowRight, Sparkles, Megaphone,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -149,12 +149,6 @@ export default function ExperimentsPage() {
   // Landing page aggregated metrics
   const totalPageVisitors = safeLandingPages.reduce((s, p) => s + (p?.visitors || 0), 0);
   const totalPageConversions = safeLandingPages.reduce((s, p) => s + (p?.conversions || 0), 0);
-  const avgBounce = safeLandingPages.length
-    ? Math.round(safeLandingPages.reduce((s, p) => s + (p?.bounceRate || 0), 0) / safeLandingPages.length)
-    : 0;
-  const avgTime = safeLandingPages.length
-    ? Math.round(safeLandingPages.reduce((s, p) => s + (p?.avgTimeOnPage || 0), 0) / safeLandingPages.length)
-    : 0;
 
   return (
     <div className="space-y-6">
@@ -406,12 +400,10 @@ export default function ExperimentsPage() {
       {/* ========================================================================= */}
       {viewMode === "pages" && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             {[
               { label: "Total Page Visitors", value: totalPageVisitors.toLocaleString(), icon: Eye },
               { label: "Total Conversions", value: totalPageConversions.toLocaleString(), icon: MousePointerClick },
-              { label: "Avg Bounce Rate", value: `${avgBounce}%`, icon: BarChart3 },
-              { label: "Avg Time on Page", value: `${avgTime}s`, icon: Clock },
             ].map((m) => {
               const Icon = m.icon;
               return (

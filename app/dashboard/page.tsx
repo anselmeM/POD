@@ -49,7 +49,6 @@ export default function DashboardPage() {
   const user = session?.user;
   const { experiments, error, fetchExperiments } = useExperimentStore();
   const [project, setProject] = useState<Project | null>(null);
-  const [loadingDemo, setLoadingDemo] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [activityLogs, setActivityLogs] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
@@ -101,20 +100,6 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchAllDashboardData();
   }, [fetchAllDashboardData]);
-
-  const handleLoadDemoData = async () => {
-    setLoadingDemo(true);
-    try {
-      const res = await fetch("/api/demo/seed", { method: "POST" });
-      if (res.ok) {
-        fetchAllDashboardData();
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoadingDemo(false);
-    }
-  };
 
   const safeExperiments = Array.isArray(experiments) ? experiments : [];
 
@@ -205,7 +190,7 @@ export default function DashboardPage() {
               {greeting}, {displayName}
             </h1>
             <Badge variant="blue" className="text-[10px] font-mono uppercase tracking-wider">
-              Solo Founder Command
+              FirstMileDev Command
             </Badge>
           </div>
           <p className="text-sm text-text-secondary">
@@ -229,19 +214,6 @@ export default function DashboardPage() {
               <span>Launch in 60s</span>
             </Button>
           </Link>
-
-          {safeExperiments.length === 0 && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleLoadDemoData}
-              disabled={loadingDemo}
-              className="text-xs h-9 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 mr-1 ${loadingDemo ? "animate-spin" : ""}`} />
-              <span>{loadingDemo ? "Seeding..." : "Load Demo Dataset"}</span>
-            </Button>
-          )}
         </div>
       </motion.div>
 

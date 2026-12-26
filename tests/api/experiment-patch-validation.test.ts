@@ -53,7 +53,6 @@ describe("PATCH /api/experiments/[id] — evidence integrity & validation", () =
         conversionRate: 100,
         highIntentActions: 5,
         highIntentRate: 100,
-        costPerAction: 0,
       }),
       params
     );

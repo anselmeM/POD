@@ -66,8 +66,6 @@ describe("Audiences, History, and AI Conversations API", () => {
       {
         id: "proj-1",
         name: "AI Reporting Copilot",
-        podScore: 82,
-        confidence: 85,
         updatedAt: new Date("2026-02-01"),
         experiments: [
           {
@@ -80,6 +78,7 @@ describe("Audiences, History, and AI Conversations API", () => {
             highIntentRate: 0.03,
             insights: [{ content: "Strong intent detected from SaaS founders." }],
             variants: [],
+            _count: { leads: 2 },
           },
         ],
       },
@@ -90,8 +89,10 @@ describe("Audiences, History, and AI Conversations API", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.data).toHaveLength(1);
-    expect(json.data[0].verdict).toBe("Strong Demand");
-    expect(json.data[0].score).toBe(82);
+    // Shared scoring: 35 sample + 25 conversion + ~9.4 high-intent + 1 lead volume ≈ 70 → Promising
+    expect(json.data[0].verdict).toBe("Promising");
+    expect(json.data[0].score).toBe(70);
+    expect(json.data[0].status).toBe("blue");
   });
 
   it("GET /api/ai/conversations returns list of threads", async () => {

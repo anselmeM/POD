@@ -22,7 +22,7 @@
  *
  * 3. Graceful Auto-Healing:
  *    If an authenticated user has zero workspaces in the database (e.g. after a manual
- *    database reset or external import), this resolver creates a new `"trial"`
+ *    database reset or external import), this resolver creates a new default
  *    workspace and grants them the `"owner"` role without throwing 500 errors.
  */
 

@@ -5,7 +5,7 @@
  *
  * Route: POST /api/webhooks/test
  *
- * Allows solo founders and developers to test outbound conversion payloads
+ * Allows teams and developers to test outbound conversion payloads
  * to their webhook receptors (Zapier, Make, n8n, Meta CAPI receiver,
  * Google Ads webhook intake, LinkedIn webhook, etc.) with 1 click.
  */

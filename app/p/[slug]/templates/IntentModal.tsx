@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowRight, CheckCircle2, X, Sparkles, MessageSquare, DollarSign, ChevronRight
+  ArrowRight, CheckCircle2, X, MessageSquare, DollarSign, ChevronRight
 } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
 import { parseSurveyConfig } from "@/lib/survey";
@@ -196,9 +196,9 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                   <div className="flex items-center gap-2">
                     <span className={`px-2 py-0.5 rounded-full font-medium ${step === 1 ? "bg-blue/20 text-blue border border-blue/30" : "text-slate-400"}`}>1. Bottleneck</span>
                     <ChevronRight className="w-3 h-3 text-slate-600" />
-                    <span className={`px-2 py-0.5 rounded-full font-medium ${step === 2 ? "bg-blue/20 text-blue border border-blue/30" : "text-slate-400"}`}>2. Valuation</span>
+                    <span className={`px-2 py-0.5 rounded-full font-medium ${step === 2 ? "bg-blue/20 text-blue border border-blue/30" : "text-slate-400"}`}>2. Pricing</span>
                     <ChevronRight className="w-3 h-3 text-slate-600" />
-                    <span className={`px-2 py-0.5 rounded-full font-medium ${step === 3 ? "bg-blue/20 text-blue border border-blue/30" : "text-slate-400"}`}>3. Reservation</span>
+                    <span className={`px-2 py-0.5 rounded-full font-medium ${step === 3 ? "bg-blue/20 text-blue border border-blue/30" : "text-slate-400"}`}>3. Details</span>
                   </div>
                   {step < 3 && (
                     <button
@@ -221,7 +221,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                     {survey.problem.label}
                   </h2>
                   <p className="text-xs text-slate-300 mb-5 leading-relaxed">
-                    Help us tailor our upcoming release to solve your most critical bottleneck first.
+                    Your answer helps us understand which problems matter most.
                   </p>
 
                   <div className="space-y-2 mb-4">
@@ -267,7 +267,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                       onClick={() => setStep(3)}
                       className="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
                     >
-                      Skip directly to access
+                      Skip to contact details
                     </button>
                     <button
                       type="button"
@@ -275,7 +275,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                       disabled={!selectedProblem || (selectedProblem === "Other" && !customProblem.trim())}
                       className="py-2.5 px-5 rounded-xl bg-blue hover:bg-blue/90 text-white font-semibold text-sm transition-all disabled:opacity-40 flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span>Next: Valuation</span>
+                      <span>Next: Pricing</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -291,7 +291,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                     {survey.price.label}
                   </h2>
                   <p className="text-xs text-slate-300 mb-5 leading-relaxed">
-                    Founding members lock in their selected tier for life upon release.
+                    Your answer helps us understand willingness to pay — no payment is taken.
                   </p>
 
                   <div className="grid grid-cols-2 gap-2.5 mb-4">
@@ -356,7 +356,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                       disabled={!selectedPrice}
                       className="py-2.5 px-5 rounded-xl bg-blue hover:bg-blue/90 text-white font-semibold text-sm transition-all disabled:opacity-40 flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span>Next: Reserve Access</span>
+                      <span>Next: Details</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -368,7 +368,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                   {surveyEnabled && (effectiveProblem || selectedPrice) && (
                     <div className="mb-4 px-3 py-2 rounded-xl bg-blue/10 border border-blue/20 text-xs text-blue flex items-center justify-between">
                       <span className="truncate max-w-[280px]">
-                        Target: {selectedPrice || "Standard"} • {effectiveProblem ? effectiveProblem.slice(0, 24) + "..." : "Early Access"}
+                        Target: {selectedPrice || "Not specified"} • {effectiveProblem ? effectiveProblem.slice(0, 24) + "..." : "Not specified"}
                       </span>
                       <button
                         type="button"
@@ -380,15 +380,11 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                     </div>
                   )}
 
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue/10 border border-blue/20 text-xs font-semibold text-blue mb-4">
-                    <Sparkles className="w-3.5 h-3.5" /> Early Access Priority
-                  </div>
-
                   <h2 className="text-2xl font-bold text-white mb-2">
-                    Join the Private Beta
+                    Share your details
                   </h2>
                   <p className="text-sm text-slate-300 mb-6 leading-relaxed">
-                    We are onboarding our founding cohort this week. Reserve your spot to lock in 50% lifetime discount pricing.
+                    We&apos;ll use your details to follow up about this concept.
                   </p>
 
                   <form onSubmit={handleSubmit} className="space-y-4">
@@ -399,7 +395,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                       <input
                         type="text"
                         required
-                        placeholder="Alex Morgan"
+                        placeholder="Your name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue text-sm"
@@ -413,7 +409,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                       <input
                         type="email"
                         required
-                        placeholder="alex@company.com"
+                        placeholder="you@company.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue text-sm"
@@ -427,7 +423,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                         </label>
                         <input
                           type="text"
-                          placeholder="Acme Inc."
+                          placeholder="Company name"
                           value={company}
                           onChange={(e) => setCompany(e.target.value)}
                           className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue text-sm"
@@ -439,7 +435,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                         </label>
                         <input
                           type="text"
-                          placeholder="Head of Ops"
+                          placeholder="Your role"
                           value={role}
                           onChange={(e) => setRole(e.target.value)}
                           className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-blue text-sm"
@@ -462,7 +458,7 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                         "Confirming..."
                       ) : (
                         <>
-                          <span>{page.cta} — Get Priority Access</span>
+                          <span>{page.cta}</span>
                           <ArrowRight className="w-4 h-4" />
                         </>
                       )}
@@ -477,10 +473,10 @@ export function IntentModal({ page, isOpen, onClose }: IntentModalProps) {
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h3 className="text-2xl font-bold text-white mb-2">
-                You&apos;re on the priority list!
+                Thanks — we&apos;ve got your details.
               </h3>
               <p className="text-sm text-slate-300 mb-6 leading-relaxed max-w-sm mx-auto">
-                We&apos;ve recorded your priority reservation for {email}.
+                We&apos;ve recorded your response for {email}.
               </p>
               <div>
                 <button

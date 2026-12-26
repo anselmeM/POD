@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
 import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
 import { AccentBadge, BrandMark } from "./branding";
 import { IntentModal } from "./IntentModal";
 
+/** Layout-only template: problem copy comes from the page fields (no hardcoded claims). */
 export function ProblemTemplate({ page }: { page: LandingPage }) {
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -41,21 +42,6 @@ export function ProblemTemplate({ page }: { page: LandingPage }) {
           />
           <h1 className="text-4xl md:text-5xl font-bold mb-6">{page.headline}</h1>
           <p className="text-xl text-slate-300">{page.subheadline}</p>
-        </motion.div>
-        <motion.div variants={fadeIn} className="space-y-4 mb-16">
-          {[
-            "Manual processes waste hours every week",
-            "Data scattered across multiple disconnected tools",
-            "Reports are outdated by the time leadership sees them",
-          ].map((p, i) => (
-            <div
-              key={i}
-              className="flex items-start gap-3 p-4 rounded-xl bg-slate-900/50 border border-slate-800"
-            >
-              <CheckCircle2 className="w-5 h-5 text-red-400 mt-0.5 flex-shrink-0" />
-              <p className="text-slate-300">{p}</p>
-            </div>
-          ))}
         </motion.div>
         <motion.div variants={fadeIn} className="text-center">
           <button

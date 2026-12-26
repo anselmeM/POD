@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import type { LandingPage } from "@/lib/types";
 import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
@@ -47,7 +46,7 @@ export function MinimalTemplate({ page }: { page: LandingPage }) {
         </motion.p>
         <motion.div
           variants={fadeIn}
-          className="flex flex-col sm:flex-row gap-3 justify-center"
+          className="flex justify-center"
         >
           <button
             onClick={handleCta}
@@ -56,12 +55,6 @@ export function MinimalTemplate({ page }: { page: LandingPage }) {
           >
             {page.cta}
           </button>
-          <Link
-            href="/dashboard"
-            className="px-6 py-3 border border-slate-200 text-slate-600 font-medium rounded-lg hover:bg-slate-50 transition-colors"
-          >
-            Learn more
-          </Link>
         </motion.div>
       </motion.div>
       <IntentModal page={page} isOpen={modalOpen} onClose={() => setModalOpen(false)} />

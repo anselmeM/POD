@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Shield } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { LandingPage } from "@/lib/types";
 import { fadeIn, stagger, getStoredTrackingParams, accentOf } from "./shared";
 import { AccentBadge, BrandMark } from "./branding";
 import { IntentModal } from "./IntentModal";
 
+/** Layout-only template: pricing claims come from page fields, not hardcoded offers. */
 export function PricingTemplate({ page }: { page: LandingPage }) {
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -35,7 +36,7 @@ export function PricingTemplate({ page }: { page: LandingPage }) {
         <BrandMark name={page.brandName} className="text-slate-400" />
         <motion.div variants={fadeIn} className="mb-8">
           <AccentBadge
-            label={page.positioning || "Pricing Plan"}
+            label={page.positioning || "Pricing"}
             color={accentOf(page, "#22c55e")}
           />
         </motion.div>
@@ -55,25 +56,8 @@ export function PricingTemplate({ page }: { page: LandingPage }) {
           variants={fadeIn}
           className="p-8 rounded-2xl bg-slate-900/50 border border-slate-800 mb-10"
         >
-          <div className="flex items-center justify-center gap-2 mb-6">
-            <Shield className="w-5 h-5 text-green-400" />
-            <span className="text-sm text-green-400">14-day free trial · Cancel anytime</span>
-          </div>
-          <ul className="space-y-3 text-left max-w-sm mx-auto mb-8">
-            {[
-              "Unlimited automated reports",
-              "Full multi-tool data sync",
-              "Priority 24/7 Slack support",
-              "Executive PDF exports",
-            ].map((f, i) => (
-              <li key={i} className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue" />
-                <span className="text-slate-300">{f}</span>
-              </li>
-            ))}
-          </ul>
           <button
-            onClick={() => handleCta("Starter")}
+            onClick={() => handleCta("Pricing")}
             style={{ backgroundColor: accentOf(page) }}
             className="px-8 py-4 hover:opacity-90 text-white font-semibold rounded-xl text-lg transition-all w-full cursor-pointer"
           >

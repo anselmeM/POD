@@ -74,7 +74,7 @@ describe("Flagship Features: Waitlist Telemetry & Instant AI Smoke Test", () => 
         id: "lp-101",
         slug: "loom-for-code",
         name: "Loom for Code",
-        headline: "Review PRs 5x Faster",
+        headline: "Review PRs Faster",
         visitors: 10,
         conversions: 2,
         experimentId: "exp-001",

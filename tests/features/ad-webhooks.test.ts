@@ -202,7 +202,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
 
     it("returns sample schema when no URL is provided", async () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-        user: { id: "usr-1", email: "founder@pod.app" },
+        user: { id: "usr-1", email: "member@example.com" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
         role: "owner",
       });
@@ -221,7 +221,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
 
     it("rejects invalid URL format", async () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-        user: { id: "usr-1", email: "founder@pod.app" },
+        user: { id: "usr-1", email: "member@example.com" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
         role: "owner",
       });
@@ -237,7 +237,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
 
     it("dispatches live ping to destination URL and measures latency", async () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-        user: { id: "usr-1", email: "founder@pod.app" },
+        user: { id: "usr-1", email: "member@example.com" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
         role: "owner",
       });
@@ -262,7 +262,7 @@ describe("Ad Network Conversion Webhooks Engine", () => {
 
     it("GET returns sample payload for documentation", async () => {
       (getAuthenticatedWorkspace as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-        user: { id: "usr-1", email: "founder@pod.app" },
+        user: { id: "usr-1", email: "member@example.com" },
         workspace: { id: "ws-1", name: "Founder Workspace" },
         role: "owner",
       });

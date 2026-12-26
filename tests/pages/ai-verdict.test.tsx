@@ -55,7 +55,7 @@ describe("AI Verdict & Analyst page", () => {
                   {
                     id: "ins-001",
                     title: "High Conversion on LinkedIn",
-                    content: "Audience shows 8.4% conversion.",
+                    content: "Recorded conversion is strong.",
                     confidence: 90,
                     type: "demand",
                   },

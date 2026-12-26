@@ -49,7 +49,7 @@ describe("useLandingPageStore", () => {
     const { updateLandingPage } = useLandingPageStore.getState();
     await updateLandingPage("lp-001", { headline: "Changed" });
     const { landingPages } = useLandingPageStore.getState();
-    expect(landingPages.find((lp) => lp.id === "lp-002")?.headline).toBe("Reduce Weekly Reporting Time by 50%");
+    expect(landingPages.find((lp) => lp.id === "lp-002")?.headline).toBe("Weekly reporting without the manual work");
   });
 
   it("updates status of a landing page", async () => {

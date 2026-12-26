@@ -24,7 +24,7 @@ export const testLandingPages: LandingPage[] = [
     projectId: "proj-001",
     name: "Variant B — Automation",
     template: "problem",
-    headline: "Reduce Weekly Reporting Time by 50%",
+    headline: "Weekly reporting without the manual work",
     subheadline: "Your AI copilot for operational reporting.",
     cta: "Start Free Trial",
     positioning: "Automation + Time Savings",

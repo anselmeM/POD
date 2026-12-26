@@ -17,6 +17,7 @@ import { createHash } from "crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { prisma } from "@/lib/prisma";
+import { resolveAppUrl } from "@/lib/app-url";
 
 /**
  * True when the given IP literal is a public routable address. Rejects
@@ -158,13 +159,16 @@ export function hashForAdNetwork(value: string): string {
 export function formatMetaCapiPayload(data: AdConversionData) {
   const ts = Math.floor((data.timestamp || Date.now()) / 1000);
   const emailHash = data.email ? hashForAdNetwork(data.email) : undefined;
+  const appUrl = resolveAppUrl();
   const firstName = data.name ? data.name.split(" ")[0] : undefined;
   const firstNameHash = firstName ? hashForAdNetwork(firstName) : undefined;
 
   return {
     event_name: "Lead",
     event_time: ts,
-    event_source_url: data.landingPageUrl || `https://pod.app/p/${data.landingPageSlug || "smoke-test"}`,
+    event_source_url:
+      data.landingPageUrl ||
+      (appUrl ? `${appUrl}/p/${data.landingPageSlug || "smoke-test"}` : undefined),
     action_source: "website",
     user_data: {
       em: emailHash ? [emailHash] : [],

@@ -113,6 +113,10 @@ export default function ExperimentDetailPage() {
 
   const primaryLandingPage = experiment.landingPages?.[0] ?? null;
   const primarySlug: string | null = primaryLandingPage?.slug ?? null;
+  const projectIdForNewPage = experiment.projectId || experiment.project?.id;
+  const newPageHref = projectIdForNewPage
+    ? `/dashboard/landing-pages/new?projectId=${encodeURIComponent(projectIdForNewPage)}&experimentId=${encodeURIComponent(experiment.id)}`
+    : "/dashboard/landing-pages/new";
 
   return (
     <div className="space-y-8">
@@ -146,7 +150,7 @@ export default function ExperimentDetailPage() {
               </Button>
             </Link>
           ) : (
-            <Link href="/dashboard/landing-pages/new">
+            <Link href={newPageHref}>
               <Button className="bg-blue hover:bg-blue/90 text-white font-semibold gap-2 shadow-sm text-xs cursor-pointer">
                 <Layout className="w-3.5 h-3.5" />
                 <span>Create Smoke Page</span>
@@ -400,7 +404,7 @@ export default function ExperimentDetailPage() {
                 </Button>
               </Link>
             ) : (
-              <Link href="/dashboard/landing-pages/new">
+              <Link href={newPageHref}>
                 <Button size="sm" className="gap-1.5 text-xs w-full sm:w-auto cursor-pointer bg-blue hover:bg-blue/90 text-white">
                   <Layout className="w-3.5 h-3.5" />
                   <span>Create Smoke Page</span>
@@ -426,7 +430,7 @@ export default function ExperimentDetailPage() {
                       </Button>
                     </Link>
                   )}
-                  <Link href="/dashboard/landing-pages/new">
+                  <Link href={newPageHref}>
                     <Button size="sm" className="gap-1.5 text-xs cursor-pointer bg-blue hover:bg-blue/90 text-white">
                       <Layout className="w-3.5 h-3.5" />
                       <span>Create Landing Page</span>
@@ -550,7 +554,7 @@ export default function ExperimentDetailPage() {
               {!primarySlug && (
                 <p className="text-xs text-text-tertiary">
                   No landing page yet for this experiment —{" "}
-                  <Link href="/dashboard/landing-pages/new" className="text-blue hover:underline">
+                  <Link href={newPageHref} className="text-blue hover:underline">
                     create a smoke page
                   </Link>{" "}
                   first, then tracked links will appear here.

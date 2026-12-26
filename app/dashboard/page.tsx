@@ -340,10 +340,10 @@ export default function DashboardPage() {
                 </Link>
               ) : (
                 <Link
-                  href="/dashboard/landing-pages/new"
+                  href="/dashboard/experiments/new"
                   className="text-blue hover:underline flex items-center gap-1 transition-colors font-medium"
                 >
-                  Create Smoke Page <ArrowRight className="w-3 h-3" />
+                  Create Smoke Test <ArrowRight className="w-3 h-3" />
                 </Link>
               )}
               <Link

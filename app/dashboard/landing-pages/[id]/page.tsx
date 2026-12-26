@@ -128,7 +128,7 @@ export default function LandingPageDetailPage() {
       <div className="text-center py-20">
         <Layout className="w-10 h-10 text-text-tertiary mx-auto mb-4" />
         <h2 className="text-lg font-semibold mb-2">Landing page not found</h2>
-        <Link href="/dashboard/landing-pages"><Button variant="secondary">Back to Landing Pages</Button></Link>
+        <Link href="/dashboard/experiments?view=pages"><Button variant="secondary">Back to Pages</Button></Link>
       </div>
     );
   }
@@ -176,7 +176,7 @@ export default function LandingPageDetailPage() {
 
   const handleDelete = () => {
     deleteLandingPage(page.id);
-    router.push("/dashboard/landing-pages");
+    router.push("/dashboard/experiments?view=pages");
   };
 
   return (
@@ -184,7 +184,7 @@ export default function LandingPageDetailPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard/landing-pages"><Button variant="ghost" size="icon"><ArrowLeft className="w-4 h-4" /></Button></Link>
+          <Link href="/dashboard/experiments?view=pages"><Button variant="ghost" size="icon"><ArrowLeft className="w-4 h-4" /></Button></Link>
           <div>
             <div className="flex items-center gap-2 mb-1">
               <h1 className="text-2xl font-bold">{page.name}</h1>

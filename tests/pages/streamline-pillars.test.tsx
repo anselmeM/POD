@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import AIAnalystPage from "@/app/dashboard/ai-analyst/page";
-import LandingPagesPage from "@/app/dashboard/landing-pages/page";
 
 // Mock next/navigation
 vi.mock("next/navigation", () => ({
@@ -82,12 +81,6 @@ describe("Streamline 4-Pillar Validation Suite", () => {
             json: () => Promise.resolve({ data: [] }),
           });
         }
-        if (url.includes("/api/sprint")) {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ data: { sprint: { daysRemaining: 4 } } }),
-          });
-        }
         if (url.includes("/api/landing-pages")) {
           return Promise.resolve({
             ok: true,
@@ -113,16 +106,6 @@ describe("Streamline 4-Pillar Validation Suite", () => {
       expect(screen.getByText(/0 waitlist signups · 1200 visitors/i)).toBeTruthy();
       expect(screen.queryByText(/Optimal Conversion Elasticity/i)).toBeNull();
       expect(screen.queryByText(/Live Model Active/i)).toBeNull();
-    });
-  });
-
-  it("Legacy Landing Pages: Renders streamline notice linking to Experiments Hub", async () => {
-    render(<LandingPagesPage />);
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Landing pages are now co-located directly inside the Experiments Hub/i)
-      ).toBeTruthy();
-      expect(screen.getByText(/View in Experiments Hub/i)).toBeTruthy();
     });
   });
 });

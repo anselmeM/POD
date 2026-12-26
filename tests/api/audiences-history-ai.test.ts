@@ -4,7 +4,6 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     project: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
-    audience: { findUnique: vi.fn(), create: vi.fn(), upsert: vi.fn() },
     user: { findUnique: vi.fn(), findFirst: vi.fn() },
     workspace: { create: vi.fn(), findUnique: vi.fn() },
     workspaceMember: { create: vi.fn(), findFirst: vi.fn() },
@@ -16,7 +15,7 @@ vi.mock("@/lib/prisma", () => ({
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-describe("Audiences, History, and AI Conversations API", () => {
+describe("History and AI Conversations API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
@@ -33,32 +32,6 @@ describe("Audiences, History, and AI Conversations API", () => {
         },
       ],
     });
-  });
-
-  it("GET /api/audiences returns audience and segments", async () => {
-    (prisma.project.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "proj-1" });
-    (prisma.audience.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-      id: "aud-1",
-      primarySegment: "SaaS Ops Leaders",
-      jobTitle: "VP Operations",
-      industry: "SaaS",
-      companySize: "50-200",
-      geography: "US",
-      seniority: "VP",
-      interests: JSON.stringify(["Automation"]),
-      painPoints: JSON.stringify(["Manual reports"]),
-      segments: [
-        { id: "seg-1", name: "Ops Leaders", description: "B2B SaaS Ops", reach: 10000, intentScore: 85, status: "active" },
-      ],
-    });
-
-    const { GET } = await import("@/app/api/audiences/route");
-    const req = { url: "http://localhost:3000/api/audiences" } as never;
-    const res = await GET(req);
-    expect(res.status).toBe(200);
-    const json = await res.json();
-    expect(json.audience.primarySegment).toBe("SaaS Ops Leaders");
-    expect(json.segments).toHaveLength(1);
   });
 
   it("GET /api/history returns aggregated validation items from Prisma", async () => {

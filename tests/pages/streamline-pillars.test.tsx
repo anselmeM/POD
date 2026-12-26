@@ -82,12 +82,6 @@ describe("Streamline 4-Pillar Validation Suite", () => {
             json: () => Promise.resolve({ data: [] }),
           });
         }
-        if (url.includes("/api/audiences")) {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ data: [] }),
-          });
-        }
         if (url.includes("/api/sprint")) {
           return Promise.resolve({
             ok: true,

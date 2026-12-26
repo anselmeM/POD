@@ -8,9 +8,6 @@ import { Button } from "@/components/ui/button";
 import { useLeadStore } from "@/lib/store";
 import { apiGet } from "@/lib/api-client";
 import type {
-  AudiencesResponse,
-  AudienceProfile,
-  AudienceSegment,
   FunnelResponse,
   FunnelStage,
   LeadStatus,
@@ -19,12 +16,9 @@ import type {
   SurveyAnalyticsResponse,
 } from "@/lib/types";
 import {
-  Users, Target, TrendingUp, Search, Filter, AlertCircle, RefreshCw,
-  Globe, Building2, Briefcase, Activity, Zap, ExternalLink, ArrowRight,
-  MousePointerClick, BarChart3, Download, CreditCard, MessageSquare, DollarSign, Quote, Sparkles,
+  Users, Target, TrendingUp, Search, AlertCircle, RefreshCw,
+  Activity, Download, MessageSquare, Quote,
 } from "lucide-react";
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
-import Link from "next/link";
 
 const strengthColors: Record<string, string> = {
   none: "var(--text-tertiary)", weak: "var(--red)", moderate: "var(--amber)", strong: "var(--blue)", very_strong: "var(--green)",
@@ -75,18 +69,13 @@ export const dynamic = "force-dynamic";
 export default function LeadsPage() {
   const { leads, loading: leadsLoading, error: leadsError, fetchLeads } = useLeadStore();
 
-  // Tab State: "leads" | "attribution" | "signals"
-  const [activeTab, setActiveTab] = useState<"leads" | "attribution" | "signals">("leads");
+  // Tab State: "leads" | "signals"
+  const [activeTab, setActiveTab] = useState<"leads" | "signals">("leads");
 
   // Leads CRM State
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-
-  // Attribution & Audience State
-  const [audience, setAudience] = useState<AudienceProfile | null>(null);
-  const [segments, setSegments] = useState<AudienceSegment[]>([]);
-  const [audienceLoading, setAudienceLoading] = useState(false);
 
   // Signals State
   const [funnel, setFunnel] = useState<FunnelStage[]>([]);
@@ -102,25 +91,11 @@ export default function LeadsPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab");
-      if (tabParam === "attribution" || tabParam === "signals" || tabParam === "leads") {
+      if (tabParam === "signals" || tabParam === "leads") {
         setActiveTab(tabParam);
       }
     }
   }, []);
-
-  // Fetch Audience data if switching to attribution tab
-  useEffect(() => {
-    if (activeTab === "attribution" && segments.length === 0) {
-      setAudienceLoading(true);
-      apiGet<AudiencesResponse>("/api/audiences")
-        .then((data) => {
-          setAudience(data?.audience || null);
-          setSegments(Array.isArray(data?.segments) ? data.segments : []);
-        })
-        .catch(() => {})
-        .finally(() => setAudienceLoading(false));
-    }
-  }, [activeTab, segments.length]);
 
   // Fetch Signals, Funnel & Survey Analytics if switching to signals tab
   useEffect(() => {
@@ -163,18 +138,10 @@ export default function LeadsPage() {
   const avgIntent = safeLeads.length > 0 ? Math.round(safeLeads.reduce((s, l) => s + (l.intentScore || 0), 0) / safeLeads.length) : 0;
   const qualified = safeLeads.filter((l) => l.status === "qualified" || l.status === "converted").length;
 
-  const safeSegments = Array.isArray(segments) ? segments : [];
-  const totalReach = safeSegments.reduce((s, seg) => s + (seg?.reach || 0), 0);
-  const reachData = safeSegments.map((seg) => ({
-    name: (seg?.name || "").length > 15 ? (seg?.name || "").slice(0, 15) + "…" : (seg?.name || ""),
-    reach: seg?.reach || 0,
-    intent: seg?.intentScore || 0,
-  }));
-
   const safeFunnel = Array.isArray(funnel) ? funnel : [];
   const maxCount = safeFunnel.length > 0 ? Math.max(...safeFunnel.map((s) => s?.count || 0), 1) : 1;
 
-  const switchTab = (tab: "leads" | "attribution" | "signals") => {
+  const switchTab = (tab: "leads" | "signals") => {
     setActiveTab(tab);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
@@ -217,11 +184,11 @@ export default function LeadsPage() {
         <div>
           <h1 className="text-2xl font-bold">Demand & Signals</h1>
           <p className="text-sm text-text-secondary">
-            Customer interest, traffic attribution, and behavioral telemetry.
+            Customer interest and behavioral telemetry.
           </p>
         </div>
 
-        {/* 3-Tab Pill Switcher */}
+        {/* 2-Tab Pill Switcher */}
         <div className="flex items-center p-1 rounded-xl bg-surface-elevated/70 border border-border">
           <button
             type="button"
@@ -234,18 +201,6 @@ export default function LeadsPage() {
           >
             <Users className="w-3.5 h-3.5" />
             <span>Leads CRM ({safeLeads.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => switchTab("attribution")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              activeTab === "attribution"
-                ? "bg-surface text-[var(--dash-text-primary)] shadow-xs border border-border"
-                : "text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
-            }`}
-          >
-            <Globe className="w-3.5 h-3.5" />
-            <span>Attribution & Channels</span>
           </button>
           <button
             type="button"
@@ -451,94 +406,7 @@ export default function LeadsPage() {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 2: ATTRIBUTION & AUDIENCE */}
-      {/* ========================================================================= */}
-      {activeTab === "attribution" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { label: "Tracked Channels", value: "5 Platforms", icon: Globe },
-              { label: "Total Reach", value: totalReach.toLocaleString(), icon: Target },
-              { label: "Active Segments", value: safeSegments.length, icon: Users },
-              { label: "Attribution Precision", value: "100% 1st-Party", icon: TrendingUp },
-            ].map((m) => {
-              const Icon = m.icon;
-              return (
-                <Card key={m.label}>
-                  <CardContent className="p-4 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-blue/10 flex items-center justify-center">
-                      <Icon className="w-4 h-4 text-blue" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-text-tertiary">{m.label}</p>
-                      <p className="text-lg font-bold font-mono">{m.value}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-
-          <div className="grid lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader><CardTitle>Audience Segment Reach</CardTitle></CardHeader>
-              <CardContent>
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={reachData} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                      <XAxis type="number" tick={{ fill: "var(--color-text-secondary)", fontSize: 11 }} />
-                      <YAxis type="category" dataKey="name" tick={{ fill: "var(--color-text-secondary)", fontSize: 11 }} width={100} />
-                      <Tooltip contentStyle={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", color: "var(--color-text-primary)", borderRadius: 8, fontSize: 12 }} />
-                      <Bar dataKey="reach" fill="var(--color-blue)" radius={[0, 4, 4, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Primary Segment Specs */}
-            <Card>
-              <CardHeader><CardTitle>Target Persona Blueprint</CardTitle></CardHeader>
-              <CardContent className="space-y-4">
-                {audience ? (
-                  <>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-xs text-text-tertiary flex items-center gap-1"><Target className="w-3 h-3" />Target</p>
-                        <p className="text-sm font-medium">{audience.primarySegment}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-text-tertiary flex items-center gap-1"><Briefcase className="w-3 h-3" />Job Title</p>
-                        <p className="text-sm">{audience.jobTitle}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-text-tertiary flex items-center gap-1"><Building2 className="w-3 h-3" />Industry</p>
-                        <p className="text-sm">{audience.industry}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-text-tertiary flex items-center gap-1"><Users className="w-3 h-3" />Company Size</p>
-                        <p className="text-sm">{audience.companySize}</p>
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-xs text-text-tertiary mb-2">Interests</p>
-                      <div className="flex flex-wrap gap-2">
-                        {audience.interests?.map((i) => <Badge key={i} variant="blue">{i}</Badge>)}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-sm text-text-tertiary py-6 text-center">No persona data specified yet.</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* TAB 3: LIVE TELEMETRY & SIGNALS */}
+      {/* TAB 2: LIVE TELEMETRY & SIGNALS */}
       {/* ========================================================================= */}
       {activeTab === "signals" && (
         <div className="space-y-6">

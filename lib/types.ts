@@ -349,34 +349,6 @@ export interface WebhookTestResult {
   error?: string;
 }
 
-/** Target persona blueprint for the workspace's active project. */
-export interface AudienceProfile {
-  id: string;
-  primarySegment: string;
-  jobTitle: string;
-  industry: string;
-  companySize: string;
-  geography: string;
-  seniority: string;
-  interests: string[];
-  painPoints: string[];
-}
-
-/** Reachable audience segment belonging to an audience profile. */
-export interface AudienceSegment {
-  id: string;
-  name: string;
-  description: string;
-  reach: number;
-  intentScore: number;
-  status: string;
-}
-
-export interface AudiencesResponse {
-  audience: AudienceProfile | null;
-  segments: AudienceSegment[];
-}
-
 /** Serialized behavioral telemetry event from `GET /api/signals`. */
 export interface SignalEventRecord {
   id: string;

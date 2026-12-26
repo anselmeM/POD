@@ -30,7 +30,6 @@ cd POD
 npm install                 # Node 20.19+ / 22 (nvm use)
 cp .env.example .env        # configure local auth/database values
 npx prisma migrate deploy   # apply migrations to local ./dev.db
-npm run db:seed             # optional demo data
 npm run dev                 # http://localhost:3000
 ```
 
@@ -53,8 +52,6 @@ See `scripts/create-user.mts` for the required environment variables and target-
 | `npm run lint` | ESLint + `tsc --noEmit` |
 | `npm test` | Vitest unit/integration suite |
 | `npm run test:e2e` | Playwright E2E (needs running server) |
-| `npm run db:seed` | Seed demo data |
-| `npm run db:reset` | Reset + re-seed |
 | `npm run db:push:turso` | Apply migrations to Turso target |
 
 ## Project Structure

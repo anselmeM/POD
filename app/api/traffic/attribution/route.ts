@@ -31,9 +31,9 @@
  *    - Enforces a minimum sample floor (>= 5 visitors) before crowning a "top winning channel"
  *      to eliminate small-sample statistical artifacts.
  * 
- * 4. Graceful Cold-Start Demodata:
- *    - If no live traffic has been recorded yet, returns realistic baseline attribution metrics
- *      so that first-time founders can immediately evaluate campaign distribution previews.
+ * 4. Honest Cold Start:
+ *    - If no live traffic has been recorded yet, returns empty channel data
+ *      (no fabricated baseline metrics).
  * 
  * @module app/api/traffic/attribution/route
  */

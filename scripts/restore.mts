@@ -22,8 +22,6 @@ const TABLE_ORDER = [
   "Workspace",
   "WorkspaceMember",
   "Project",
-  "Audience",
-  "AudienceSegment",
   "Experiment",
   "Variant",
   "LandingPage",
@@ -38,10 +36,6 @@ const TABLE_ORDER = [
   "auth_account",
   "auth_session",
   "auth_verification",
-  // Legacy empty tables that may exist from the init migration
-  "Account",
-  "Session",
-  "VerificationToken",
 ];
 
 const url = (process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || "file:./dev.db").trim();

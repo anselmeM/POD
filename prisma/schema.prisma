@@ -207,7 +207,6 @@ model Project {
 
   experiments  Experiment[]
   landingPages LandingPage[]
-  audience     Audience?
   aiConversations AIConversation[]
 
   @@index([workspaceId])
@@ -374,42 +373,6 @@ model CustomPageHtml {
   updatedAt     DateTime @updatedAt
 
   landingPage LandingPage @relation(fields: [landingPageId], references: [id], onDelete: Cascade)
-}
-
-model Audience {
-  id             String   @id @default(cuid())
-  projectId      String   @unique
-  primarySegment String
-  jobTitle       String   @default("")
-  industry       String   @default("")
-  companySize    String   @default("")
-  geography      String   @default("")
-  seniority      String   @default("")
-  interests      String   @default("[]") // JSON array string
-  painPoints     String   @default("[]") // JSON array string
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  project  Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  segments AudienceSegment[]
-
-  @@index([projectId])
-}
-
-model AudienceSegment {
-  id          String   @id @default(cuid())
-  audienceId  String
-  name        String
-  description String   @default("")
-  reach       Int      @default(0)
-  intentScore Int      @default(0)
-  status      String   @default("active") // active | paused
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  audience Audience @relation(fields: [audienceId], references: [id], onDelete: Cascade)
-
-  @@index([audienceId])
 }
 
 model AIConversation {

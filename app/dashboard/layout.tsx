@@ -32,7 +32,7 @@
  * 4. Ambient Visuals & Productivity Tools:
  *    - Dark/light responsive background orb particle field (`OrbField`).
  *    - Global keyboard shortcut system (`useKeyboardShortcuts`, `Cmd/Ctrl + K` Command Palette).
- *    - Multi-tenant workspace context switcher (`WorkspaceSwitcher`).
+ *    - Read-only workspace context badge (`WorkspaceBadge`).
  * 
  * @module app/dashboard/layout
  */
@@ -52,7 +52,7 @@ import {
 import { cn } from "@/lib/utils";
 import { OrbField } from "@/components/ui/animated-orb";
 import { CommandPalette } from "@/components/ui/command-palette";
-import { WorkspaceSwitcher } from "@/components/workspace-switcher";
+import { WorkspaceBadge } from "@/components/workspace-badge";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ShortcutHelp } from "@/components/ui/shortcut-help";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
@@ -230,8 +230,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.push("/dashboard/ai-analyst");
     } else if (t.includes("sprint")) {
       router.push("/dashboard?view=sprint");
-    } else if (t.includes("audience")) {
-      router.push("/dashboard/leads?tab=attribution");
     } else if (t.includes("page") || t.includes("landing")) {
       router.push("/dashboard/experiments?view=pages");
     } else if (t.includes("signal")) {
@@ -282,7 +280,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
               <div className="h-4 w-px bg-border" />
 
-              <WorkspaceSwitcher />
+              <WorkspaceBadge />
             </div>
 
             {/* Center: Oval Translucent Glass Navigation Tabs */}

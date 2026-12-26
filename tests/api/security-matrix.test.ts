@@ -25,7 +25,6 @@ import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { prisma } from "@/lib/prisma";
 import { isSafeWebhookUrl } from "@/lib/webhooks";
 import { GET as insightsGet } from "@/app/api/insights/route";
-import { POST as workspacesPost } from "@/app/api/workspaces/route";
 import { PATCH as workspacePatch } from "@/app/api/workspaces/[id]/route";
 import { POST as webhookTestPost } from "@/app/api/webhooks/test/route";
 import { POST as webhooksPost } from "@/app/api/webhooks/route";
@@ -81,24 +80,6 @@ describe("Phase 4 Security Matrix (launch hardening)", () => {
   });
 
   describe("Workspace plan/billing fields are gone", () => {
-    it("POST /api/workspaces ignores client-supplied plan fields", async () => {
-      (prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "usr-1" });
-      (prisma.workspace.create as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-        async ({ data }: { data: Record<string, unknown> }) => ({ id: "ws-new", ...data })
-      );
-      (prisma.workspaceMember.create as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-
-      const req = new NextRequest("http://localhost:3000/api/workspaces", {
-        method: "POST",
-        body: JSON.stringify({ name: "Free Studio Attempt", plan: "studio" }),
-      });
-      const res = await workspacesPost(req);
-      expect(res.status).toBe(201);
-      const createArg = (prisma.workspace.create as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
-      expect(createArg.data).toEqual({ name: "Free Studio Attempt", ownerId: "usr-1" });
-      expect(createArg.data).not.toHaveProperty("plan");
-    });
-
     it("PATCH /api/workspaces/[id] ignores a client-supplied plan", async () => {
       (prisma.user.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "usr-1" });
       (prisma.workspaceMember.findFirst as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({

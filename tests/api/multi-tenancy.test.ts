@@ -56,7 +56,7 @@ describe("Phase 1: Multi-Tenancy & Workspace Data Isolation", () => {
     );
   });
 
-  it("resolves the workspace-switcher cookie when the user is a member (W3)", async () => {
+  it("resolves the workspace cookie when the user is a member (W3)", async () => {
     (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       user: { email: "founderA@example.com" },
     });
